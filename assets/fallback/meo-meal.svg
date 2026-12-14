@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img" aria-label="Bữa ăn cho mèo DOCA PET">
+  <rect width="640" height="480" fill="#EDF1EC"/>
+  <rect x="20" y="20" width="600" height="440" fill="none" stroke="#1E2420" stroke-opacity="0.14" stroke-width="1"/>
+  <!-- Bóng đổ nhẹ trên nền -->
+  <ellipse cx="320" cy="368" rx="170" ry="26" fill="#DCE3DB"/>
+  <!-- Mèo ngồi gọn bên đĩa sứ -->
+  <path d="M278 352 C272 292, 286 244, 314 232 L308 190 L328 212 C340 208, 352 208, 364 212 L384 190 L378 232 C398 250, 404 294, 396 352 Z" fill="#3F6251" stroke="#1E2420" stroke-width="2"/>
+  <path d="M278 332 C240 330, 224 300, 236 268" fill="none" stroke="#3F6251" stroke-width="12" stroke-linecap="round"/>
+  <!-- Râu mèo tinh giản -->
+  <path d="M316 248 L294 244 M316 254 L294 256 M374 248 L396 244 M374 254 L396 256" stroke="#F8F6F1" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Đĩa cạn chống chạm râu -->
+  <ellipse cx="458" cy="346" rx="48" ry="14" fill="#FFFFFF" stroke="#1E2420" stroke-width="2"/>
+  <ellipse cx="458" cy="345" rx="34" ry="8" fill="#D95D39" fill-opacity="0.8"/>
+  <text x="320" y="96" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#1E2420">KHẨU PHẦN CHO MÈO</text>
+  <text x="320" y="122" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#3F6251" letter-spacing="1.6">GIÀU ĐẠM THỊT CÁ · BỔ SUNG TAURINE &amp; ẨM</text>
+  <text x="320" y="434" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5A635C">Ảnh minh họa dự phòng (chế độ ngoại tuyến)</text>
+</svg>

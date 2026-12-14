@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chi tiết món ăn | DOCA PET</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/collections.css">
+  <link rel="stylesheet" href="css/product.css">
+</head>
+<body>
+  <!-- Header dùng chung -->
+  <div id="app-header"></div>
+
+  <main class="product-page container">
+    <!-- Đường dẫn điều hướng -->
+    <nav class="breadcrumb" id="productBreadcrumb">
+      <a href="index.html">Trang chủ</a> / <a href="collections.html">Thực đơn</a> / <span id="crumbName">Đang tải...</span>
+    </nav>
+
+    <!-- Khung thông tin chính 2 cột -->
+    <section class="product-detail-grid" id="productDetailContainer">
+      <!-- Cột trái: Hình ảnh & Cam kết bếp -->
+      <div class="product-gallery">
+        <div class="main-image-box">
+          <span class="fresh-badge">✨ Nấu mới trong ngày</span>
+          <img id="mainProductImg" src="assets/fallback/pate.svg" alt="Sản phẩm DOCA PET">
+        </div>
+        <div class="trust-pillars">
+          <div class="pillar-item">
+            <span>🥩</span>
+            <p><strong>100% Thịt thật</strong><br>Không bột xương, phụ phẩm</p>
+          </div>
+          <div class="pillar-item">
+            <span>❄️</span>
+            <p><strong>Không chất bảo quản</strong><br>Cấp đông sâu giữ trọn vị</p>
+          </div>
+          <div class="pillar-item">
+            <span>🩺</span>
+            <p><strong>Chuẩn FEDIAF</strong><br>Cân bằng khoáng & Taurine</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cột phải: Thông tin chọn mua & Cấu hình -->
+      <div class="product-purchase-box">
+        <div class="product-meta-top">
+          <span class="pet-badge" id="detailPetBadge">🐾 Dành cho Cún & Mèo</span>
+          <span class="rating-summary">⭐ 4.9 (128 đánh giá thực tế)</span>
+        </div>
+
+        <h1 class="product-title" id="detailTitle">Tên món ăn</h1>
+        <p class="product-subtitle" id="detailSubtitle">Mô tả ngắn gọn về nguyên liệu chính và công dụng nổi bật.</p>
+
+        <div class="price-display">
+          <span class="current-price" id="detailPrice">0đ</span>
+          <span class="compare-price" id="detailComparePrice"></span>
+        </div>
+
+        <!-- Bước 1: Chọn trọng lượng / Quy cách -->
+        <div class="option-block">
+          <label class="option-label">1. Chọn quy cách đóng gói:</label>
+          <div class="variant-pills" id="weightOptions">
+            <!-- product.js tạo nút theo khối lượng thật của từng món -->
+          </div>
+        </div>
+
+        <!-- Bước 2: Chọn hình thức mua (D2C Subscription) -->
+        <div class="option-block">
+          <label class="option-label">2. Hình thức giao hàng:</label>
+          <div class="purchase-type-cards">
+            <label class="type-card active" id="oneTimeCard">
+              <input type="radio" name="purchaseType" value="onetime" checked>
+              <div class="type-card-content">
+                <strong>Mua lẻ 1 lần</strong>
+                <span>Giao ngay theo nhu cầu</span>
+              </div>
+            </label>
+
+            <label class="type-card" id="subscribeCard">
+              <input type="radio" name="purchaseType" value="subscribe">
+              <div class="type-card-content">
+                <div class="sub-header">
+                  <strong>Giao định kỳ (Auto-ship)</strong>
+                  <span class="discount-tag">-10%</span>
+                </div>
+                <span>Tự động giao mỗi 2 tuần • Hủy hoặc đổi vị bất cứ lúc nào</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Công cụ ước tính khẩu phần nhanh cho chính món này -->
+        <div class="inline-portion-box">
+          <div class="portion-header">
+            <span>⚖️ Bé nhà bạn nặng bao nhiêu?</span>
+            <small>Tính nhanh lượng ăn/ngày</small>
+          </div>
+          <div class="portion-controls">
+            <input type="number" id="quickWeightInput" min="0.5" max="60" step="0.5" value="4" placeholder="VD: 4">
+            <span>kg</span>
+            <div class="portion-result" id="quickPortionResult">
+              Khẩu phần gợi ý: <strong>~160g / ngày</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nút hành động chính -->
+        <div class="add-to-cart-row">
+          <div class="qty-selector">
+            <button type="button" id="qtyMinus">−</button>
+            <input type="number" id="qtyInput" value="1" min="1" max="50" readonly>
+            <button type="button" id="qtyPlus">+</button>
+          </div>
+          <button type="button" class="btn-add-cart-main" id="addToCartDetailBtn">
+            Thêm vào giỏ • <span id="btnTotalPrice">0đ</span>
+          </button>
+        </div>
+
+        <div class="delivery-note">
+          🚚 <strong>Giao hỏa tốc 2H</strong> tại TP.HCM (đặt trước 18:00). Đóng thùng giữ nhiệt kèm đá gel miễn phí.
+        </div>
+      </div>
+    </section>
+
+    <!-- Phần thông tin chuyên sâu dạng Tabs -->
+    <section class="product-tabs-section">
+      <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="ingredients">Thành phần & Dinh dưỡng</button>
+        <button class="tab-btn" data-tab="feeding">Hướng dẫn cho ăn & Bảo quản</button>
+        <button class="tab-btn" data-tab="reviews">Đánh giá từ chủ nuôi (128)</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-ingredients">
+        <div class="nutrition-layout">
+          <div>
+            <h3>Nguyên liệu tươi minh bạch</h3>
+            <p id="detailFullIngredients">Ức gà tươi thả vườn (55%), bí đỏ hữu cơ (15%), gan gà (10%), cà rốt, dầu cá hồi Na Uy, vỏ trứng nghiền mịn bổ sung canxi tự nhiên, Taurine, nước dùng xương hầm chậm.</p>
+            <p class="no-nasties">🚫 <strong>Cam kết 4 KHÔNG:</strong> Không ngũ cốc (Grain-free) • Không chất tạo đặc công nghiệp • Không muối/gia vị • Không chất bảo quản.</p>
+          </div>
+          <div class="guaranteed-analysis">
+            <h4>Phân tích dinh dưỡng đảm bảo</h4>
+            <ul>
+              <li><span>Đạm thô (Protein) tối thiểu</span><strong>14.5%</strong></li>
+              <li><span>Chất béo thô tối thiểu</span><strong>4.2%</strong></li>
+              <li><span>Chất xơ thô tối đa</span><strong>1.2%</strong></li>
+              <li><span>Độ ẩm tối đa</span><strong>76.0%</strong></li>
+              <li><span>Năng lượng chuyển hóa</span><strong>115 kcal / 100g</strong></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-feeding">
+        <h3>Cách chuyển đổi thức ăn & Bảo quản đúng chuẩn</h3>
+        <ul class="guide-list">
+          <li><strong>Chuyển đổi trong 5 ngày:</strong> Trộn 25% thức ăn DOCA PET với 75% thức ăn cũ trong 2 ngày đầu, sau đó tăng dần lên 50% - 75% - 100% để hệ tiêu hóa của bé thích nghi nhẹ nhàng.</li>
+          <li><strong>Bảo quản tủ mát (0°C – 4°C):</strong> Dùng ngon nhất trong vòng 3 – 4 ngày kể từ ngày sản xuất in trên bao bì.</li>
+          <li><strong>Bảo quản ngăn đông (-18°C):</strong> Lưu trữ được đến 60 ngày. Rã đông tự nhiên trong ngăn mát 6–8 tiếng hoặc ngâm gói kín vào nước ấm 5 phút trước khi cho bé dùng.</li>
+        </ul>
+      </div>
+
+      <div class="tab-panel" id="tab-reviews">
+        <div class="review-list">
+          <div class="review-card">
+            <div class="review-meta">
+              <strong>Chị Minh Thư</strong> • <span>Bé Mướp (Mèo Ta, 4.2kg)</span>
+            </div>
+            <p>"Mở gói ra thơm mùi thịt gà hầm thật sự chứ không bị nồng mùi hương liệu như pate lon. Bé nhà mình kén ăn mà chén sạch 1 gói trong một nốt nhạc."</p>
+          </div>
+          <div class="review-card">
+            <div class="review-meta">
+              <strong>Anh Hoàng Nam</strong> • <span>Bé Bơ (Corgi, 11kg)</span>
+            </div>
+            <p>"Mình đặt gói giao định kỳ 2 tuần/lần rất tiện, shipper giao kèm túi giữ nhiệt nên đồ vẫn lạnh sâu. Phân bé đi khuôn đẹp hơn hẳn sau 2 tuần đổi sang ăn tươi."</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gợi ý món ăn kết hợp -->
+    <section class="related-products">
+      <h2>Thường được mua kèm để đổi vị cho bé</h2>
+      <div class="products-grid" id="relatedGrid"></div>
+    </section>
+  </main>
+
+  <!-- Footer dùng chung -->
+  <div id="app-footer"></div>
+
+  <script src="js/products.js"></script>
+  <script src="js/portions.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/product.js"></script>
+</body>
+</html>

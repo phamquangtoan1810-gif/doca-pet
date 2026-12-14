@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img" aria-label="Pate nấu chậm DOCA PET">
+  <rect width="640" height="480" fill="#F2EDE2"/>
+  <rect x="20" y="20" width="600" height="440" fill="none" stroke="#1E2420" stroke-opacity="0.14" stroke-width="1"/>
+  <!-- Khăn trải bàn vải thô -->
+  <rect x="88" y="250" width="464" height="162" rx="4" fill="#E6DEC8"/>
+  <path d="M88 274 H552 M88 388 H552" stroke="#1E2420" stroke-opacity="0.12" stroke-width="1" stroke-dasharray="4 6"/>
+  <!-- Bát gốm thấp -->
+  <path d="M180 245 C180 335, 240 365, 320 365 C400 365, 460 335, 460 245 Z" fill="#FFFFFF" stroke="#1E2420" stroke-width="2"/>
+  <ellipse cx="320" cy="245" rx="140" ry="34" fill="#FAF7F0" stroke="#1E2420" stroke-width="2"/>
+  <!-- Lớp pate ấm -->
+  <ellipse cx="320" cy="246" rx="122" ry="26" fill="#C9734B"/>
+  <ellipse cx="320" cy="242" rx="94" ry="18" fill="#D95D39" fill-opacity="0.65"/>
+  <!-- Miếng cà rốt & rau mùi -->
+  <circle cx="275" cy="240" r="8" fill="#E6A15C"/>
+  <circle cx="358" cy="248" r="7" fill="#E6A15C"/>
+  <ellipse cx="320" cy="238" rx="12" ry="6" fill="#3F6251"/>
+  <ellipse cx="332" cy="244" rx="9" ry="5" fill="#4D7561"/>
+  <!-- Hơi ấm bốc lên nhẹ -->
+  <path d="M275 190 C268 172, 282 158, 274 140" fill="none" stroke="#3F6251" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+  <path d="M320 182 C312 162, 328 148, 320 128" fill="none" stroke="#3F6251" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+  <path d="M365 192 C358 175, 372 160, 364 143" fill="none" stroke="#3F6251" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+  <!-- Nhãn bếp -->
+  <text x="320" y="96" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#1E2420" letter-spacing="0.5">BẾP NẤU CHẬM DOCA PET</text>
+  <text x="320" y="122" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#5A635C" letter-spacing="1.8">PATE TƯƠI · KHÔNG CHẤT BẢO QUẢN</text>
+  <text x="320" y="434" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#5A635C">Ảnh minh họa dự phòng (chế độ ngoại tuyến)</text>
+</svg>
