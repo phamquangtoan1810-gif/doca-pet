@@ -339,6 +339,28 @@ body.has-layer { overflow: hidden; }
 .mobile-menu-list.is-secondary a { font-weight: 400; color: var(--c-ink-muted); }
 .mobile-menu-contact { padding: var(--sp-5); font-size: var(--fs-small); color: var(--c-ink-muted); }
 
+/* ---------- Đường dẫn vị trí trang ---------- */
+.crumbs { font-size: var(--fs-small); color: var(--c-ink-muted); margin-bottom: var(--sp-4); }
+.crumbs a { color: var(--c-ink-muted); }
+.crumbs a:hover { color: var(--c-brand); }
+
+/* ---------- Chip (lọc, mốc chọn nhanh) ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--c-brand); color: var(--c-brand); }
+.chip.is-active { border-color: var(--c-brand); background: var(--c-brand-soft); color: var(--c-brand); font-weight: 500; }
+
 /* ---------- Thẻ sản phẩm (DocaComponents.productCard) ---------- */
 .p-grid {
   display: grid;

@@ -25,10 +25,10 @@ async function homepage({ b, check, shot }) {
   await shot('01-trang-chu-1440', { fullPage: true });
   await check('Tìm "ca hoi" không dấu ở header ra kết quả trên trang thực đơn', async () => {
     await b.evaluate('document.getElementById("headerSearchInput").value = "ca hoi"; document.getElementById("headerSearch").requestSubmit()');
-    await b.waitFor('location.pathname.endsWith("collections.html") && !!document.getElementById("searchNote") && Number(document.getElementById("productCount").textContent) > 0');
+    await b.waitFor('location.pathname.endsWith("collections.html") && !!document.querySelector("#activeFilters [data-remove=q]") && Number(document.getElementById("productCount").textContent) > 0');
     const n = await b.evaluate('document.getElementById("productCount").textContent');
-    await b.evaluate('document.getElementById("clearSearchBtn").click()');
-    await b.waitFor('!document.getElementById("searchNote") && Number(document.getElementById("productCount").textContent) > ' + n);
+    await b.evaluate('document.querySelector("#activeFilters [data-remove=q]").click()');
+    await b.waitFor('!document.querySelector("#activeFilters [data-remove=q]") && Number(document.getElementById("productCount").textContent) > ' + n);
     return n + ' món khớp, bỏ tìm thì hiện lại toàn bộ';
   });
   await check('Đường dẫn cũ index.html#khau-phan chuyển sang trang mới', async () => {
@@ -135,7 +135,7 @@ async function catalogPages({ b, check, shot }) {
   b.expectedFailures.push(/\/api\/products\/dp-999/, /\/abc\/xyz/);
   await check('Trang thực đơn: danh mục động + đếm món', async () => {
     await b.go('/collections.html?category=pate', 'thực đơn');
-    await b.waitFor('document.querySelectorAll("#collectionsGrid .doca-card").length > 0');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length > 0');
     const boxes = await b.evaluate('document.querySelectorAll(\'input[name="category"]\').length');
     const checked = await b.evaluate('document.querySelector(\'input[name="category"][value="pate"]\').checked');
     await shot('07-thuc-don');
@@ -166,6 +166,80 @@ async function catalogPages({ b, check, shot }) {
     await b.waitFor('/Không tìm thấy trang/.test(document.body.textContent) && !!document.querySelector(".doca-header")');
     return 'hiện trang 404 có header';
   });
+}
+
+async function listing({ b, check, shot, sleep }) {
+  await check('Danh sách: bộ lọc đọc từ URL, tiêu đề đổi theo bộ lọc', async () => {
+    await b.go('/collections.html?pet=cat&category=pate&max=100000&instock=1', 'danh sách lọc');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length > 0');
+    const title = await b.evaluate('document.getElementById("listingTitle").textContent');
+    const chips = await b.evaluate('document.querySelectorAll("#activeFilters .chip").length');
+    const checked = await b.evaluate('document.querySelector(\'input[name="category"][value="pate"]\').checked && document.querySelector(\'input[name="pet"][value="cat"]\').checked');
+    if (title !== 'Pate nấu chậm cho mèo' || chips !== 4 || !checked) throw new Error(`tiêu đề "${title}", ${chips} chip, ô lọc ${checked}`);
+    const prices = await b.evaluate('[...document.querySelectorAll("#collectionsGrid .price-now")].map(e => Number(e.textContent.replace(/\\D/g, "")))');
+    if (prices.some((v) => v > 100000)) throw new Error('có giá vượt 100.000đ: ' + prices.join(','));
+    await shot('13-danh-sach-loc');
+    return `"${title}" · ${await b.evaluate('document.getElementById("productCount").textContent')} món`;
+  });
+  await check('Danh sách: bỏ chip cập nhật URL và kết quả', async () => {
+    const before = Number(await b.evaluate('document.getElementById("productCount").textContent'));
+    await b.evaluate('document.querySelector("#activeFilters [data-remove=price]").click()');
+    await b.waitFor('!location.search.includes("max=") && Number(document.getElementById("productCount").textContent) >= ' + before);
+    return await b.evaluate('location.search');
+  });
+  await check('Danh sách: giá "từ" lớn hơn "đến" báo lỗi, không lọc', async () => {
+    await b.evaluate(`(() => {
+      document.getElementById("priceMin").value = "300000";
+      const max = document.getElementById("priceMax"); max.value = "100000";
+      max.dispatchEvent(new Event("change", { bubbles: true }));
+    })()`);
+    await b.waitFor('!document.getElementById("priceError").hidden && !location.search.includes("min=")');
+    return await b.evaluate('document.getElementById("priceError").textContent');
+  });
+  await check('Danh sách: 24 món mỗi lần, "Xem thêm" lưu trang trên URL', async () => {
+    await b.go('/collections.html', 'danh sách đầy đủ');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length > 0');
+    const first = await b.evaluate('document.querySelectorAll("#collectionsGrid .p-card").length');
+    const total = Number(await b.evaluate('document.getElementById("productCount").textContent'));
+    await b.evaluate('document.getElementById("loadMoreBtn").click()');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length === ' + Math.min(48, total) + ' && location.search.includes("page=2")');
+    const focused = await b.evaluate('document.activeElement === document.querySelectorAll("#collectionsGrid .p-card-title a")[24]');
+    if (first !== 24 || !focused) throw new Error(`lần đầu ${first} món, focus đúng chỗ ${focused}`);
+    await b.go('/collections.html?page=2&sort=price-asc', 'mở lại trang 2');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length === ' + Math.min(48, total) + ' && document.getElementById("sortSelect").value === "price-asc"');
+    return `24 → 48 / ${total} món, mở lại link giữ nguyên`;
+  });
+  await check('Danh sách: thêm vào giỏ từ thẻ món một quy cách', async () => {
+    await b.evaluate('localStorage.clear()');
+    await b.go('/collections.html?category=do-choi', 'phụ kiện');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length > 0');
+    const btn = await b.evaluate('!!document.querySelector("#collectionsGrid [data-card-add]")');
+    if (!btn) return 'không có món một quy cách trong danh mục này (bỏ qua)';
+    await b.evaluate('document.querySelector("#collectionsGrid [data-card-add]").click()');
+    await b.waitFor('document.getElementById("cartDrawer").classList.contains("is-open") && document.querySelectorAll("#cartDrawer .cart-line").length === 1');
+    await b.evaluate('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+    return 'mở ngăn kéo, 1 dòng';
+  });
+  await b.viewport(390, 844, true);
+  await check('Điện thoại: bảng lọc trượt từ dưới, nút "Xem N kết quả"', async () => {
+    await b.go('/collections.html?pet=dog', 'lọc mobile');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length > 0');
+    const label = await b.evaluate('document.getElementById("filterOpenLabel").textContent');
+    if (label !== 'Lọc (1)') throw new Error('nhãn nút: ' + label);
+    await b.evaluate('document.getElementById("filterOpenBtn").click()');
+    await b.waitFor('document.getElementById("filterSheet").classList.contains("is-open")');
+    await b.evaluate('document.querySelector(\'input[name="category"][value="pate"]\').click()');
+    await b.waitFor('/^Xem \\d+ kết quả$/.test(document.getElementById("filterApplyBtn").textContent) && location.search.includes("category=pate")');
+    await sleep(300);
+    await shot('27-mobile-bo-loc');
+    const apply = await b.evaluate('document.getElementById("filterApplyBtn").textContent');
+    await b.evaluate('document.getElementById("filterApplyBtn").click()');
+    await b.waitFor('!document.getElementById("filterSheet").classList.contains("is-open") && document.activeElement === document.getElementById("filterOpenBtn")');
+    const cols = await b.evaluate('getComputedStyle(document.getElementById("collectionsGrid")).gridTemplateColumns.split(" ").length');
+    if (cols !== 2) throw new Error('lưới ' + cols + ' cột');
+    return apply + ', lưới 2 cột';
+  });
+  await b.viewport(1440, 900);
 }
 
 async function sharedLayout({ b, check, shot, sleep }) {
@@ -336,7 +410,7 @@ async function mobile({ b, check, shot, sleep }) {
   for (const [url, name, ready] of [
     ['/index.html', '20-mobile-trang-chu', '#homePicks .p-card'],
     ['/khau-phan.html', '26-mobile-khau-phan', '#portionRecs .p-card'],
-    ['/collections.html', '21-mobile-thuc-don', '#collectionsGrid .doca-card'],
+    ['/collections.html', '21-mobile-thuc-don', '#collectionsGrid .p-card'],
     ['/product.html?id=dp-002', '22-mobile-chi-tiet', '#weightOptions .variant-pill'],
     ['/checkout.html', '24-mobile-thanh-toan', 'form'],
     ['/admin/#orders', '23-mobile-admin', '#orderList [data-order]']
@@ -359,4 +433,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, sharedLayout, customerAccount, adminPanel, mobile];
+module.exports = [homepage, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, listing, sharedLayout, customerAccount, adminPanel, mobile];
