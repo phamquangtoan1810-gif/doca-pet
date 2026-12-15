@@ -92,10 +92,18 @@ function parseProductBody(body) {
 }
 
 function parseVariantBody(body, { requireStock = false } = {}) {
+  const price = v.requireInt(body.price, 'Giá bán', { min: 1000, max: 100000000 });
+  const empty = (x) => x === '' || x == null;
+  const compareAtPrice = empty(body.compareAtPrice) ? null
+    : v.requireInt(body.compareAtPrice, 'Giá so sánh', { min: 1000, max: 100000000 });
+  if (compareAtPrice !== null && compareAtPrice <= price) {
+    throw new HttpError(400, 'Giá so sánh (giá gốc) phải lớn hơn giá bán. Để trống nếu không giảm giá.');
+  }
   return {
     label: v.requireText(body.label, 'Quy cách', { max: 60 }),
-    grams: body.grams === '' || body.grams == null ? null : v.requireInt(body.grams, 'Khối lượng (g)', { min: 1, max: 100000 }),
-    price: v.requireInt(body.price, 'Giá bán', { min: 1000, max: 100000000 }),
+    grams: empty(body.grams) ? null : v.requireInt(body.grams, 'Khối lượng (g)', { min: 1, max: 100000 }),
+    price,
+    compareAtPrice,
     stock: requireStock ? v.requireInt(body.stock || 0, 'Tồn kho', { min: 0, max: 100000 }) : undefined,
     isActive: body.isActive === undefined ? true : Boolean(body.isActive)
   };
@@ -132,8 +140,8 @@ router.post('/products', asyncHandler(async (req, res) => {
     for (let i = 0; i < variants.length; i += 1) {
       const vr = variants[i];
       const ins = await tx.query(
-        'INSERT INTO product_variants (product_id, label, grams, price, stock, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
-        [result.insertId, vr.label, vr.grams, vr.price, vr.stock, i]
+        'INSERT INTO product_variants (product_id, label, grams, price, compare_at_price, stock, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [result.insertId, vr.label, vr.grams, vr.price, vr.compareAtPrice, vr.stock, i]
       ).catch((err) => translateDuplicate(err, `Quy cách "${vr.label}" bị trùng.`));
       if (vr.stock > 0) {
         await tx.query(
@@ -175,8 +183,8 @@ router.post('/products/:id/variants', asyncHandler(async (req, res) => {
   if (!prod) throw new HttpError(404, 'Không tìm thấy sản phẩm.');
   const [{ n }] = await db.query('SELECT COUNT(*) AS n FROM product_variants WHERE product_id = ?', [productId]);
   const ins = await db.query(
-    'INSERT INTO product_variants (product_id, label, grams, price, stock, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
-    [productId, vr.label, vr.grams, vr.price, vr.stock, n]
+    'INSERT INTO product_variants (product_id, label, grams, price, compare_at_price, stock, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [productId, vr.label, vr.grams, vr.price, vr.compareAtPrice, vr.stock, n]
   ).catch((err) => translateDuplicate(err, `Quy cách "${vr.label}" đã có.`));
   if (vr.stock > 0) {
     await db.query(
@@ -192,8 +200,8 @@ router.put('/variants/:id', asyncHandler(async (req, res) => {
   const id = v.requireInt(req.params.id, 'Mã quy cách', { min: 1 });
   const vr = parseVariantBody(req.body);
   const result = await db.query(
-    'UPDATE product_variants SET label = ?, grams = ?, price = ?, is_active = ? WHERE id = ?',
-    [vr.label, vr.grams, vr.price, vr.isActive ? 1 : 0, id]
+    'UPDATE product_variants SET label = ?, grams = ?, price = ?, compare_at_price = ?, is_active = ? WHERE id = ?',
+    [vr.label, vr.grams, vr.price, vr.compareAtPrice, vr.isActive ? 1 : 0, id]
   ).catch((err) => translateDuplicate(err, `Quy cách "${vr.label}" bị trùng.`));
   if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy quy cách.');
   res.json({ message: 'Đã lưu giá và quy cách.' });

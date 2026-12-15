@@ -29,7 +29,7 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 |---|---|
 | `npm start` | Chạy máy chủ |
 | `npm run dev` | Chạy và tự khởi động lại khi sửa mã |
-| `npm run db:init` | Tạo bảng nếu chưa có |
+| `npm run db:init` | Tạo bảng nếu chưa có, thêm cột còn thiếu vào bảng cũ (máy chủ cũng tự làm việc này mỗi lần bật) |
 | `npm run db:seed` | Nạp / cập nhật dữ liệu mẫu (chạy lại không bị nhân đôi) |
 | `npm run db:reset` | Xóa CSDL phát triển và tạo lại từ đầu |
 | `npm test` | Chạy kiểm thử (kiểm thử API dùng CSDL riêng `DB_NAME_TEST`, bị xóa mỗi lần chạy) |

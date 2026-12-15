@@ -25,6 +25,9 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | Dòng "Mẻ bếp sáng nay · Pate nấu chậm làm ấm 45°C" trên video đầu trang | Trang chủ | Viết như tin trực tiếp nhưng là chữ cố định |
 | "100 món rõ nguyên liệu", mã DOCA10 / BEPMOI in cố định ở đầu và chân trang chủ | Trang chủ | Số món và mã giảm giá thay đổi theo dữ liệu, không ghi cứng |
 | "Tất cả món ăn… chế biến từ thịt tươi nguyên miếng và rau củ tự nhiên, không bột độn, không chất bảo quản" | Trang danh sách, đầu trang | Áp cho mọi sản phẩm kể cả phụ kiện; chưa có căn cứ |
+| "Giao hỏa tốc 2H tại TP.HCM (đặt trước 18:00). Đóng thùng giữ nhiệt kèm đá gel miễn phí." | Trang chi tiết, dưới nút mua | Cam kết giờ giao và đóng gói chưa xác nhận. Thay bằng phí giao lấy từ cấu hình |
+| "Chuyển đổi trong 5 ngày", "tủ mát 3–4 ngày kể từ ngày sản xuất" (hướng dẫn mặc định) | Trang chi tiết | Mâu thuẫn với lịch 5–7 ngày và bảng bảo quản. Nay chỉ hiện hướng dẫn riêng của từng sản phẩm và link tới `huong-dan.html` |
+| Khẩu phần nhanh "khoảng 4 % cân nặng" | Trang chi tiết | Lệch với công cụ tính khẩu phần. Nay dùng chung công thức với `khau-phan.html` |
 | "Bán chạy nhất" | Sắp xếp ở trang danh sách | Sắp theo cờ gắn tay, không theo số bán. Đổi thành "Gợi ý của bếp" |
 | "Tự động giao mỗi 2 tuần • Hủy hoặc đổi vị bất cứ lúc nào" | Lựa chọn giao định kỳ | Hệ thống chưa tự giao định kỳ. Đổi thành "Cửa hàng sẽ gọi xác nhận lịch giao" |
 | Hotline "0909 123 456", địa chỉ "Quận Tân Phú" | Footer, trang Liên hệ | Trông như số mẫu. Thay bằng cấu hình `SHOP_*` trong `.env`; để trống thì hiện "Đang cập nhật" |

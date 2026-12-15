@@ -64,6 +64,14 @@ test('TC-03 /api/config trả quy tắc giá và thông tin cửa hàng, không 
   assert.doesNotMatch(raw, /secret|password|jwt/i);
 });
 
+test('TC-04 nâng cấp CSDL cũ: thêm cột còn thiếu, chạy lại không đổi gì', async () => {
+  const { migrate } = require('../../database/migrate');
+  await db.query('ALTER TABLE product_variants DROP COLUMN compare_at_price');
+  assert.deepEqual(await migrate(db.query), ['product_variants.compare_at_price']);
+  assert.deepEqual(await migrate(db.query), []);
+  await request(app).get('/api/products/dp-001').expect(200);
+});
+
 test('TC-02 sản phẩm không tồn tại trả 404', async () => {
   await request(app).get('/api/products/khong-co').expect(404);
   await request(app).get('/api/khong-co-api').expect(404);
@@ -214,6 +222,20 @@ test('TC-53 quản trị: đổi giá có hiệu lực ngay cho đơn mới, đ�
   assert.equal(newOrder.body.items[0].unitPrice, 70000);
   const again = await admin.get(`/api/admin/orders/${oldOrder.body.orderId}`).expect(200);
   assert.equal(again.body.items[0].unitPrice, variant.price);
+});
+
+test('TC-58 quản trị: giá gốc (giá so sánh) phải lớn hơn giá bán, để trống thì bỏ; đơn hàng vẫn tính giá bán', async () => {
+  const admin = await loginAdmin();
+  const base = { label: variant.label, grams: variant.grams, price: 70000, isActive: true };
+  await admin.put(`/api/admin/variants/${variant.id}`).send({ ...base, compareAtPrice: 70000 }).expect(400);
+  await admin.put(`/api/admin/variants/${variant.id}`).send({ ...base, compareAtPrice: 85000 }).expect(200);
+  let shown = (await request(app).get('/api/products/' + product.id).expect(200)).body.variants.find((x) => x.id === variant.id);
+  assert.equal(shown.compareAtPrice, 85000);
+  const order = await request(app).post('/api/orders').send({ customer, items: [{ variantId: variant.id, quantity: 1 }] }).expect(201);
+  assert.equal(order.body.items[0].unitPrice, 70000);
+  await admin.put(`/api/admin/variants/${variant.id}`).send({ ...base, compareAtPrice: '' }).expect(200);
+  shown = (await request(app).get('/api/products/' + product.id).expect(200)).body.variants.find((x) => x.id === variant.id);
+  assert.equal(shown.compareAtPrice, null);
 });
 
 test('TC-54 quản trị: thêm sản phẩm mới, ẩn sản phẩm', async () => {
