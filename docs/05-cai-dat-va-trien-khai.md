@@ -90,7 +90,8 @@ cd /var/www/doca-pet
 npm ci --omit=dev
 
 # 3. Tạo CSDL và user MySQL như mục 2 bước 1 (chỉ cấp quyền cho doca_pet)
-# 4. Tạo .env với NODE_ENV=production, mật khẩu mạnh, JWT_SECRET mới (không dùng lại của máy dev)
+# 4. Tạo .env với NODE_ENV=production, mật khẩu mạnh, JWT_SECRET mới (không dùng lại của máy dev),
+#    SITE_URL=https://[tên miền] để sitemap.xml và link chia sẻ đúng tên miền
 npm run db:init
 npm run db:seed      # chỉ lần đầu; sau đó sửa sản phẩm qua trang quản trị
 
@@ -120,6 +121,8 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d [tên miền]     # cấp HTTPS miễn phí, tự gia hạn
 ```
+
+Nên bật nén gzip ở Nginx (thêm `gzip on; gzip_types text/css application/javascript application/json image/svg+xml;` vào khối `server`) để CSS, JS, JSON nhẹ hơn; máy chủ Node không tự nén để không thêm thư viện.
 
 Khi chạy sau Nginx, Express cần biết địa chỉ IP thật của khách để giới hạn tần suất đúng người. Việc này đã bật sẵn bằng `app.set('trust proxy', 1)` trong `server/src/app.js`, và Nginx phải gửi header `X-Forwarded-For` như cấu hình trên. Không để cổng 3000 mở ra Internet (chỉ Nginx được gọi vào), nếu không người ngoài có thể tự gửi header giả để né giới hạn.
 

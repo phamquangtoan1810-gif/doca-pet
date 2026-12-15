@@ -54,6 +54,11 @@ Tổng: 19 / 19 đạt (chạy ngày 15/12/2026).
 | TC-57 | Xem thống kê | Có doanh thu, số đơn, đơn theo trạng thái | Đạt |
 | TC-60 | Ô tìm đơn nhập `' OR 1=1 --` | Không lỗi, không trả về toàn bộ đơn | Đạt |
 | TC-61 | Gửi liên hệ hợp lệ / thiếu cả SĐT lẫn email | 201 / 400 | Đạt |
+| TC-70 | Mở trang sản phẩm | Máy chủ chèn tiêu đề, mô tả, canonical, Open Graph, JSON-LD Product đúng giá; không có điểm đánh giá | Đạt |
+| TC-71 | Trang sản phẩm mã sai / hàng mẫu / mô tả có `</script>` | 404 + noindex / noindex / không chèn được mã lạ | Đạt |
+| TC-72 | Mở `/sitemap.xml` | Có sản phẩm đang bán, danh mục; không có hàng mẫu và trang riêng tư | Đạt |
+| TC-73 | Mở `/robots.txt` | Chặn trang riêng tư, có dòng Sitemap | Đạt |
+| TC-74 | Tải CSS hai lần, tải ảnh trong assets | `no-cache` + 304 khi không đổi; ảnh giữ 7 ngày | Đạt |
 
 Tổng: 23 / 23 đạt (chạy ngày 15/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 42 kiểm thử trong khoảng 9 giây.
 

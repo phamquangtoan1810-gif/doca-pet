@@ -360,3 +360,91 @@ test('TC-61 form liên hệ: lưu tin nhắn hợp lệ, từ chối thiếu th�
   await request(app).post('/api/contact').send({ fullName: 'Chị Lan', phone: '0912345678', message: 'Tư vấn khẩu phần cho mèo 4kg' }).expect(201);
   await request(app).post('/api/contact').send({ fullName: 'Chị Lan', message: 'Không để lại liên lạc' }).expect(400);
 });
+
+/** Lấy nội dung JSON-LD trong trang (thẻ script type="application/ld+json") */
+function jsonLdOf(html) {
+  const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  return m ? JSON.parse(m[1]) : null;
+}
+
+test('TC-70 trang sản phẩm: máy chủ chèn tiêu đề, mô tả, canonical, Open Graph, JSON-LD (không có điểm đánh giá)', async () => {
+  // Lấy dữ liệu mới nhất (các kiểm thử trước có đổi giá)
+  const product = (await request(app).get('/api/products/dp-001').expect(200)).body;
+  const res = await request(app).get('/product.html?id=dp-001').expect(200).expect('Content-Type', /html/);
+  const html = res.text;
+  assert.match(html, new RegExp(`<title>${product.name} — DOCA PET</title>`));
+  assert.equal((html.match(/<title>/g) || []).length, 1);
+  assert.equal((html.match(/name="description"/g) || []).length, 1);
+  assert.match(html, /<link rel="canonical" href="http:\/\/127\.0\.0\.1:\d+\/product\.html\?id=dp-001">/);
+  assert.match(html, /<meta property="og:type" content="product">/);
+  assert.doesNotMatch(html, /noindex/);
+  const ld = jsonLdOf(html);
+  assert.equal(ld['@type'], 'Product');
+  assert.equal(ld.name, product.name);
+  assert.equal(ld.sku, product.sku);
+  assert.equal(ld.offers.priceCurrency, 'VND');
+  const prices = product.variants.map((v) => v.price);
+  if (prices.length > 1) {
+    assert.equal(ld.offers['@type'], 'AggregateOffer');
+    assert.equal(ld.offers.lowPrice, Math.min(...prices));
+    assert.equal(ld.offers.highPrice, Math.max(...prices));
+  }
+  assert.equal(ld.aggregateRating, undefined);
+  assert.equal(ld.review, undefined);
+  // Đường dẫn không đuôi .html cũng ra cùng nội dung
+  const short = await request(app).get('/product?id=dp-001').expect(200);
+  assert.equal(jsonLdOf(short.text).sku, product.sku);
+});
+
+test('TC-71 trang sản phẩm: mã sai trả 404 + noindex; hàng mẫu có noindex; ký tự đặc biệt không làm vỡ trang', async () => {
+  const missing = await request(app).get('/product.html?id=khong-co').expect(404);
+  assert.match(missing.text, /<meta name="robots" content="noindex">/);
+  assert.match(missing.text, /id="productDetailContainer"/, 'vẫn trả trang để JavaScript báo không tìm thấy');
+  await request(app).get('/product.html').expect(404);
+
+  const sample = await request(app).get('/product.html?id=dp-101').expect(200);
+  assert.match(sample.text, /<meta name="robots" content="noindex">/);
+
+  const [row] = await db.query('SELECT short_desc FROM products WHERE code = ?', ['dp-002']);
+  await db.query('UPDATE products SET short_desc = ? WHERE code = ?', ['Món "đặc biệt" </script><script>alert(1)</script> & ngon', 'dp-002']);
+  try {
+    const html = (await request(app).get('/product.html?id=dp-002').expect(200)).text;
+    assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+    assert.match(html, /content="Món &quot;đặc biệt&quot; &lt;\/script&gt;/);
+    assert.match(jsonLdOf(html).description, /<\/script><script>alert\(1\)/, 'JSON-LD vẫn đọc ra đúng nội dung gốc');
+  } finally {
+    await db.query('UPDATE products SET short_desc = ? WHERE code = ?', [row.short_desc, 'dp-002']);
+  }
+});
+
+test('TC-72 sitemap.xml: có trang công khai, danh mục, sản phẩm đang bán; không có hàng mẫu, sản phẩm ẩn, trang riêng tư', async () => {
+  const res = await request(app).get('/sitemap.xml').expect(200).expect('Content-Type', /xml/);
+  const xml = res.text;
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.some((l) => l.endsWith('/product.html?id=dp-001')));
+  assert.ok(locs.some((l) => l.endsWith('/collections.html?category=pate')));
+  assert.ok(locs.some((l) => l.endsWith('/khau-phan.html')));
+  assert.ok(!locs.some((l) => /dp-10[1-6]/.test(l)), 'không có hàng mẫu');
+  assert.ok(!locs.some((l) => /account|checkout|login|tracking|admin/.test(l)));
+  const [{ n }] = await db.query(
+    `SELECT COUNT(*) AS n FROM products p JOIN categories c ON c.id = p.category_id
+     WHERE p.is_active = 1 AND c.is_active = 1 AND p.is_sample = 0`
+  );
+  assert.equal(locs.filter((l) => l.includes('/product.html?id=')).length, Number(n));
+  assert.match(xml, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+});
+
+test('TC-73 robots.txt chặn trang riêng tư và chỉ tới sitemap', async () => {
+  const res = await request(app).get('/robots.txt').expect(200).expect('Content-Type', /text\/plain/);
+  for (const p of ['/admin/', '/api/', '/checkout.html', '/account.html']) assert.match(res.text, new RegExp('Disallow: ' + p.replace(/[./]/g, '\\$&')));
+  assert.match(res.text, /Sitemap: http:\/\/127\.0\.0\.1:\d+\/sitemap\.xml/);
+});
+
+test('TC-74 bộ nhớ đệm: HTML/CSS/JS hỏi lại máy chủ (304 khi không đổi), ảnh trong assets giữ 7 ngày', async () => {
+  const css = await request(app).get('/css/base.css').expect(200);
+  assert.equal(css.headers['cache-control'], 'no-cache');
+  assert.ok(css.headers.etag);
+  await request(app).get('/css/base.css').set('If-None-Match', css.headers.etag).expect(304);
+  assert.equal((await request(app).get('/index.html').expect(200)).headers['cache-control'], 'no-cache');
+  assert.equal((await request(app).get('/assets/fallback/pate.svg').expect(200)).headers['cache-control'], 'public, max-age=604800');
+});
