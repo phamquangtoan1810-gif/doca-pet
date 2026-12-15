@@ -1,145 +1,214 @@
-// js/checkout.js — Trang thanh toán: đọc giỏ hàng, hiển thị tạm tính và gửi đơn lên máy chủ
+// js/checkout.js — Trang thanh toán: tóm tắt giỏ, cách giao và thanh toán lấy theo cấu hình máy chủ, gửi đơn
 document.addEventListener('DOMContentLoaded', () => {
   const Store = window.DocaStore;
-  const formatVND = Store.formatVND;
+  const fmt = Store.formatVND;
+  const $ = (id) => document.getElementById(id);
 
-  // Nếu giỏ hàng trống, điều hướng về trang thực đơn
-  if (Store.getCart().length === 0) {
-    alert('Giỏ hàng của bé đang trống. Hãy chọn món trước nhé!');
-    window.location.href = 'collections.html';
-    return;
-  }
+  const form = $('checkoutForm');
+  const grid = $('checkoutGrid');
+  const emptyBox = $('checkoutEmpty');
+  const errorBox = $('checkoutError');
+  const submitBtn = $('placeOrderBtn');
+  const promoInput = $('promoCodeInput');
+  const promoMsg = $('promoMessage');
+  const shippingList = $('shippingOptions');
+  const paymentList = $('paymentOptions');
 
   function escapeHtml(text) {
     return String(text == null ? '' : text)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function getShippingMethod() {
-    const checked = document.querySelector('input[name="shipping"]:checked');
-    return checked ? checked.value : 'standard';
+  // ==================== GIỎ TRỐNG ====================
+  function showEmptyIfNeeded() {
+    const empty = Store.getCart().length === 0;
+    emptyBox.hidden = !empty;
+    grid.hidden = empty;
+    return empty;
   }
 
-  // Hiện phí ship theo cấu hình lấy từ máy chủ
-  function paintShippingFees() {
-    document.querySelectorAll('input[name="shipping"]').forEach(input => {
-      const method = Store.SHIPPING_METHODS[input.value];
-      if (!method) return;
-      input.dataset.fee = method.fee;
-      const priceLabel = input.closest('.radio-card').querySelector('.radio-card-price');
-      if (priceLabel) priceLabel.textContent = formatVND(method.fee);
-    });
+  // ==================== CÁCH GIAO (theo /api/config) ====================
+  function selectedShipping() {
+    const checked = shippingList.querySelector('input[name="shipping"]:checked');
+    return checked ? checked.value : Store.DEFAULT_SHIPPING;
   }
 
-  const promoInput = document.getElementById('promoCodeInput');
-  const promoMsg = document.getElementById('promoMessage');
-  promoInput.value = Store.getMeta().promoCode;
+  function renderShippingOptions() {
+    const current = shippingList.querySelector('input[name="shipping"]:checked');
+    const keep = current ? current.value : Store.DEFAULT_SHIPPING;
+    const methods = Store.SHIPPING_METHODS;
+    const chosen = methods[keep] ? keep : Store.DEFAULT_SHIPPING;
+    shippingList.innerHTML = Object.keys(methods).map((key) => `
+      <label class="option-card">
+        <input type="radio" name="shipping" value="${escapeHtml(key)}"${key === chosen ? ' checked' : ''}>
+        <span class="option-text"><strong>${escapeHtml(methods[key].label)}</strong></span>
+        <span class="option-price" data-fee="${Number(methods[key].fee) || 0}"></span>
+      </label>`).join('');
+  }
 
-  // Ô báo lỗi khi đặt hàng (tạo bằng JS để không phải sửa HTML)
-  const submitBtn = document.getElementById('placeOrderBtn');
-  const errorBox = document.createElement('p');
-  errorBox.className = 'checkout-error';
-  errorBox.setAttribute('role', 'alert');
-  errorBox.hidden = true;
-  submitBtn.insertAdjacentElement('beforebegin', errorBox);
+  // VietQR chỉ hiện khi cửa hàng đã cấu hình tài khoản nhận tiền
+  function renderPaymentOptions() {
+    const hasQr = Boolean(paymentList.querySelector('input[value="vietqr"]'));
+    if (!Store.bankInfo || hasQr) return;
+    paymentList.insertAdjacentHTML('beforeend', `
+      <label class="option-card">
+        <input type="radio" name="payment" value="vietqr">
+        <span class="option-text">
+          <strong>Chuyển khoản VietQR</strong>
+          <small>Sau khi đặt, trang đơn hàng hiện mã QR kèm số tiền và nội dung chuyển khoản. Cửa hàng xác nhận khi nhận được tiền.</small>
+        </span>
+      </label>`);
+  }
 
+  // ==================== TÓM TẮT ĐƠN ====================
   function renderSummary() {
+    if (showEmptyIfNeeded()) return;
     const cart = Store.getCart();
-    const totals = Store.getTotals(getShippingMethod());
+    const totals = Store.getTotals(selectedShipping());
 
-    document.getElementById('summaryItemCount').textContent = totals.totalCount;
-    document.getElementById('summaryItemsList').innerHTML = cart.map(item => `
-      <div class="summary-item">
-        <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}"
-             data-fallback="${escapeHtml(item.fallbackImage)}"
-             onerror="this.onerror=null;this.src=this.dataset.fallback">
-        <div class="summary-item-info">
-          <strong>${escapeHtml(item.name)} × ${item.quantity}</strong>
-          <span>${escapeHtml(item.variantLabel)}${item.subscription ? ' • Giao định kỳ' : ''}</span>
-        </div>
-        <strong>${formatVND(item.unitPrice * item.quantity)}</strong>
-      </div>
-    `).join('');
+    $('summaryItemCount').textContent = totals.totalCount;
+    $('summaryToggleCount').textContent = totals.totalCount;
+    $('summaryItemsList').innerHTML = cart.map((item) => `
+      <li class="summary-item">
+        <span class="summary-thumb">
+          <img src="${escapeHtml(item.image)}" alt="" width="56" height="56" loading="lazy"
+               data-fallback="${escapeHtml(item.fallbackImage)}"
+               onerror="this.onerror=null;this.src=this.dataset.fallback">
+        </span>
+        <span class="summary-item-info">
+          <strong>${escapeHtml(item.name)}</strong>
+          <span>${escapeHtml(item.variantLabel)} · SL ${item.quantity}${item.subscription ? ' · Giao định kỳ' : ''}</span>
+        </span>
+        <span class="summary-item-price">${fmt(item.unitPrice * item.quantity)}</span>
+      </li>`).join('');
+    $('subscriptionNote').hidden = !cart.some((it) => it.subscription);
 
-    const freeShipTip = document.getElementById('freeShipTip');
-    if (totals.remainingForFreeShip === 0) {
-      freeShipTip.innerHTML = '🎉 Đơn hàng đã được <strong>miễn phí vận chuyển</strong>!';
-    } else {
-      freeShipTip.innerHTML = `💡 Mua thêm <strong>${formatVND(totals.remainingForFreeShip)}</strong> để được miễn phí vận chuyển (đơn từ ${formatVND(totals.freeShipThreshold)}).`;
-    }
+    // Phí từng cách giao: miễn phí khi đơn đạt ngưỡng
+    const free = totals.remainingForFreeShip === 0;
+    shippingList.querySelectorAll('.option-price').forEach((el) => {
+      const fee = fmt(el.dataset.fee);
+      el.innerHTML = free ? `<s>${fee}</s> Miễn phí` : fee;
+    });
+    $('freeShipTip').innerHTML = free
+      ? 'Đơn hàng được <strong>miễn phí giao hàng</strong>.'
+      : `Mua thêm <strong>${fmt(totals.remainingForFreeShip)}</strong> để được miễn phí giao hàng (đơn từ ${fmt(totals.freeShipThreshold)}).`;
 
-    document.getElementById('subtotalDisplay').textContent = formatVND(totals.subtotal);
-    document.getElementById('shippingDisplay').textContent =
-      totals.shippingFee === 0 ? 'Miễn phí' : formatVND(totals.shippingFee);
+    $('subtotalDisplay').textContent = fmt(totals.subtotal);
+    $('shippingDisplay').textContent = totals.shippingFee === 0 ? 'Miễn phí' : fmt(totals.shippingFee);
+    $('discountRow').hidden = !(totals.discount > 0);
+    $('discountDisplay').textContent = '-' + fmt(totals.discount);
+    if (totals.promoNotMet) setPromoMessage(false, `Giỏ hàng chưa đủ điều kiện dùng mã ${totals.promoCode}.`);
 
-    const discountRow = document.getElementById('discountRow');
-    if (totals.discount > 0) {
-      discountRow.style.display = 'flex';
-      document.getElementById('discountDisplay').textContent = '-' + formatVND(totals.discount);
-    } else {
-      discountRow.style.display = 'none';
-    }
-    if (totals.promoNotMet) {
-      promoMsg.style.color = '#C86D51';
-      promoMsg.textContent = `✕ Giỏ hàng chưa đủ điều kiện dùng mã ${totals.promoCode}.`;
-    }
-
-    document.getElementById('grandTotalDisplay').textContent = formatVND(totals.finalTotal);
-    document.getElementById('submitOrderTotal').textContent = formatVND(totals.finalTotal);
+    const total = fmt(totals.finalTotal);
+    $('grandTotalDisplay').textContent = total;
+    $('submitOrderTotal').textContent = total;
+    $('summaryToggleTotal').textContent = total;
   }
 
-  document.querySelectorAll('input[name="shipping"]').forEach(radio => {
-    radio.addEventListener('change', (e) => {
-      document.querySelectorAll('#shippingOptions .radio-card').forEach(c => c.classList.remove('active'));
-      e.target.closest('.radio-card').classList.add('active');
-      renderSummary();
-    });
+  // Thu gọn / mở tóm tắt trên điện thoại
+  $('summaryToggle').addEventListener('click', (e) => {
+    const open = e.currentTarget.getAttribute('aria-expanded') !== 'true';
+    e.currentTarget.setAttribute('aria-expanded', String(open));
   });
 
-  document.querySelectorAll('input[name="payment"]').forEach(radio => {
-    radio.addEventListener('change', (e) => {
-      e.target.closest('.radio-card-list').querySelectorAll('.radio-card').forEach(c => c.classList.remove('active'));
-      e.target.closest('.radio-card').classList.add('active');
-    });
-  });
+  // ==================== MÃ GIẢM GIÁ ====================
+  function setPromoMessage(ok, text) {
+    promoMsg.className = 'promo-message ' + (ok ? 'is-ok' : 'is-error');
+    promoMsg.textContent = text;
+  }
 
-  // Áp mã giảm giá: máy chủ kiểm tra mã
-  const applyBtn = document.getElementById('applyPromoBtn');
-  applyBtn.addEventListener('click', () => {
+  promoInput.value = Store.getMeta().promoCode || '';
+  const applyBtn = $('applyPromoBtn');
+  function applyPromo() {
     applyBtn.disabled = true;
     Store.applyPromoCode(promoInput.value).then((result) => {
       applyBtn.disabled = false;
-      promoMsg.style.color = result.ok ? '#2D4A3E' : '#C86D51';
-      promoMsg.textContent = (result.ok ? '✓ ' : '✕ ') + result.message;
+      setPromoMessage(result.ok, result.message);
       renderSummary();
     });
+  }
+  applyBtn.addEventListener('click', applyPromo);
+  // Enter trong ô mã: áp mã, không gửi đơn
+  promoInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
   });
 
-  // Đặt hàng
-  document.getElementById('checkoutForm').addEventListener('submit', (e) => {
+  shippingList.addEventListener('change', renderSummary);
+
+  // ==================== KIỂM TRA Ô NHẬP ====================
+  // Cùng quy tắc với máy chủ (server/src/utils/validate.js, services/orders.js)
+  const PHONE_RE = /^(\+84|0)\d{9,10}$/;
+  const RULES = [
+    ['custName', (v) => v.length >= 2 ? '' : 'Nhập họ tên người nhận.'],
+    ['custPhone', (v) => {
+      if (!v) return 'Nhập số điện thoại.';
+      return PHONE_RE.test(v.replace(/[\s.\-()]/g, '')) ? '' : 'Số điện thoại chưa đúng (ví dụ: 0908123456).';
+    }],
+    ['custCity', (v) => v ? '' : 'Nhập tỉnh hoặc thành phố.'],
+    ['custDistrict', (v) => v ? '' : 'Nhập quận hoặc huyện.'],
+    ['custAddress', (v) => v.length >= 5 ? '' : 'Nhập số nhà và tên đường.']
+  ];
+
+  function setFieldError(id, message) {
+    const input = $(id);
+    const err = $(id + 'Error');
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+    err.textContent = message;
+    err.hidden = !message;
+  }
+
+  function validateField(id) {
+    const rule = RULES.find((r) => r[0] === id);
+    const message = rule[1]($(id).value.trim());
+    setFieldError(id, message);
+    return message;
+  }
+
+  RULES.forEach(([id]) => {
+    const input = $(id);
+    // Báo lỗi khi rời ô; khi đang sửa ô đã báo lỗi thì xóa lỗi ngay khi hợp lệ
+    input.addEventListener('blur', () => { if (input.value.trim()) validateField(id); });
+    input.addEventListener('input', () => { if (input.getAttribute('aria-invalid')) validateField(id); });
+  });
+
+  function validateAll() {
+    let firstBad = null;
+    RULES.forEach(([id]) => { if (validateField(id) && !firstBad) firstBad = $(id); });
+    if (firstBad) firstBad.focus();
+    return !firstBad;
+  }
+
+  // ==================== ĐẶT HÀNG ====================
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+  }
+
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const citySelect = document.getElementById('custCity');
+    errorBox.hidden = true;
+    if (!validateAll()) return;
 
     submitBtn.disabled = true;
-    errorBox.hidden = true;
-    const oldLabel = submitBtn.innerHTML;
-    submitBtn.textContent = 'Đang gửi đơn...';
+    submitBtn.classList.add('is-loading');
+    submitBtn.textContent = 'Đang gửi đơn…';
 
     Store.placeOrder({
-      name: document.getElementById('custName').value,
-      phone: document.getElementById('custPhone').value,
-      address: document.getElementById('custAddress').value,
-      district: document.getElementById('custDistrict').value,
-      city: citySelect.options[citySelect.selectedIndex].text.replace(/\s*\(.*\)\s*$/, ''),
-      deliveryNote: document.getElementById('petNote').value,
-      paymentMethod: document.querySelector('input[name="payment"]:checked').value,
-      shippingMethod: getShippingMethod()
+      name: $('custName').value.trim(),
+      phone: $('custPhone').value.trim(),
+      address: $('custAddress').value.trim(),
+      district: $('custDistrict').value.trim(),
+      city: $('custCity').value.trim(),
+      deliveryNote: $('petNote').value.trim(),
+      paymentMethod: form.querySelector('input[name="payment"]:checked').value,
+      shippingMethod: selectedShipping()
     }).then((result) => {
       if (!result.ok) {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = oldLabel;
-        errorBox.textContent = result.message;
-        errorBox.hidden = false;
+        submitBtn.classList.remove('is-loading');
+        submitBtn.textContent = 'Đặt hàng';
+        showError(result.message || 'Chưa gửi được đơn. Vui lòng thử lại.');
         errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
@@ -149,11 +218,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // ==================== KHỞI TẠO ====================
   // Điền sẵn thông tin nếu khách đã đăng nhập (chỉ điền ô còn trống)
   DocaAuth.ready.then((user) => {
     if (!user) return;
     const fill = (id, value) => {
-      const el = document.getElementById(id);
+      const el = $(id);
       if (el && !el.value && value) el.value = value;
     };
     fill('custName', user.fullName);
@@ -161,21 +231,22 @@ document.addEventListener('DOMContentLoaded', () => {
     fill('custAddress', user.address);
   });
 
+  // Giỏ đổi ở tab khác: vẽ lại
+  window.addEventListener('doca:cart-change', renderSummary);
+
+  renderShippingOptions();
+  renderSummary();
+
+  Store.configReady.then(() => {
+    renderShippingOptions();
+    renderPaymentOptions();
+    renderSummary();
+  });
+
   // Cập nhật giá trong giỏ theo danh mục mới nhất, rồi vẽ lại
-  Store.configReady.then(() => { paintShippingFees(); renderSummary(); });
   DocaCatalog.ready.then(() => {
     const removed = Store.syncCartWithCatalog(DocaCatalog);
-    if (removed.length) {
-      errorBox.textContent = 'Đã bỏ khỏi giỏ các món ngừng bán: ' + removed.join(', ');
-      errorBox.hidden = false;
-    }
-    if (!Store.getCart().length) {
-      window.location.href = 'collections.html';
-      return;
-    }
+    if (removed.length) showError('Đã bỏ khỏi giỏ các món ngừng bán: ' + removed.join(', '));
     renderSummary();
   }, () => { /* lỗi mạng: vẫn hiển thị giỏ đã lưu, lỗi sẽ báo khi bấm đặt hàng */ });
-
-  paintShippingFees();
-  renderSummary();
 });

@@ -63,8 +63,18 @@ async function portionsAndGuides({ b, check, shot }) {
 
 async function cartAndVoucher({ b, check, shot }) {
   b.expectedFailures.push(/\/api\/vouchers\/check/);
-  await check('Thêm vào giỏ, áp mã DOCA10 ở trang thanh toán', async () => {
+  await check('Giỏ trống: trang thanh toán hiện hướng dẫn, không bật hộp thoại, không tự chuyển trang', async () => {
     await b.evaluate('localStorage.clear()');
+    const dialogsBefore = b.dialogs.length;
+    await b.go('/checkout.html', 'thanh toán - giỏ trống');
+    await b.waitFor('!document.getElementById("checkoutEmpty").hidden');
+    await new Promise((r) => setTimeout(r, 600));
+    if (b.dialogs.length !== dialogsBefore) throw new Error('vẫn bật hộp thoại trình duyệt');
+    if (!await b.evaluate('location.pathname.endsWith("checkout.html") && document.getElementById("checkoutGrid").hidden')) throw new Error('biểu mẫu vẫn hiện hoặc đã chuyển trang');
+    await shot('29-thanh-toan-gio-trong');
+    return await b.evaluate('document.querySelector("#checkoutEmpty h2").textContent');
+  });
+  await check('Thêm vào giỏ, áp mã DOCA10 ở trang thanh toán', async () => {
     await b.go('/product.html?id=dp-001', 'chi tiết - giỏ');
     await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
     await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
@@ -89,6 +99,38 @@ async function cartAndVoucher({ b, check, shot }) {
 
 async function checkoutAndTracking({ b, check, shot }) {
   b.expectedFailures.push(/\/api\/orders\/lookup/);
+  await check('Thanh toán: cách giao theo cấu hình máy chủ, VietQR chỉ hiện khi có tài khoản ngân hàng', async () => {
+    await b.go('/checkout.html', 'thanh toán - cấu hình');
+    await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length > 0');
+    const cfg = await b.evaluate('DocaApi.get("/api/config")');
+    await b.waitFor('document.querySelectorAll("#shippingOptions input[name=shipping]").length === ' + Object.keys(cfg.shippingMethods).length);
+    const checked = await b.evaluate('document.querySelector("#shippingOptions input:checked").value');
+    if (checked !== cfg.defaultShipping) throw new Error(`đang chọn ${checked}, máy chủ đặt ${cfg.defaultShipping}`);
+    const hasQr = await b.evaluate('!!document.querySelector("input[name=payment][value=vietqr]")');
+    if (hasQr !== Boolean(cfg.bank)) throw new Error('VietQR hiện = ' + hasQr + ', có ngân hàng = ' + Boolean(cfg.bank));
+    if (!await b.evaluate('document.querySelector("input[name=payment]:checked").value === "cod"')) throw new Error('mặc định không phải COD');
+    if (await b.evaluate('getComputedStyle(document.getElementById("checkoutEmpty")).display !== "none"')) throw new Error('giỏ có hàng nhưng vẫn hiện "Giỏ hàng đang trống"');
+    return `mặc định ${checked}, VietQR ${hasQr ? 'có' : 'ẩn (chưa cấu hình ngân hàng)'}`;
+  });
+  await check('Thanh toán: số điện thoại sai báo lỗi ngay dưới ô, không gửi đơn', async () => {
+    await b.evaluate(`(() => {
+      document.getElementById("custName").value = "Khách Kiểm Thử";
+      document.getElementById("custPhone").value = "12345";
+      document.getElementById("custDistrict").value = "Quận 1";
+      document.getElementById("custAddress").value = "1 Đường Thử";
+      document.getElementById("placeOrderBtn").click();
+    })()`);
+    await b.waitFor('!document.getElementById("custPhoneError").hidden');
+    const st = await b.evaluate(`({
+      invalid: document.getElementById("custPhone").getAttribute("aria-invalid"),
+      focused: document.activeElement.id,
+      onPage: location.pathname.endsWith("checkout.html"),
+      others: [...document.querySelectorAll("#checkoutForm [aria-invalid=true]")].length
+    })`);
+    if (st.invalid !== 'true' || st.focused !== 'custPhone' || !st.onPage || st.others !== 1) throw new Error(JSON.stringify(st));
+    await shot('30-thanh-toan-loi-sdt');
+    return await b.evaluate('document.getElementById("custPhoneError").textContent');
+  });
   await check('Đặt hàng COD ở trang thanh toán → sang trang theo dõi', async () => {
     await b.go('/checkout.html', 'thanh toán');
     await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length > 0');
@@ -471,6 +513,18 @@ async function mobile({ b, check, shot, sleep }) {
       if (url.startsWith('/product.html')) {
         await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
         await sleep(800);
+      }
+      // Trang thanh toán: tóm tắt thu gọn, bấm mở được; nút đặt hàng dính đáy màn hình
+      if (url === '/checkout.html') {
+        const bar = await b.evaluate(`(() => {
+          const r = document.querySelector(".place-order-bar").getBoundingClientRect();
+          return { pos: getComputedStyle(document.querySelector(".place-order-bar")).position, bottom: Math.round(r.bottom), h: innerHeight,
+                   bodyShown: getComputedStyle(document.getElementById("summaryBody")).display !== "none" };
+        })()`);
+        if (bar.pos !== 'sticky' || bar.bottom > bar.h + 1 || bar.bodyShown) throw new Error(JSON.stringify(bar));
+        await b.evaluate('document.getElementById("summaryToggle").click()');
+        await b.waitFor('getComputedStyle(document.getElementById("summaryBody")).display !== "none"');
+        await shot('31-mobile-thanh-toan-mo-tom-tat');
       }
       if (sw > 392) throw new Error('scrollWidth = ' + sw);
       return 'scrollWidth ' + sw;

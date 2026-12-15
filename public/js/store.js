@@ -26,9 +26,15 @@
       standard: { label: 'Giao hàng tiêu chuẩn (2 – 4 ngày)', fee: 30000 },
       express: { label: 'Giao hỏa tốc 2H (Nội thành TP.HCM)', fee: 25000 }
     },
+    defaultShipping: 'standard',
     subscriptionDiscount: 0.1
   };
-  var DEFAULT_SHIPPING = 'standard';
+
+  // Cách giao máy chủ đặt làm mặc định (dự phòng: cách đầu tiên trong danh sách)
+  function defaultShipping() {
+    if (CONFIG.shippingMethods[CONFIG.defaultShipping]) return CONFIG.defaultShipping;
+    return Object.keys(CONFIG.shippingMethods)[0];
+  }
 
   var configReady = Api.get('/api/config').then(
     function (data) { CONFIG = data; return CONFIG; },
@@ -279,7 +285,7 @@
 
   // shippingMethod: 'standard' | 'express' (mặc định 'standard')
   function getTotals(shippingMethod) {
-    var method = CONFIG.shippingMethods[shippingMethod] ? shippingMethod : DEFAULT_SHIPPING;
+    var method = CONFIG.shippingMethods[shippingMethod] ? shippingMethod : defaultShipping();
     var cart = getCart();
     var meta = getMeta();
     var totalCount = 0;
@@ -344,7 +350,7 @@
       },
       deliveryNote: info.deliveryNote !== undefined ? info.deliveryNote : meta.deliveryNote,
       paymentMethod: info.paymentMethod,
-      shippingMethod: info.shippingMethod || DEFAULT_SHIPPING,
+      shippingMethod: info.shippingMethod || defaultShipping(),
       voucherCode: meta.promoCode || undefined,
       // Chỉ gửi mã biến thể và số lượng; giá do máy chủ tự lấy từ CSDL
       items: cart.map(function (it) {
@@ -456,6 +462,7 @@
   // Giữ các thuộc tính cũ (DocaStore.FREE_SHIP_THRESHOLD...) nhưng luôn đọc cấu hình mới nhất
   Object.defineProperty(global.DocaStore, 'FREE_SHIP_THRESHOLD', { get: function () { return CONFIG.freeShipThreshold; } });
   Object.defineProperty(global.DocaStore, 'SHIPPING_METHODS', { get: function () { return CONFIG.shippingMethods; } });
+  Object.defineProperty(global.DocaStore, 'DEFAULT_SHIPPING', { get: defaultShipping });
   // Tài khoản nhận chuyển khoản (null nếu cửa hàng chưa cấu hình)
   Object.defineProperty(global.DocaStore, 'shopInfo', { get: function () { return CONFIG.shop || { name: 'DOCA PET' }; } });
   Object.defineProperty(global.DocaStore, 'bankInfo', { get: function () { return CONFIG.bank || null; } });
