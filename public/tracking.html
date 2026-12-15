@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Tra cứu & Xác nhận đơn hàng | DOCA PET</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/collections.css">
+  <link rel="stylesheet" href="css/checkout.css">
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="tracking-main container">
+    <!-- Thanh tìm kiếm đơn hàng -->
+    <section class="tracking-search-box">
+      <h1>Theo dõi hành trình đơn hàng</h1>
+      <p>Nhập mã đơn hàng (VD: <code>DC260115-A1B2</code>) và số điện thoại đã dùng khi đặt để xem tiến độ đơn.</p>
+      <form id="trackingSearchForm" class="tracking-form">
+        <label class="sr-only" for="trackingCodeInput">Mã đơn hàng</label>
+        <input type="text" id="trackingCodeInput" required maxlength="20" placeholder="Mã đơn hàng" autocomplete="off">
+        <label class="sr-only" for="trackingPhoneInput">Số điện thoại đặt hàng</label>
+        <input type="tel" id="trackingPhoneInput" required maxlength="20" placeholder="Số điện thoại đặt hàng">
+        <button type="submit">Tra cứu đơn</button>
+      </form>
+      <p class="tracking-account-hint" id="trackingAccountHint" hidden></p>
+    </section>
+
+    <!-- Kết quả hiển thị đơn hàng -->
+    <section class="order-result-card" id="orderResultCard" style="display: none;">
+      <div class="order-banner-success" id="successBanner" style="display: none;">
+        🎉 <strong>Đặt hàng thành công!</strong> Bếp DOCA PET đã nhận đơn. Hãy lưu lại mã đơn để tra cứu sau.
+      </div>
+
+      <div class="order-header-meta">
+        <div>
+          <span class="label">Mã đơn hàng:</span>
+          <strong class="order-code" id="resOrderCode">DOCA-0000</strong>
+        </div>
+        <span class="status-pill" id="resOrderStatus">Chờ xác nhận</span>
+      </div>
+
+      <!-- Thanh tiến trình 4 bước -->
+      <div class="progress-steps" id="progressSteps">
+        <div class="step">
+          <div class="step-dot">1</div>
+          <span>Đã tiếp nhận</span>
+        </div>
+        <div class="step">
+          <div class="step-dot">2</div>
+          <span>Bếp chế biến & đóng gói</span>
+        </div>
+        <div class="step">
+          <div class="step-dot">3</div>
+          <span>Đang giao giữ lạnh</span>
+        </div>
+        <div class="step">
+          <div class="step-dot">4</div>
+          <span>Bé đã nhận món</span>
+        </div>
+      </div>
+
+      <!-- Khung hiển thị mã VietQR nếu khách chọn chuyển khoản -->
+      <div class="vietqr-box" id="vietqrSection" style="display: none;">
+        <div class="qr-image-wrap">
+          <img id="vietqrImg" src="" alt="Mã VietQR thanh toán DOCA PET">
+        </div>
+        <div class="qr-instructions">
+          <h3>Quét mã VietQR để hoàn tất thanh toán</h3>
+          <p>Sử dụng ứng dụng Ngân hàng bất kỳ hoặc ví MoMo/ZaloPay để quét mã:</p>
+          <ul>
+            <li>Ngân hàng: <strong id="qrBank"></strong></li>
+            <li>Chủ tài khoản: <strong id="qrAccountName"></strong></li>
+            <li>Số tài khoản: <strong id="qrAccountNo"></strong></li>
+            <li>Số tiền: <strong class="highlight-amount" id="qrAmount">0đ</strong></li>
+            <li>Nội dung CK: <strong id="qrContent">DOCA</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Chi tiết người nhận & Danh sách món -->
+      <div class="order-details-split">
+        <div>
+          <h4>Thông tin giao nhận</h4>
+          <p id="resCustomerInfo"></p>
+          <p id="resAddressInfo"></p>
+          <p id="resNoteInfo" class="note-text"></p>
+        </div>
+        <div>
+          <h4>Chi tiết thực đơn đã đặt</h4>
+          <div id="resItemsList"></div>
+          <div id="resCostLines"></div>
+          <div class="res-total-line">
+            <span>Tổng cộng:</span>
+            <strong id="resGrandTotal">0đ</strong>
+          </div>
+          <p id="resPaymentInfo" class="note-text"></p>
+        </div>
+      </div>
+
+      <!-- Lịch sử trạng thái & hủy đơn -->
+      <div class="order-history-block">
+        <h4>Lịch sử xử lý đơn</h4>
+        <ol class="order-history-list" id="resHistory"></ol>
+        <div class="order-cancel-row" id="cancelRow" hidden>
+          <p>Đơn chưa được xác nhận nên bạn có thể tự hủy.</p>
+          <button type="button" class="btn-cancel-order" id="cancelOrderBtn">Hủy đơn này</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="empty-state" id="trackingNotFound" style="display: none;">
+      <p id="trackingErrorText">Không tìm thấy đơn hàng khớp với mã đơn và số điện thoại vừa nhập. Bạn kiểm tra lại, hoặc <a href="contact.html">gửi câu hỏi cho cửa hàng</a>.</p>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/tracking.js"></script>
+</body>
+</html>

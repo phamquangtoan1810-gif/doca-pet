@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Liên hệ | DOCA PET</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/collections.css">
+  <link rel="stylesheet" href="/css/account.css">
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <section class="collection-hero">
+    <div class="container">
+      <nav class="breadcrumb"><a href="index.html">Trang chủ</a> / <span>Liên hệ</span></nav>
+      <h1>Gửi câu hỏi cho bếp</h1>
+      <p>Hỏi về khẩu phần, dị ứng thực phẩm hay đơn hàng đều được. Nhân viên sẽ liên hệ lại trong giờ làm việc.</p>
+    </div>
+  </section>
+
+  <main class="auth-main container" style="padding-top:28px;">
+    <div class="contact-layout">
+      <div class="contact-info">
+        <h2 style="font-family:var(--font-serif);margin-bottom:12px;">Thông tin cửa hàng</h2>
+        <p>📍 Quận Tân Phú, TP. Hồ Chí Minh</p>
+        <p>⏰ 08:00 – 20:00 hằng ngày</p>
+        <p>📞 Hotline / Zalo: <strong>0909 123 456</strong></p>
+        <p>Nếu hỏi về một đơn cụ thể, bạn ghi kèm mã đơn để bếp tra nhanh hơn.</p>
+      </div>
+      <section class="account-panel">
+        <form id="contactForm" class="form-stack" novalidate>
+          <div class="field">
+            <label for="ctName">Họ tên *</label>
+            <input type="text" id="ctName" required maxlength="120" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="ctPhone">Số điện thoại</label>
+            <input type="tel" id="ctPhone" maxlength="20" autocomplete="tel">
+          </div>
+          <div class="field">
+            <label for="ctEmail">Email</label>
+            <input type="email" id="ctEmail" autocomplete="email">
+            <small>Cần ít nhất số điện thoại hoặc email để bếp liên hệ lại.</small>
+          </div>
+          <div class="field">
+            <label for="ctMessage">Nội dung *</label>
+            <textarea id="ctMessage" rows="5" required maxlength="2000"></textarea>
+          </div>
+          <p id="contactMsg" role="status" hidden></p>
+          <button type="submit" class="btn-solid">Gửi tin nhắn</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/store.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/components.js"></script>
+  <script>DocaComponents.renderHeader('contact'); DocaComponents.renderFooter();</script>
+  <script src="/js/contact.js"></script>
+</body>
+</html>

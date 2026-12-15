@@ -1,0 +1,61 @@
+/**
+ * Đơn hàng phía khách: đặt hàng, tra cứu, hủy đơn, lịch sử đơn của tài khoản.
+ * Khách vãng lai vẫn đặt được; tra cứu cần CẢ mã đơn VÀ số điện thoại
+ * (chỉ một trong hai thì người lạ có thể dò xem đơn của người khác).
+ */
+'use strict';
+
+const express = require('express');
+const orders = require('../services/orders');
+const { HttpError, asyncHandler } = require('../utils/http-error');
+const { normalizePhone } = require('../utils/validate');
+const { requireLogin } = require('../middleware/auth');
+const { rateLimit } = require('../middleware/security');
+
+const router = express.Router();
+
+router.post('/', rateLimit({ windowMs: 10 * 60 * 1000, max: 20, message: 'Bạn đặt quá nhiều đơn trong thời gian ngắn, vui lòng thử lại sau.' }),
+  asyncHandler(async (req, res) => {
+    const created = await orders.createOrder(req.body, req.user);
+    res.status(201).json(created.dto);
+  }));
+
+router.get('/me', requireLogin, asyncHandler(async (req, res) => {
+  res.json(await orders.listOrdersForUser(req.user.id));
+}));
+
+/** Người xem được đơn: chủ tài khoản đặt đơn, hoặc người biết đúng số điện thoại nhận hàng */
+function canAccess(order, req, phone) {
+  if (req.user && order.row.user_id === req.user.id) return true;
+  return Boolean(phone) && normalizePhone(phone) === order.row.phone;
+}
+
+const lookupLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, message: 'Bạn tra cứu quá nhiều lần, vui lòng thử lại sau.' });
+
+router.get('/lookup', lookupLimiter, asyncHandler(async (req, res) => {
+  const code = String(req.query.code || '').trim().toUpperCase();
+  if (!code) throw new HttpError(400, 'Vui lòng nhập mã đơn hàng.');
+  const order = await orders.getOrderByCode(code);
+  // Sai mã hay sai SĐT đều báo "không tìm thấy" để không lộ mã đơn nào có thật
+  if (!order || !canAccess(order, req, req.query.phone)) {
+    throw new HttpError(404, 'Không tìm thấy đơn hàng khớp với mã đơn và số điện thoại.');
+  }
+  res.json(order.dto);
+}));
+
+// Khách tự hủy khi đơn còn "Chờ xác nhận"
+router.post('/:code/cancel', lookupLimiter, asyncHandler(async (req, res) => {
+  const code = String(req.params.code).toUpperCase();
+  const order = await orders.getOrderByCode(code);
+  if (!order || !canAccess(order, req, req.body.phone)) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+  if (order.row.status !== 'pending') {
+    throw new HttpError(409, 'Đơn đã được bếp xác nhận nên không tự hủy được. Vui lòng gọi hotline để được hỗ trợ.');
+  }
+  const updated = await orders.changeStatus(code, 'cancelled', {
+    userId: req.user ? req.user.id : null,
+    note: 'Khách tự hủy đơn'
+  });
+  res.json(updated.dto);
+}));
+
+module.exports = router;

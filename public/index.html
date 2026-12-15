@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>DOCA PET — Bếp thức ăn thật cho chó mèo</title>
+  <meta name="description" content="Pate nấu chậm, hạt sấy lạnh, súp thưởng và bánh nướng thủ công cho chó mèo. Ghi rõ nguyên liệu, cách bảo quản và hướng dẫn đổi bữa 5–7 ngày.">
+
+  <!-- Google Fonts có hỗ trợ đầy đủ tiếng Việt: Fraunces (tiêu đề) & Plus Jakarta Sans (nội dung) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Dải thông báo ngắn đầu trang -->
+  <div class="top-strip">
+    <div class="container top-strip-inner">
+      <span>Bếp nấu mẻ nhỏ mỗi sáng · Ghi rõ hạn ngăn mát &amp; ngăn đông trên từng hộp</span>
+      <span class="top-strip-promo">Đơn từ 500.000đ miễn ship · Mã thử bếp: <strong>DOCA10</strong> (giảm 10%)</span>
+    </div>
+  </div>
+
+  <!-- Thanh điều hướng SPA gọn gàng -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#cua-hang" class="brand" data-nav="cua-hang" aria-label="Trang chủ DOCA PET">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <path d="M5 17C5 23.2 9.5 27 16 27C22.5 27 27 23.2 27 17H5Z" fill="#D95D39" stroke="#1E2420" stroke-width="1.6"/>
+            <ellipse cx="16" cy="17" rx="11" ry="3.2" fill="#F8F6F1" stroke="#1E2420" stroke-width="1.6"/>
+            <path d="M12 10.5C12 8.8 13.4 7.5 13.2 5.8M16.2 10C16.2 8.2 17.6 6.8 17.4 5M20 10.8C20 9.2 21 8 20.8 6.5" stroke="#3F6251" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>DOCA PET</strong>
+          <small>Bếp ăn chó mèo</small>
+        </span>
+      </a>
+
+      <!-- Ô tìm kiếm nhanh theo tên món hoặc nguyên liệu -->
+      <div class="header-search" role="search">
+        <label for="global-search" class="sr-only">Tìm món hoặc nguyên liệu</label>
+        <input
+          type="search"
+          id="global-search"
+          placeholder="Tìm tên món hoặc nguyên liệu (vd: cá hồi, bí đỏ, ức gà)..."
+          autocomplete="off"
+        >
+        <button type="button" id="clear-search-btn" class="search-clear" aria-label="Xóa từ khóa" hidden>&times;</button>
+      </div>
+
+      <!-- Các mục chuyển view SPA -->
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <button type="button" class="nav-link is-active" data-view="cua-hang">Cửa hàng</button>
+        <button type="button" class="nav-link" data-view="khau-phan">Tính khẩu phần</button>
+        <button type="button" class="nav-link" data-view="doi-bua">Đổi bữa &amp; Bảo quản</button>
+        <button type="button" class="nav-link" data-view="don-hang">
+          Đơn hàng <span class="nav-pill" id="nav-orders-count" hidden>0</span>
+        </button>
+      </nav>
+
+      <a href="login.html" class="account-link" data-account-link>Đăng nhập</a>
+
+      <!-- Nút giỏ hàng luôn hiển thị số lượng -->
+      <button type="button" class="cart-trigger" id="open-cart-btn" aria-label="Mở giỏ hàng">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M4 6h2l2.2 10.2a1 1 0 0 0 1 .8h8.6a1 1 0 0 0 1-.8L20.5 9H7.2"/>
+          <circle cx="10.5" cy="20" r="1.3" fill="currentColor" stroke="none"/>
+          <circle cx="17.5" cy="20" r="1.3" fill="currentColor" stroke="none"/>
+        </svg>
+        <span>Giỏ hàng</span>
+        <span class="cart-badge" id="cart-count-badge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app-main">
+    <!-- ==================== VIEW 1: CỬA HÀNG ==================== -->
+    <section id="view-cua-hang" class="spa-view is-active" aria-label="Cửa hàng DOCA PET">
+      <!-- Banner video tràn màn hình. Video đặt tại assets/video/ (xem README); chưa có video thì hiện ảnh nền -->
+      <section class="hero-video" id="hero-video" aria-labelledby="hero-heading">
+        <div class="hero-media" aria-hidden="true">
+          <img
+            class="hero-media-still"
+            src="https://images.unsplash.com/photo-1591946559594-8c6d3b7391eb?auto=format&fit=crop&w=1920&q=80"
+            data-fallback="assets/fallback/cho-meal.svg"
+            data-fallback-label="Bữa chiều tại nhà DOCA PET"
+            alt=""
+            loading="eager"
+          >
+          <video class="hero-media-video" muted loop playsinline preload="metadata" tabindex="-1">
+            <source src="assets/video/hero.webm" type="video/webm">
+            <source src="assets/video/hero.mp4" type="video/mp4">
+          </video>
+          <div class="hero-media-shade"></div>
+        </div>
+
+        <div class="container hero-video-inner">
+          <div class="hero-video-copy">
+            <p class="eyebrow eyebrow-light">Bếp nấu chậm &amp; sấy lạnh · 100 món rõ nguyên liệu</p>
+            <h1 id="hero-heading">Bữa ăn đọc tên được từng nguyên liệu cho bé kén ăn &amp; mèo lười uống nước.</h1>
+            <p class="hero-lead">
+              DOCA PET nấu từng mẻ nhỏ từ thịt cá nguyên miếng, bí đỏ, khoai lang và yến mạch. Không độn bắp đậu nành, không xịt mùi nhân tạo — mỗi hộp đều ghi rõ hạn bảo quản và cách tập ăn món mới.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="hero-scroll-catalog">Chọn món theo nhu cầu</button>
+              <button type="button" class="btn btn-glass btn-lg" data-view="khau-phan">Tính khẩu phần theo cân nặng</button>
+            </div>
+          </div>
+
+          <div class="hero-video-footer">
+            <p class="hero-caption">
+              <span class="hero-caption-dot" aria-hidden="true"></span>
+              Mẻ bếp sáng nay · Pate nấu chậm làm ấm 45°C trước khi dọn
+            </p>
+            <button type="button" class="hero-video-toggle" id="hero-video-toggle" aria-pressed="false" hidden>
+              <span class="hero-video-toggle-icon" aria-hidden="true"></span>
+              <span class="hero-video-toggle-label">Tạm dừng video</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dải 3 cam kết ngay dưới banner -->
+      <section class="hero-facts-band" aria-label="Cam kết của bếp">
+        <dl class="container hero-facts">
+          <div>
+            <dt>4 dòng bếp</dt>
+            <dd>Pate nấu chậm, Hạt sấy lạnh, Súp thưởng, Bánh thưởng</dd>
+          </div>
+          <div>
+            <dt>Đổi bữa 5–7 ngày</dt>
+            <dd>Trộn tăng dần tỷ lệ để bé không bị lỏng phân</dd>
+          </div>
+          <div>
+            <dt>Minh bạch bảo quản</dt>
+            <dd>Mở nắp cất ngăn mát 3–4 ngày, phần dư chia ngăn đông</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Khối nhịp 2: Làm nổi bật 2 món chủ lực (1 Chó, 1 Mèo) -->
+      <section class="section-band section-oat" aria-labelledby="spotlight-heading">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">Hai món chủ lực của bếp</p>
+              <h2 id="spotlight-heading">Chọn nhanh món hay được đặt nhiều nhất cho lần đầu thử bếp</h2>
+            </div>
+            <button type="button" class="text-link" data-quick-filter="pate">Xem toàn bộ 36 món Pate &rarr;</button>
+          </div>
+          <div class="spotlight-grid" id="spotlight-container">
+            <!-- Render động từ app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Khối nhịp 3: Dải cuộn ngang cho mèo lười uống nước & bé biếng ăn -->
+      <section class="section-band" aria-labelledby="strip-heading">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">Dải món cấp ẩm &amp; kích vị</p>
+              <h2 id="strip-heading">Dành cho mèo ít uống nước hoặc bé bỏ bữa hạt khô</h2>
+            </div>
+            <div class="strip-controls">
+              <button type="button" class="icon-btn" id="strip-prev" aria-label="Cuộn sang trái">&larr;</button>
+              <button type="button" class="icon-btn" id="strip-next" aria-label="Cuộn sang phải">&rarr;</button>
+            </div>
+          </div>
+          <div class="hscroll-track" id="hydration-strip">
+            <!-- Render động từ app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Khối nhịp 4: Bộ lọc nhu cầu thật + Danh sách 100 sản phẩm -->
+      <section class="section-band catalog-section" id="catalog-filters" aria-labelledby="catalog-heading">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">Kho bếp DOCA PET</p>
+              <h2 id="catalog-heading">Lọc theo loài, dòng món và vấn đề bé đang gặp</h2>
+            </div>
+            <div class="catalog-meta">
+              <span id="catalog-count-label">Đang hiện 18 / 100 món</span>
+              <select id="sort-select" aria-label="Sắp xếp món">
+                <option value="default">Thứ tự gợi ý của bếp</option>
+                <option value="price-asc">Giá thấp đến cao</option>
+                <option value="price-desc">Giá cao đến thấp</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bộ lọc 1px rõ ràng -->
+          <div class="filter-panel">
+            <div class="filter-row">
+              <span class="filter-label">Đối tượng:</span>
+              <div class="filter-chips" data-filter-group="species">
+                <button type="button" class="chip is-active" data-value="all">Tất cả</button>
+                <button type="button" class="chip" data-value="cho">Cho Chó</button>
+                <button type="button" class="chip" data-value="meo">Cho Mèo</button>
+                <button type="button" class="chip" data-value="chung">Dùng chung Chó &amp; Mèo</button>
+              </div>
+            </div>
+
+            <div class="filter-row">
+              <span class="filter-label">Dòng món:</span>
+              <div class="filter-chips" data-filter-group="category">
+                <button type="button" class="chip is-active" data-value="all">Tất cả dòng</button>
+
+                <button type="button" class="chip" data-value="hat-say">Hạt sấy lạnh</button>
+                <button type="button" class="chip" data-value="sup-thuong">Súp thưởng</button>
+                <button type="button" class="chip" data-value="banh-thuong">Bánh thưởng</button>
+              </div>
+            </div>
+
+            <div class="filter-row">
+              <span class="filter-label">Nhu cầu thực tế:</span>
+              <div class="filter-chips" data-filter-group="need">
+                <button type="button" class="chip is-active" data-value="all">Mọi nhu cầu</button>
+                <button type="button" class="chip" data-value="ken-an">Bé kén ăn</button>
+                <button type="button" class="chip" data-value="luoi-uong-nuoc">Mèo lười uống nước</button>
+                <button type="button" class="chip" data-value="tieu-hoa">Tiêu hóa nhạy cảm</button>
+                <button type="button" class="chip" data-value="long-da">Lông da xỉn màu</button>
+              </div>
+            </div>
+
+            <div class="filter-active-bar" id="filter-active-bar" hidden>
+              <span id="filter-active-summary"></span>
+              <button type="button" class="text-link" id="reset-filters-btn">Xóa toàn bộ bộ lọc</button>
+            </div>
+          </div>
+
+          <!-- Lưới sản phẩm -->
+          <div class="product-grid" id="product-grid">
+            <!-- Render động từ app.js -->
+          </div>
+
+          <!-- Trạng thái rỗng khi không khớp từ khóa -->
+          <div class="empty-state" id="catalog-empty" hidden>
+            <p>Không tìm thấy món nào khớp với từ khóa hoặc bộ lọc đang chọn.</p>
+            <button type="button" class="btn btn-outline" id="empty-reset-btn">Xem lại toàn bộ 100 món</button>
+          </div>
+
+          <!-- Phân trang "Xem thêm" gọn gàng -->
+          <div class="catalog-pagination" id="catalog-pagination" hidden>
+            <button type="button" class="btn btn-outline" id="load-more-btn">Xem thêm 18 món</button>
+            <button type="button" class="text-link" id="show-all-btn">Hiện toàn bộ danh sách phù hợp</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Khối nhịp 5: Ghi chú dạng danh sách & bảng (không dùng card) -->
+      <section class="section-band section-oat kitchen-notes-band" aria-label="Ghi chú đổi bữa và bảo quản">
+        <div class="container notes-split">
+          <div class="notes-col">
+            <p class="section-kicker">Lưu ý quan trọng khi mới nhận hàng</p>
+            <h2>Đổi bữa chậm trong 5–7 ngày để chó mèo không bị rối loạn tiêu hóa</h2>
+            <p class="notes-intro">
+              Hệ vi sinh đường ruột của chó mèo quen với thức ăn cũ khá lâu. Đổi sang món mới giàu thịt tươi ngay ngày đầu rất dễ làm bé đi phân mềm hoặc bỏ ăn do lạ mùi.
+            </p>
+            <table class="plain-table">
+              <thead>
+                <tr>
+                  <th>Giai đoạn</th>
+                  <th>Tỷ lệ trộn</th>
+                  <th>Theo dõi phân</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Ngày 1 – 2</td>
+                  <td>25% món DOCA PET + 75% món cũ</td>
+                  <td>Trộn đều, giữ nguyên giờ ăn cũ</td>
+                </tr>
+                <tr>
+                  <td>Ngày 3 – 4</td>
+                  <td>50% món DOCA PET + 50% món cũ</td>
+                  <td>Phân thành khuôn tốt thì tăng tiếp</td>
+                </tr>
+                <tr>
+                  <td>Ngày 5 – 6</td>
+                  <td>75% món DOCA PET + 25% món cũ</td>
+                  <td>Nếu hơi mềm, giữ mức 50% thêm 2 ngày</td>
+                </tr>
+                <tr>
+                  <td>Từ ngày 7</td>
+                  <td>100% khẩu phần mới</td>
+                  <td>Có thể xoay vòng các vị cùng dòng</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="notes-col">
+            <p class="section-kicker">Cách cất giữ thực tế sau khi mở gói</p>
+            <h2>Ba nguyên tắc bảo quản để đồ ăn không bị chua hay mất mùi</h2>
+            <ul class="ruled-list">
+              <li>
+                <strong>Pate nấu chậm (không chất bảo quản):</strong>
+                <span>Sau khi mở hộp, đậy nắp kín để ngăn mát 2–4°C và dùng hết trong 3–4 ngày. Nếu bé nhỏ ăn ít, chia ngay phần chưa dùng vào khay đá có nắp để ngăn đông giữ được 60 ngày. Không để pate ngoài phòng quá 2 tiếng.</span>
+              </li>
+              <li>
+                <strong>Hạt sấy lạnh &amp; Bánh thưởng:</strong>
+                <span>Miết chặt miệng túi zip ngay sau khi múc để hơi ẩm không lọt vào làm mềm hạt. Giữ gói hút ẩm bên trong và dùng hết trong 45–60 ngày.</span>
+              </li>
+              <li>
+                <strong>Súp thưởng cấp ẩm:</strong>
+                <span>Gói lẻ đã xé nên cho ăn hết trong ngày hoặc kẹp kín cất ngăn mát tối đa 48 giờ. Khi lấy từ tủ lạnh ra, ngâm túi/bát vào nước ấm 45°C khoảng 2 phút rồi hãy cho ăn.</span>
+              </li>
+            </ul>
+            <button type="button" class="btn btn-outline" data-view="doi-bua">Đọc hướng dẫn chi tiết &amp; mẹo cho mèo lười uống nước &rarr;</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== VIEW 2: TÍNH KHẨU PHẦN ==================== -->
+    <section id="view-khau-phan" class="spa-view" aria-label="Công cụ tính khẩu phần" hidden>
+      <div class="container view-header">
+        <p class="eyebrow">Ước lượng theo nhu cầu năng lượng RER</p>
+        <h1>Tính khẩu phần ăn hằng ngày cho chó &amp; mèo</h1>
+        <p class="view-subtitle">
+          Số gram dưới đây là mức khởi điểm hợp lý theo cân nặng và thói quen vận động. Sau 2 tuần cho ăn, bạn có thể sờ nhẹ vùng sườn để tăng hoặc giảm thêm 10% cho vừa thể trạng thực tế của bé.
+        </p>
+      </div>
+
+      <div class="container portion-layout">
+        <form id="portion-form" class="portion-form-card">
+          <div class="form-group">
+            <label>1. Bạn đang nuôi Chó hay Mèo?</label>
+            <div class="segmented-control" id="portion-species-group">
+              <button type="button" class="seg-btn is-active" data-species="cho">Chó</button>
+              <button type="button" class="seg-btn" data-species="meo">Mèo</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="portion-weight">2. Cân nặng hiện tại (kg)</label>
+            <div class="weight-input-row">
+              <input type="number" id="portion-weight" min="0.4" max="80" step="0.1" value="6.5" required>
+              <span class="unit-box">kg</span>
+            </div>
+            <div class="preset-chips" id="weight-presets">
+              <button type="button" class="mini-chip" data-weight="2.5">2.5 kg</button>
+              <button type="button" class="mini-chip" data-weight="4.5">4.5 kg</button>
+              <button type="button" class="mini-chip" data-weight="8">8 kg</button>
+              <button type="button" class="mini-chip" data-weight="15">15 kg</button>
+              <button type="button" class="mini-chip" data-weight="26">26 kg</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="portion-condition">3. Thể trạng / Độ tuổi</label>
+            <select id="portion-condition">
+              <option value="can-doi">Cân đối bình thường</option>
+              <option value="gay">Hơi gầy / Mới ốm dậy cần tăng cân</option>
+              <option value="thua-can">Dễ tích mỡ / Đang giữ dáng</option>
+              <option value="con-non">Chó mèo con đang lớn (dưới 10–12 tháng)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="portion-activity">4. Mức vận động hằng ngày</label>
+            <select id="portion-activity">
+              <option value="it">Ở trong nhà nhiều / Đã triệt sản, ít chạy nhảy</option>
+              <option value="vua" selected>Đi dạo hoặc chơi đùa vừa phải mỗi ngày</option>
+              <option value="nhieu">Chạy nhảy nhiều / Vận động ngoài trời thường xuyên</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="portion-diet">5. Kiểu bữa ăn muốn cho ăn</label>
+            <select id="portion-diet">
+              <option value="pate">Ăn Pate nấu chậm là bữa chính</option>
+              <option value="mix">Trộn 50% Pate + 50% Hạt sấy lạnh</option>
+              <option value="hat-say">Hạt sấy lạnh làm bữa chính</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="portion-concern">6. Vấn đề ưu tiên hiện tại (không bắt buộc)</label>
+            <select id="portion-concern">
+              <option value="">Không có vấn đề đặc biệt</option>
+              <option value="ken-an">Bé kén ăn, hay bỏ bữa</option>
+              <option value="luoi-uong-nuoc">Lười uống nước</option>
+              <option value="tieu-hoa">Tiêu hóa nhạy cảm, hay mềm phân</option>
+              <option value="long-da">Rụng lông nhiều, da hơi khô</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">Cập nhật khẩu phần &amp; gợi ý món</button>
+        </form>
+
+        <div class="portion-result-col" id="portion-result-panel">
+          <!-- Render động từ app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: ĐỔI BỮA & BẢO QUẢN ==================== -->
+    <section id="view-doi-bua" class="spa-view" aria-label="Hướng dẫn đổi bữa và bảo quản" hidden>
+      <div class="container view-header">
+        <p class="eyebrow">Tài liệu hướng dẫn từ bếp DOCA PET</p>
+        <h1>Cách đổi bữa 5–7 ngày &amp; bảo quản sau khi mở gói</h1>
+        <p class="view-subtitle">
+          Ghi chú thẳng các bước xử lý thường gặp trong nhà nuôi chó mèo, để bạn đỡ bối rối khi chuyển từ thức ăn công nghiệp sang đồ ăn giàu thịt tươi.
+        </p>
+      </div>
+
+      <div class="container guide-layout">
+        <article class="guide-block">
+          <h2>1. Lịch chuyển đổi thức ăn trong 7 ngày</h2>
+          <p>
+            Dù món mới có thơm và sạch đến đâu, đường ruột của chó mèo vẫn cần thời gian làm quen với hàm lượng đạm và độ ẩm khác trước. Hãy trộn theo đúng tỷ lệ dưới đây:
+          </p>
+          <div class="guide-timeline">
+            <div class="timeline-step">
+              <span class="step-day">Ngày 1 – 2</span>
+              <strong>25% DOCA PET + 75% món cũ</strong>
+              <p>Trộn đều hai loại với nhau. Nếu bé gạt món cũ ra chỉ ăn món mới (hoặc ngược lại), hãy nghiền trộn kỹ hơn bằng muỗng với 1 thìa nước ấm.</p>
+            </div>
+            <div class="timeline-step">
+              <span class="step-day">Ngày 3 – 4</span>
+              <strong>50% DOCA PET + 50% món cũ</strong>
+              <p>Quan sát phân buổi sáng và buổi tối. Phân khuôn rõ, màu đều, không có nhầy là ruột đang tiếp nhận tốt.</p>
+            </div>
+            <div class="timeline-step">
+              <span class="step-day">Ngày 5 – 6</span>
+              <strong>75% DOCA PET + 25% món cũ</strong>
+              <p>Nếu bé hơi đi phân mềm hoặc xì hơi nhiều, đừng vội tăng tiếp — hãy giữ nguyên tỷ lệ 50/50 thêm 2–3 ngày hoặc rắc thêm chút bí đỏ hấp.</p>
+            </div>
+            <div class="timeline-step">
+              <span class="step-day">Ngày 7 trở đi</span>
+              <strong>100% khẩu phần mới</strong>
+              <p>Khi đã quen một vị trong 2 tuần ổn định, bạn có thể luân phiên các vị khác cùng dòng (ví dụ hôm nay gà tây, mai cá hồi) để bé không ngán.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="guide-block">
+          <h2>2. Bảng bảo quản thực tế cho từng dòng món</h2>
+          <table class="plain-table">
+            <thead>
+              <tr>
+                <th>Dòng món</th>
+                <th>Chưa mở gói</th>
+                <th>Sau khi mở gói</th>
+                <th>Lưu ý khi dọn ra bát</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pate nấu chậm</strong></td>
+                <td>Ngăn mát 2–4°C: 14 ngày<br>Ngăn đông -18°C: 60 ngày</td>
+                <td>Đậy kín để ngăn mát tối đa 3–4 ngày; phần dư nên cấp đông theo từng khẩu phần ngay ngày đầu.</td>
+                <td>Ngâm bát vào nước nóng 45°C 2 phút cho ấm, tránh hâm lò vi sóng quá lâu làm khô mặt pate. Bỏ phần thừa nếu để ngoài quá 2 tiếng.</td>
+              </tr>
+              <tr>
+                <td><strong>Hạt sấy lạnh</strong></td>
+                <td>Nơi khô thoáng: 6 tháng</td>
+                <td>Miết kín túi zip, giữ nguyên gói hút ẩm, dùng hết trong 45 ngày.</td>
+                <td>Không trộn sẵn nước vào cả túi. Chỉ múc lượng vừa 1 bữa để ngâm nước ấm nếu bé thích ăn mềm.</td>
+              </tr>
+              <tr>
+                <td><strong>Súp thưởng</strong></td>
+                <td>Nhiệt độ phòng mát: 6 tháng</td>
+                <td>Kẹp kín miệng gói cất ngăn mát và dùng trong 48 giờ.</td>
+                <td>Có thể pha thêm 1–2 muỗng nước ấm để mèo liếm được nhiều nước hơn.</td>
+              </tr>
+              <tr>
+                <td><strong>Bánh thưởng</strong></td>
+                <td>Nơi khô ráo: 4 tháng</td>
+                <td>Đóng kín hũ/túi kèm gói hút ẩm, dùng hết trong 60 ngày.</td>
+                <td>Chỉ nên dùng tối đa 10% nhu cầu năng lượng trong ngày để bé không bỏ bữa chính.</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="guide-block guide-two-col">
+          <div>
+            <h3>Mẹo giúp mèo lười uống nước nạp thêm ẩm</h3>
+            <ul class="ruled-list">
+              <li><span>Đặt bát nước cách xa bát ăn ít nhất 1 mét và tránh đặt cạnh khay cát vệ sinh vì mèo rất kỵ mùi lẫn.</span></li>
+              <li><span>Dùng đĩa sứ rộng miệng, nông lòng để râu mèo không chạm thành bát khi liếm pate hoặc súp.</span></li>
+              <li><span>Hòa 1 gói súp thưởng với 30ml nước ấm vào buổi chiều giúp tăng lượng nước nạp tự nhiên mà mèo không bị ép.</span></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Khi chó mèo kén ăn lâu ngày</h3>
+            <ul class="ruled-list">
+              <li><span>Bỏ thói quen để bát đồ ăn suốt cả ngày; chỉ dọn bát trong 20 phút rồi cất đi tới cữ kế tiếp.</span></li>
+              <li><span>Đồ ăn lấy từ tủ lạnh ra thường bị át mùi; làm ấm nhẹ ngang thân nhiệt (38–40°C) giúp mùi thịt cá rõ ràng hơn.</span></li>
+              <li><span>Rắc thêm 1 nhúm nhỏ Topping Ức Gà hoặc Cá Hồi sấy lạnh bóp vụn lên mặt bát thay vì xịt hương liệu.</span></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: ĐƠN HÀNG ==================== -->
+    <section id="view-don-hang" class="spa-view" aria-label="Lịch sử đơn hàng" hidden>
+      <div class="container view-header view-header-row">
+        <div>
+          <p class="eyebrow">Lưu trữ trên trình duyệt (localStorage)</p>
+          <h1>Đơn hàng đã đặt tại DOCA PET</h1>
+          <p class="view-subtitle">
+            Mỗi đơn hàng sau khi bấm đặt ở Giỏ hàng sẽ lưu lại tại đây để bạn đối chiếu món đã mua, ghi chú giao hàng và đặt lại nhanh cho tháng sau.
+          </p>
+        </div>
+        <div id="orders-header-actions"></div>
+      </div>
+
+      <div class="container" id="orders-container">
+        <!-- Render động từ app.js -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Chân trang gọn gàng -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong class="footer-brand">DOCA PET</strong>
+        <p>Bếp thức ăn thật cho chó mèo. Nấu chậm từng mẻ nhỏ mỗi sáng, nói rõ thành phần từng lạng và không dùng lời quảng cáo phóng đại.</p>
+      </div>
+      <div>
+        <h3>Lối tắt</h3>
+        <ul class="footer-links">
+          <li><button type="button" class="text-link" data-view="cua-hang">Cửa hàng 100 món</button></li>
+          <li><button type="button" class="text-link" data-view="khau-phan">Công cụ tính khẩu phần</button></li>
+          <li><button type="button" class="text-link" data-view="doi-bua">Đổi bữa 5–7 ngày &amp; Bảo quản</button></li>
+          <li><button type="button" class="text-link" data-view="don-hang">Lịch sử đơn hàng</button></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Ghi chú đặt hàng</h3>
+        <p class="footer-meta">Mã giảm thử nghiệm: <strong>DOCA10</strong> (giảm 10%) hoặc <strong>BEPMOI</strong> (giảm 25.000đ đơn từ 250.000đ).</p>
+        <p class="footer-meta">Miễn phí giao nội thành cho đơn từ 500.000đ. Đơn dưới 500.000đ phí ship 30.000đ.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL CHI TIẾT MÓN ==================== -->
+  <div class="modal-backdrop" id="product-modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-product-title">
+    <div class="modal-dialog">
+      <button type="button" class="modal-close" id="modal-close-btn" aria-label="Đóng chi tiết món">&times;</button>
+      <div class="modal-body" id="modal-product-content">
+        <!-- Render động từ app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NGĂN GIỎ HÀNG & ĐẶT HÀNG ==================== -->
+  <div class="drawer-backdrop" id="cart-drawer" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
+    <aside class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <h2 id="cart-drawer-title">Giỏ hàng của bé</h2>
+          <p id="cart-freeship-hint">Đơn từ 500.000đ được miễn phí giao hàng</p>
+        </div>
+        <button type="button" class="modal-close" id="close-cart-btn" aria-label="Đóng giỏ hàng">&times;</button>
+      </div>
+
+      <div class="drawer-body" id="cart-drawer-body">
+        <!-- Render động từ app.js -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- Thông báo nổi nhẹ khi thêm vào giỏ -->
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <!-- Tải script cổ điển đúng thứ tự để chạy trực tiếp bằng file:// lẫn Live Server -->
+  <script src="js/api.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/portions.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/app.js"></script>
+  <script>DocaComponents.bindAccountLinks();</script>
+  <script src="js/hero-video.js"></script>
+</body>
+</html>

@@ -1,92 +1,121 @@
-# DOCA PET — Bếp thức ăn thật cho chó mèo
+# DOCA PET — Website bán thức ăn và phụ kiện cho chó mèo
 
-Website bán hàng D2C cho thương hiệu **DOCA PET**, viết bằng HTML, CSS và JavaScript thuần: không cần Node, bundler hay bước build. Mở file là chạy.
+Website bán hàng cho **DOCA PET**: trang bán hàng cho khách, trang quản trị cho nhân viên, máy chủ Node.js + Express và cơ sở dữ liệu MySQL.
 
-Dự án gồm **hai phần**, dùng chung một kho món, một giỏ hàng và một bộ quy tắc giá:
+- Khách xem và lọc 100 món ăn (cùng 6 phụ kiện mẫu), tính khẩu phần, đặt hàng không cần tài khoản, áp mã giảm giá, tra cứu và hủy đơn.
+- Nhân viên xử lý đơn theo trạng thái, sửa giá, nhập kho, xem khách hàng, tin nhắn liên hệ và thống kê doanh thu.
+- Quản trị viên quản lý thêm danh mục, mã giảm giá, tài khoản và phân quyền.
 
-1. **Ứng dụng một trang (SPA)** ở `index.html`: cửa hàng, tính khẩu phần, đổi bữa & bảo quản, lịch sử đơn.
-2. **Các trang riêng (multi-page)**: thực đơn, chi tiết món, thanh toán, tra cứu đơn, giới thiệu và blog. Header/footer dùng chung được chèn bằng JavaScript.
+## Chạy nhanh
 
-## Chạy dự án
+Cần Node.js 18+ và MySQL 8+ (hoặc MariaDB của XAMPP).
 
-1. Mở thư mục `doca-pet/` trong VS Code.
-2. **Khuyên dùng:** cài extension **Live Server**, chuột phải vào `index.html` rồi chọn **Open with Live Server**.
-3. **Hoặc:** nhấp đúp `index.html` để mở bằng trình duyệt (`file://`). Mọi script đều là script cổ điển (không phải ES Module), nên không gặp lỗi CORS.
+```bash
+npm install
+cp .env.example .env        # rồi điền DB_PASSWORD, JWT_SECRET, ADMIN_PASSWORD
+npm run db:reset            # tạo bảng + nạp dữ liệu mẫu
+npm run dev                 # mở http://localhost:3000
+```
 
-Ảnh sản phẩm tải từ Unsplash. Khi mất mạng, trang tự chuyển sang hình SVG dự phòng trong `assets/fallback/`.
+Trang quản trị: http://localhost:3000/admin/ (đăng nhập bằng `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env`).
 
-## Các trang
+Từ khi có máy chủ, **không mở file HTML trực tiếp hay dùng Live Server** nữa: trang cần gọi `/api` để lấy sản phẩm và đặt hàng.
 
-| Trang | Nội dung | Script dùng |
-|---|---|---|
-| `index.html` | SPA: Cửa hàng, Tính khẩu phần, Đổi bữa & Bảo quản, Đơn hàng | `products.js`, `portions.js`, `store.js`, `app.js` |
-| `collections.html` | Thực đơn có bộ lọc. Hỗ trợ `?pet=dog\|cat` và `?category=pate\|hat-say\|sup-thuong\|banh-thuong` | `products.js`, `store.js`, `components.js`, `collections.js` |
-| `product.html?id=…` | Chi tiết một món, thêm vào giỏ | `products.js`, `portions.js`, `store.js`, `components.js`, `product.js` |
-| `checkout.html` | Thông tin giao hàng, phí ship, mã giảm giá, đặt hàng | `store.js`, `checkout.js` |
-| `tracking.html?order=…` | Tra cứu đơn theo mã đơn hoặc SĐT (`&new=1` khi vừa đặt xong) | `store.js`, `components.js`, `tracking.js` |
-| `about.html` | Câu chuyện bếp, tiêu chuẩn nguyên liệu (`#policy`, `#storage`) | `store.js`, `components.js` |
-| `blog.html` | Góc dinh dưỡng & chăm sóc | `store.js`, `components.js` |
+Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai lên VPS): [docs/05-cai-dat-va-trien-khai.md](docs/05-cai-dat-va-trien-khai.md).
+
+## Lệnh
+
+| Lệnh | Tác dụng |
+|---|---|
+| `npm start` | Chạy máy chủ |
+| `npm run dev` | Chạy và tự khởi động lại khi sửa mã |
+| `npm run db:init` | Tạo bảng nếu chưa có |
+| `npm run db:seed` | Nạp / cập nhật dữ liệu mẫu (chạy lại không bị nhân đôi) |
+| `npm run db:reset` | Xóa CSDL phát triển và tạo lại từ đầu |
+| `npm test` | Chạy kiểm thử (kiểm thử API dùng CSDL riêng `DB_NAME_TEST`, bị xóa mỗi lần chạy) |
+| `npm run test:unit` | Chỉ kiểm thử đơn vị, không cần MySQL |
+
+## Tài liệu
+
+| Tệp | Nội dung |
+|---|---|
+| [docs/01-khao-sat-va-yeu-cau.md](docs/01-khao-sat-va-yeu-cau.md) | Khảo sát, đối tượng sử dụng, yêu cầu chức năng và phi chức năng |
+| [docs/02-thiet-ke-he-thong.md](docs/02-thiet-ke-he-thong.md) | Kiến trúc, Use Case, Activity, trạng thái đơn, ERD |
+| [docs/03-tai-lieu-api.md](docs/03-tai-lieu-api.md) | Danh sách API |
+| [docs/04-kiem-thu.md](docs/04-kiem-thu.md) | Test case và kết quả |
+| [docs/05-cai-dat-va-trien-khai.md](docs/05-cai-dat-va-trien-khai.md) | Cài đặt, ba môi trường, triển khai |
+| [docs/06-huong-dan-su-dung.md](docs/06-huong-dan-su-dung.md) | Hướng dẫn cho khách hàng và cho quản trị viên |
 
 ## Cấu trúc thư mục
 
 ```text
 doca-pet/
-├── index.html, collections.html, product.html,
-│   checkout.html, tracking.html, about.html, blog.html
-├── css/
-│   ├── style.css          # Giao diện nền (giấy kem #F8F6F1, Fraunces & Plus Jakarta Sans), dùng ở mọi trang
-│   ├── collections.css    # Header/footer chung và lưới sản phẩm của các trang multi-page
-│   ├── product.css        # Trang chi tiết món
-│   ├── checkout.css       # Thanh toán và tra cứu đơn
-│   └── content.css        # Trang nội dung (about, blog)
-├── js/
-│   ├── products.js        # Kho 100 món, biến thể khối lượng, ảnh + SVG dự phòng → window.DocaCatalog
-│   ├── portions.js        # Ước lượng gram/ngày và số bữa, gợi ý món → window.DocaPortions
-│   ├── store.js           # Giỏ hàng, quy tắc giá, đặt & tra cứu đơn qua localStorage → window.DocaStore
-│   ├── app.js             # Điều hướng và giao diện của SPA index.html
-│   ├── components.js      # Header/footer dùng chung → DocaComponents
-│   ├── collections.js     # Bộ lọc và sắp xếp của trang thực đơn
-│   ├── product.js         # Trang chi tiết món
-│   ├── checkout.js        # Trang thanh toán
-│   └── tracking.js        # Trang tra cứu đơn
-└── assets/fallback/       # 6 hình SVG dự phòng theo dòng món
+├── public/                     # file trình duyệt tải về
+│   ├── index.html              # trang chủ (cửa hàng, tính khẩu phần, đổi bữa, đơn hàng)
+│   ├── collections.html        # thực đơn có bộ lọc (?pet=dog|cat, ?category=<slug>)
+│   ├── product.html?id=dp-001  # chi tiết sản phẩm
+│   ├── checkout.html           # thanh toán
+│   ├── tracking.html           # tra cứu đơn (?code=...&phone=...)
+│   ├── login.html, register.html, account.html, contact.html
+│   ├── about.html, blog.html, 404.html
+│   ├── admin/                  # trang quản trị: index.html, admin.js, admin.css
+│   ├── css/, assets/
+│   └── js/
+│       ├── api.js              # hàm gọi API dùng chung → DocaApi
+│       ├── products.js         # tải sản phẩm từ /api/products → DocaCatalog (chờ DocaCatalog.ready)
+│       ├── store.js            # giỏ hàng (localStorage), mã giảm giá, đặt / tra / hủy đơn → DocaStore
+│       ├── auth.js             # trạng thái đăng nhập → DocaAuth
+│       ├── components.js       # header / footer dùng chung → DocaComponents
+│       └── app.js, portions.js, collections.js, product.js, checkout.js,
+│           tracking.js, account.js, auth-pages.js, contact.js, hero-video.js
+├── server/
+│   ├── src/
+│   │   ├── server.js, app.js, config.js, db.js
+│   │   ├── middleware/         # auth.js (đăng nhập, phân quyền), security.js
+│   │   ├── routes/             # shop.js, auth.js, orders.js, admin.js
+│   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js
+│   │   └── utils/              # password.js, validate.js, http-error.js
+│   ├── database/
+│   │   ├── schema.sql          # 10 bảng
+│   │   ├── init.js
+│   │   └── seed/               # catalog-data.js (100 món), accessories.js (6 mẫu), seed.js
+│   └── tests/                  # unit/, api/
+├── docs/
+├── .env.example
+└── package.json
 ```
 
-**Thứ tự tải script có ý nghĩa:** `products.js` → `store.js` → `components.js` → script của trang. Các trang đọc `window.DocaCatalog` (kho món) và `window.DocaStore` (giỏ hàng), nên không tự đọc/ghi `localStorage`.
+Thứ tự nạp script trên mỗi trang: `api.js` → `products.js` → (`portions.js`) → `store.js` → `auth.js` → `components.js` → script của trang.
 
-## Tính năng chính (SPA `index.html`)
+## Quy tắc giá
 
-- **Điều hướng không tải lại trang** qua hash URL: `#cua-hang`, `#khau-phan`, `#doi-bua`, `#don-hang`.
-- **100 món** thuộc 4 dòng: *Pate nấu chậm*, *Hạt sấy lạnh*, *Súp thưởng*, *Bánh thưởng*. Có thể chọn khối lượng (`150g` / `300g` / `1kg` / `3kg` tùy dòng), giá VNĐ cập nhật ngay.
-- **Bộ lọc** theo Chó/Mèo, dòng món, nhu cầu (*Bé kén ăn*, *Mèo lười uống nước*, *Tiêu hóa nhạy cảm*, *Lông da xỉn màu*) và ô tìm kiếm theo tên hoặc nguyên liệu.
-- **Chi tiết món:** nguyên liệu, tỷ lệ đạm/béo/xơ/độ ẩm, cách bảo quản và lộ trình chuyển sang món mới.
-- **Tính khẩu phần:** nhập loài, cân nặng, thể trạng và mức vận động để nhận gram/ngày, số bữa và món gợi ý.
-- **Giỏ hàng & đơn hàng** lưu trong `localStorage`, có ghi chú giao hàng và mã giảm giá.
+Nằm ở `server/src/services/pricing.js`. Trình duyệt lấy cấu hình qua `/api/config` để hiển thị, còn số tiền của đơn luôn do máy chủ tính.
 
-## Mã giảm giá & phí ship (dữ liệu thử nghiệm)
-
-Toàn bộ quy tắc nằm ở **đầu file `js/store.js`**. Sửa ở đó thì mọi trang (SPA, chi tiết món, thanh toán, header) đều cập nhật theo.
-
-| Quy tắc | Giá trị hiện tại | Hằng số |
-|---|---|---|
-| Miễn phí ship | Đơn sau giảm giá từ 500.000đ | `FREE_SHIP_THRESHOLD` |
-| Phí ship | Tiêu chuẩn 30.000đ (mặc định ở SPA) · Hỏa tốc 25.000đ | `SHIPPING_METHODS` |
-| Mã giảm giá | `DOCA10`, `CHAO10`: giảm 10% · `BEPMOI`: giảm 25.000đ cho đơn từ 250.000đ | `PROMO_CODES` |
-| Giao định kỳ | Giảm 10% đơn giá | `SUBSCRIPTION_DISCOUNT` |
-
-## Dữ liệu trong `localStorage`
-
-Chỉ `store.js` đọc và ghi các key này:
-
-| Key | Nội dung |
+| Quy tắc | Giá trị |
 |---|---|
-| `docapet_cart_v1` | Giỏ hàng (mỗi dòng = món + khối lượng + mua lẻ/định kỳ) |
-| `docapet_meta_v1` | Mã giảm giá đang áp dụng, ghi chú giao hàng |
-| `docapet_orders_v1` | Lịch sử đơn, dùng cho tab *Đơn hàng* và trang `tracking.html` |
+| Miễn phí ship | Đơn sau giảm giá từ 500.000đ |
+| Phí ship | Tiêu chuẩn 30.000đ, hỏa tốc 25.000đ |
+| Giao định kỳ | Giảm 10% đơn giá, làm tròn đến nghìn |
 
-Muốn xóa dữ liệu thử nghiệm: mở DevTools → Application → Local Storage và xóa các key trên.
+Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ liệu mẫu có `DOCA10`, `CHAO10` (giảm 10%) và `BEPMOI` (giảm 25.000đ cho đơn từ 250.000đ).
 
-## Lưu ý
+## Dữ liệu mẫu
 
-- Đơn hàng chỉ lưu trong trình duyệt của khách, nên chủ shop **chưa nhận được đơn**. Cần thêm nơi nhận đơn (Google Sheets, email hoặc backend) trước khi bán thật.
-- Key cũ `doca_cart` và `doca_orders` (của bản trước) không còn được dùng. Có thể xóa trong DevTools.
+- 100 món ăn và ảnh minh họa: `server/database/seed/catalog-data.js`. Ảnh lấy theo nguyên liệu chính trong tên món, từ Unsplash (`INGREDIENT_PHOTOS`, `NAME_KEYWORDS`, `IMAGE_OVERRIDES` ở đầu tệp). Món PAT-C09 chưa có ảnh phù hợp nên dùng ảnh chung.
+- 6 phụ kiện mã `MAU-...`, tên có chữ "(mẫu)": chỉ để thử chức năng nhiều danh mục, không phải hàng thật. Ẩn hoặc xóa trước khi bán thật.
+- Đánh giá của khách trên trang chi tiết sản phẩm là nội dung minh họa, đã ghi rõ trên trang.
+- Sau khi chạy `db:seed`, sản phẩm sửa ở trang quản trị. Chạy lại `db:seed` sẽ ghi đè thông tin các món mẫu (không đụng tồn kho).
+
+## Thanh toán VietQR
+
+Điền `BANK_ID`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` trong `.env` thì trang theo dõi đơn hiện mã QR (ảnh tạo bởi img.vietqr.io) với số tiền và nội dung là mã đơn. Để trống thì không hiện QR. Việc xác nhận đã nhận tiền làm thủ công ở trang quản trị.
+
+## Video banner trang chủ
+
+Video tạm lấy từ Pexels (giấy phép miễn phí của Pexels): [A Dog Eating at Home](https://www.pexels.com/video/a-dog-eating-at-home-4107000/) của Magda Ehlers, đã cắt giây 4–16, bỏ tiếng, nén 720p. Thay bằng video thật của bếp bằng cách chép đè `public/assets/video/hero.mp4` (và `hero.webm` nếu có). Nên dài 8–20 giây, dưới 5 MB, chủ thể ở nửa phải khung hình.
+
+```bash
+ffmpeg -i video-goc.mov -an -vf "scale=1280:-2" -c:v libx264 -crf 26 -preset slow -movflags +faststart public/assets/video/hero.mp4
+```
+
+Video không tự phát khi người xem bật "giảm chuyển động" hoặc chế độ tiết kiệm dữ liệu; khi đó banner hiện ảnh tĩnh.

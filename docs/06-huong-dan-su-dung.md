@@ -1,0 +1,97 @@
+# 06. Hướng dẫn sử dụng
+
+## Phần A. Dành cho khách hàng
+
+### Tìm món
+- **Trang chủ** (`/`): ô tìm kiếm ở đầu trang tìm theo tên món hoặc nguyên liệu, gõ không dấu vẫn được (vd: `ca hoi`). Bên dưới có các nút lọc theo loài, dòng món, nhu cầu, và ô sắp xếp theo giá.
+- **Thực đơn** (`collections.html`): lọc bằng ô đánh dấu ở cột trái. Trên điện thoại bấm "Bộ lọc dinh dưỡng" để mở.
+- **Tính khẩu phần**: chọn chó hoặc mèo, nhập cân nặng, thể trạng, mức vận động. Trang gợi ý số gram mỗi ngày và 4 món hợp nhất. Đây là con số tham khảo, bé có bệnh thì hỏi bác sĩ thú y.
+
+### Mua hàng
+1. Chọn khối lượng gói, bấm **Thêm vào giỏ**. Nút ghi "Tạm hết hàng" là quy cách đó đã hết.
+2. Bấm biểu tượng giỏ hàng để xem lại, tăng giảm số lượng.
+3. Nhập mã giảm giá (nếu có) rồi bấm **Áp dụng**.
+4. Điền họ tên, số điện thoại, địa chỉ; chọn cách giao và cách thanh toán; bấm **Đặt hàng**.
+5. Màn hình hiện **mã đơn** (dạng `DC260115-A1B2`). Hãy ghi lại mã này.
+
+Số tiền cuối cùng do hệ thống tính lại theo giá hiện hành lúc nhận đơn.
+
+### Thanh toán chuyển khoản
+Chọn VietQR thì trang theo dõi đơn hiện mã QR có sẵn số tiền và nội dung chuyển khoản là mã đơn. Giữ nguyên nội dung để cửa hàng đối chiếu. Cửa hàng xác nhận thủ công nên trạng thái "Đã thanh toán" có thể cập nhật sau vài giờ.
+
+### Theo dõi và hủy đơn
+- Vào **Tra cứu đơn** (`tracking.html`), nhập mã đơn và số điện thoại đã dùng khi đặt.
+- Khi đơn còn "Chờ xác nhận", có nút **Hủy đơn này**. Đơn đã xác nhận thì liên hệ cửa hàng để hủy.
+
+### Tài khoản
+- Không bắt buộc có tài khoản để mua.
+- Có tài khoản thì xem được toàn bộ đơn đã đặt (kể cả đặt từ máy khác) và không phải gõ lại địa chỉ.
+- Đăng ký tại `register.html`. Mật khẩu ít nhất 8 ký tự, có cả chữ và số.
+- Trang **Tài khoản**: xem đơn, sửa thông tin, đổi mật khẩu, đăng xuất.
+
+### Liên hệ
+Trang **Liên hệ** gửi câu hỏi thẳng vào hệ thống, nhân viên xem ở trang quản trị. Cần để lại ít nhất số điện thoại hoặc email.
+
+---
+
+## Phần B. Dành cho nhân viên và quản trị viên
+
+Địa chỉ: `/admin/`. Đăng nhập bằng tài khoản được cấp. Tài khoản khách hàng không vào được.
+
+| Mục | Nhân viên | Quản trị viên |
+|---|---|---|
+| Tổng quan, Đơn hàng, Sản phẩm & giá, Kho hàng, Khách hàng, Liên hệ | ✓ | ✓ |
+| Danh mục, Mã giảm giá, Tài khoản & quyền | | ✓ |
+
+### Tổng quan
+Doanh thu (không tính đơn hủy), số đơn, giá trị trung bình, số đơn chờ xác nhận, số quy cách sắp hết hàng, tin nhắn chưa xử lý, biểu đồ doanh thu theo ngày, 5 món bán chạy. Đổi khoảng thời gian ở góc phải.
+
+### Xử lý đơn hàng
+1. Vào **Đơn hàng**, chọn tab **Chờ xác nhận**.
+2. Bấm vào một đơn để xem chi tiết.
+3. Gọi xác nhận với khách, rồi bấm **Đã xác nhận**. Có thể ghi chú (vd: "Khách hẹn giao sau 17h").
+4. Tiếp tục bấm theo thứ tự: **Bếp đang chuẩn bị** → **Đang giao hàng** → **Đã giao thành công**.
+5. Nếu cần hủy: bấm **Đã hủy**, nên ghi lý do. Hàng tự cộng lại vào kho.
+
+Hệ thống chỉ hiện những nút được phép bấm, nên không thể nhảy cóc trạng thái.
+
+**Thanh toán**: đơn COD tự chuyển "Đã thanh toán" khi giao xong. Đơn chuyển khoản thì kiểm tra tài khoản ngân hàng, thấy tiền với nội dung đúng mã đơn thì chọn "Đã thanh toán" và bấm **Lưu**.
+
+Ô tìm kiếm tìm được theo mã đơn, số điện thoại hoặc tên khách.
+
+### Sản phẩm và giá
+- **+ Thêm sản phẩm**: điền SKU (mã nội bộ, không trùng), tên, danh mục, ít nhất một quy cách có giá. Hệ thống tự cấp mã công khai `dp-xxx`.
+- **Sửa**: phần trên sửa thông tin; bảng "Quy cách & giá bán" bên dưới sửa giá từng quy cách, bấm **Lưu** ở dòng đó. Giá mới áp dụng cho đơn mới, đơn cũ giữ nguyên giá lúc đặt.
+- **Ẩn**: sản phẩm biến mất khỏi trang bán nhưng vẫn còn trong đơn cũ. Bấm **Mở bán** để hiện lại. Hệ thống không cho xóa hẳn.
+- Ảnh: dán đường dẫn ảnh (link ảnh trên mạng hoặc `assets/...`). Chưa có chức năng tải ảnh lên.
+
+### Kho hàng
+- Tab **Tồn kho**: danh sách sắp theo số lượng tăng dần, dòng đỏ là sắp hết (≤ 10).
+- Nhập hàng: ở dòng cần nhập, gõ số dương (vd `50`), chọn "Nhập kho", bấm **Lưu**.
+- Kiểm kê thấy thiếu: gõ số âm (vd `-3`), chọn "Điều chỉnh", ghi lý do (vd "Hỏng bao bì").
+- Tab **Nhật ký**: mọi lần kho thay đổi, kể cả do bán hàng và hủy đơn, kèm người thực hiện.
+
+Tồn kho chỉ sửa được ở đây, không sửa ở trang sản phẩm, để lần nào thay đổi cũng có nhật ký.
+
+### Khách hàng
+- **Có tài khoản**: số đơn, tổng đã chi, đơn gần nhất. Bấm để xem chi tiết và các đơn.
+- **Khách vãng lai**: gộp theo số điện thoại. Bấm để mở danh sách đơn của số đó.
+
+### Liên hệ
+Tin chưa xử lý nằm trên. Trả lời khách qua điện thoại / email xong thì bấm **Đánh dấu đã xử lý**.
+
+### Danh mục (quản trị viên)
+- Slug là phần đường dẫn, chỉ gồm chữ thường không dấu, số và dấu gạch ngang (vd `do-choi`).
+- Bỏ chọn "Là đồ ăn" với phụ kiện: trang sản phẩm sẽ ẩn bảng dinh dưỡng, công cụ khẩu phần không gợi ý món đó.
+- Ẩn danh mục thì toàn bộ sản phẩm trong đó cũng ẩn.
+
+### Mã giảm giá (quản trị viên)
+- Loại "Theo phần trăm": mức giảm 1–100, nên đặt "Giảm tối đa" để tránh đơn lớn được giảm quá nhiều.
+- Loại "Số tiền cố định": mức giảm tính bằng đồng.
+- Đơn tối thiểu, tổng số lượt dùng, thời gian bắt đầu / kết thúc: bỏ trống là không giới hạn.
+- Muốn dừng mã: bỏ chọn "Đang bật". Đơn bị hủy sẽ được trả lại lượt dùng.
+
+### Tài khoản và phân quyền (quản trị viên)
+- **+ Tạo tài khoản nhân viên**: đặt mật khẩu tạm, gửi riêng cho nhân viên, nhắc đổi sau lần đăng nhập đầu (trang Tài khoản → Đổi mật khẩu).
+- Đổi vai trò hoặc khóa: chọn ở dòng tương ứng, bấm **Lưu**. Tài khoản bị khóa không đăng nhập được nữa.
+- Không tự khóa hoặc tự hạ quyền chính mình được, để hệ thống luôn còn ít nhất một quản trị viên.

@@ -1,0 +1,29 @@
+/**
+ * Điểm khởi chạy: kiểm tra kết nối CSDL rồi mở cổng web.
+ *   npm start      chạy bình thường
+ *   npm run dev    tự khởi động lại khi sửa code
+ */
+'use strict';
+
+const config = require('./config');
+const db = require('./db');
+const { createApp } = require('./app');
+
+async function start() {
+  try {
+    await db.query('SELECT 1');
+  } catch (err) {
+    console.error(`Không kết nối được MySQL (${config.db.user}@${config.db.host}:${config.db.port}/${config.db.database}).`);
+    console.error(`Chi tiết: ${err.message}`);
+    console.error('Kiểm tra: MySQL đã chạy chưa, thông tin trong .env đúng chưa, đã chạy "npm run db:init" chưa.');
+    process.exit(1);
+  }
+
+  const app = createApp();
+  app.listen(config.port, () => {
+    console.log(`DOCA PET đang chạy tại http://localhost:${config.port}`);
+    console.log(`Trang quản trị:     http://localhost:${config.port}/admin/`);
+  });
+}
+
+start();
