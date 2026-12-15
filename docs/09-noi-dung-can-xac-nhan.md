@@ -24,6 +24,7 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | "Thường được mua kèm" | Trang chi tiết | Danh sách thực chất là sản phẩm cùng danh mục, không dựa trên dữ liệu mua hàng |
 | Dòng "Mẻ bếp sáng nay · Pate nấu chậm làm ấm 45°C" trên video đầu trang | Trang chủ | Viết như tin trực tiếp nhưng là chữ cố định |
 | "100 món rõ nguyên liệu", mã DOCA10 / BEPMOI in cố định ở đầu và chân trang chủ | Trang chủ | Số món và mã giảm giá thay đổi theo dữ liệu, không ghi cứng |
+| "Tất cả món ăn… chế biến từ thịt tươi nguyên miếng và rau củ tự nhiên, không bột độn, không chất bảo quản" | Trang danh sách, đầu trang | Áp cho mọi sản phẩm kể cả phụ kiện; chưa có căn cứ |
 | "Bán chạy nhất" | Sắp xếp ở trang danh sách | Sắp theo cờ gắn tay, không theo số bán. Đổi thành "Gợi ý của bếp" |
 | "Tự động giao mỗi 2 tuần • Hủy hoặc đổi vị bất cứ lúc nào" | Lựa chọn giao định kỳ | Hệ thống chưa tự giao định kỳ. Đổi thành "Cửa hàng sẽ gọi xác nhận lịch giao" |
 | Hotline "0909 123 456", địa chỉ "Quận Tân Phú" | Footer, trang Liên hệ | Trông như số mẫu. Thay bằng cấu hình `SHOP_*` trong `.env`; để trống thì hiện "Đang cập nhật" |
@@ -37,7 +38,7 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | 3 | Giảm 10 % cho món đăng ký giao định kỳ | Như trên | |
 | 4 | Mã DOCA10 giảm 10 %, các mã giảm giá mẫu khác | Trang quản trị → Mã giảm giá | |
 | 5 | Khu "Cách DOCA PET làm": nấu theo mẻ nhỏ (hấp chậm, sấy lạnh, hút chân không, cấp đông); mỗi hộp ghi hạn ngăn mát và ngăn đông | Trang chủ | Câu cũ "Không độn bắp đậu nành, không xịt mùi nhân tạo" đã bỏ khi làm lại trang chủ |
-| 6 | "Tất cả món ăn… chế biến từ thịt tươi nguyên miếng và rau củ tự nhiên, không bột độn, không chất bảo quản" | Trang danh sách, đầu trang | |
+| 6 | (Đã bỏ khi làm lại trang danh sách, xem mục 1) | | |
 | 7 | Quy trình 4 bước: nhập nguyên liệu 5h sáng, hấp chậm, sấy lạnh, hút chân không và cấp đông | Trang Giới thiệu | |
 | 8 | Bảo quản: ngăn đông −18°C tối đa 60 ngày; ngăn mát 3–4 ngày sau khi rã đông / mở gói | Trang Giới thiệu, trang chi tiết | |
 | 9 | Đổi vị miễn phí trong 7 ngày (gói còn nguyên trong combo) | Trang Giới thiệu, mục chính sách | |

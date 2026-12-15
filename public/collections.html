@@ -4,154 +4,129 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Thực đơn & Sản phẩm thủ công | DOCA PET</title>
+  <title>Tất cả sản phẩm — DOCA PET</title>
+  <meta name="description" content="Pate nấu chậm, hạt sấy lạnh, súp thưởng, bánh thưởng và đồ dùng cho chó mèo. Lọc theo loài, danh mục, nhu cầu và khoảng giá.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/layout.css">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/collections.css">
+  <link rel="stylesheet" href="/css/listing.css">
 </head>
 <body>
-  <!-- Header dùng chung -->
   <div id="app-header"></div>
 
-  <!-- Banner đầu trang danh mục -->
-  <section class="collection-hero">
-    <div class="container">
-      <nav class="breadcrumb">
-        <a href="index.html">Trang chủ</a> / <span>Thực đơn thủ công</span>
-      </nav>
-      <h1 id="collectionTitle">Thực đơn tươi sạch mỗi ngày</h1>
-      <p id="collectionDesc">Tất cả món ăn tại DOCA PET đều được chế biến từ thịt tươi nguyên miếng và rau củ tự nhiên, không bột độn, không chất bảo quản.</p>
-    </div>
-  </section>
+  <main id="main" class="container listing">
+    <nav class="crumbs" aria-label="Vị trí trang"><a href="/">Trang chủ</a> / <span id="crumbCurrent">Sản phẩm</span></nav>
+    <header class="listing-head">
+      <h1 id="listingTitle">Tất cả sản phẩm</h1>
+      <p class="listing-count" aria-live="polite"><strong id="productCount">…</strong> sản phẩm</p>
+    </header>
 
-  <!-- Khu vực chính: Bộ lọc + Lưới sản phẩm -->
-  <main id="main" class="collection-main container">
-    <!-- Thanh công cụ trên Mobile & Sắp xếp -->
-    <div class="collection-toolbar">
-      <button class="btn-filter-toggle" id="toggleFilterBtn">
-        <span>⚙️ Bộ lọc dinh dưỡng</span>
-      </button>
-      <div class="result-count">
-        Hiển thị <strong id="productCount">0</strong> món ăn phù hợp
+    <div class="listing-layout">
+      <!-- Bộ lọc: cột trái trên máy tính, bảng trượt từ dưới lên trên điện thoại -->
+      <div class="filter-sheet" id="filterSheet">
+        <div class="drawer-backdrop" data-close-filter></div>
+        <aside class="filter-panel" role="dialog" aria-modal="true" aria-labelledby="filterTitle">
+          <div class="filter-panel-head">
+            <h2 id="filterTitle">Lọc sản phẩm</h2>
+            <button type="button" class="icon-btn filter-close" data-close-filter aria-label="Đóng bộ lọc">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+
+          <form class="filter-body" id="filterForm" novalidate>
+            <fieldset class="filter-group">
+              <legend>Dành cho</legend>
+              <label class="filter-option"><input type="radio" name="pet" value="all" checked><span>Chó và mèo</span></label>
+              <label class="filter-option"><input type="radio" name="pet" value="dog"><span>Chó</span></label>
+              <label class="filter-option"><input type="radio" name="pet" value="cat"><span>Mèo</span></label>
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend>Danh mục</legend>
+              <div id="categoryOptions"><p class="field-hint">Đang tải…</p></div>
+            </fieldset>
+
+            <fieldset class="filter-group" id="needGroup" hidden>
+              <legend>Nhu cầu của bé</legend>
+              <div id="needOptions"></div>
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend>Khoảng giá (đ)</legend>
+              <div class="price-range">
+                <label class="sr-only" for="priceMin">Giá từ</label>
+                <input type="number" id="priceMin" name="min" inputmode="numeric" min="0" step="1000" placeholder="Từ">
+                <span aria-hidden="true">–</span>
+                <label class="sr-only" for="priceMax">Giá đến</label>
+                <input type="number" id="priceMax" name="max" inputmode="numeric" min="0" step="1000" placeholder="Đến">
+              </div>
+              <div class="price-presets" id="pricePresets">
+                <button type="button" class="chip" data-min="" data-max="100000">Dưới 100.000đ</button>
+                <button type="button" class="chip" data-min="100000" data-max="200000">100.000–200.000đ</button>
+                <button type="button" class="chip" data-min="200000" data-max="500000">200.000–500.000đ</button>
+                <button type="button" class="chip" data-min="500000" data-max="">Trên 500.000đ</button>
+              </div>
+              <p class="field-error" id="priceError" hidden></p>
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend class="sr-only">Tình trạng hàng</legend>
+              <label class="filter-option"><input type="checkbox" name="instock" value="1"><span>Chỉ hiện món còn hàng</span></label>
+            </fieldset>
+          </form>
+
+          <div class="filter-panel-foot">
+            <button type="button" class="btn btn-secondary" id="filterResetBtn">Xóa bộ lọc</button>
+            <button type="button" class="btn btn-primary" id="filterApplyBtn" data-close-filter>Xem kết quả</button>
+          </div>
+        </aside>
       </div>
-      <div class="sort-box">
-        <label for="sortSelect">Sắp xếp:</label>
-        <select id="sortSelect">
-          <option value="featured">Gợi ý của bếp</option>
-          <option value="price-asc">Giá: Thấp đến Cao</option>
-          <option value="price-desc">Giá: Cao đến Thấp</option>
-          <option value="newest">Mẻ bếp mới nhất</option>
-        </select>
-      </div>
-    </div>
 
-    <div class="collection-layout">
-      <!-- Cột trái: Bộ lọc đa tầng -->
-      <aside class="filter-sidebar" id="filterSidebar">
-        <div class="filter-header-mobile">
-          <h3>Lọc thực đơn</h3>
-          <button id="closeFilterBtn">✕</button>
-        </div>
-
-        <!-- Nhóm 1: Thú cưng -->
-        <div class="filter-group">
-          <h4>Dành cho bé</h4>
-          <label class="filter-option">
-            <input type="radio" name="pet" value="all" checked>
-            <span>Tất cả Cún & Mèo</span>
-          </label>
-          <label class="filter-option">
-            <input type="radio" name="pet" value="dog">
-            <span>🐶 Chó (Cún)</span>
-          </label>
-          <label class="filter-option">
-            <input type="radio" name="pet" value="cat">
-            <span>🐱 Mèo</span>
-          </label>
-        </div>
-
-        <!-- Nhóm 2: Dòng sản phẩm -->
-        <div class="filter-group">
-          <h4>Dòng sản phẩm</h4>
-          <div id="categoryFilterOptions">
-          <label class="filter-option">
-            <input type="checkbox" name="category" value="pate">
-            <span>Pate tươi hấp chậm</span>
-          </label>
-          <label class="filter-option">
-            <input type="checkbox" name="category" value="hat-say">
-            <span>Hạt sấy lạnh (Air-dried)</span>
-          </label>
-          <label class="filter-option">
-            <input type="checkbox" name="category" value="sup-thuong">
-            <span>Súp thưởng cấp nước</span>
-          </label>
-          <label class="filter-option">
-            <input type="checkbox" name="category" value="banh-thuong">
-            <span>Bánh thưởng sấy giòn</span>
-          </label>
+      <section class="listing-results" aria-labelledby="listingTitle">
+        <div class="listing-toolbar">
+          <button type="button" class="btn btn-secondary btn-sm filter-open" id="filterOpenBtn" aria-haspopup="dialog" aria-controls="filterSheet" aria-expanded="false">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span id="filterOpenLabel">Lọc</span>
+          </button>
+          <div class="sort-box">
+            <label for="sortSelect">Sắp xếp</label>
+            <select id="sortSelect">
+              <option value="featured">Gợi ý của bếp</option>
+              <option value="price-asc">Giá tăng dần</option>
+              <option value="price-desc">Giá giảm dần</option>
+              <option value="newest">Mới nhất</option>
+            </select>
           </div>
         </div>
 
-        <!-- Nhóm 3: Nhu cầu sức khỏe -->
-        <div class="filter-group">
-          <h4>Mục tiêu dinh dưỡng</h4>
-          <label class="filter-option">
-            <input type="checkbox" name="benefit" value="digestion">
-            <span>Hỗ trợ tiêu hóa nhạy cảm</span>
-          </label>
-          <label class="filter-option">
-            <input type="checkbox" name="benefit" value="coat">
-            <span>Dưỡng lông mượt & giảm rụng</span>
-          </label>
-          <label class="filter-option">
-            <input type="checkbox" name="benefit" value="hydration">
-            <span>Tăng cường cấp nước (tiết niệu)</span>
-          </label>
-          <label class="filter-option">
-            <input type="checkbox" name="benefit" value="picky">
-            <span>Kích thích bé kén ăn</span>
-          </label>
+        <div class="active-filters" id="activeFilters" hidden></div>
+
+        <div class="p-grid listing-grid" id="collectionsGrid" aria-busy="true"></div>
+
+        <div class="state-box" id="emptyState" hidden>
+          <p><strong>Không có sản phẩm khớp bộ lọc.</strong></p>
+          <p>Thử bỏ bớt điều kiện, hoặc xem toàn bộ sản phẩm.</p>
+          <button type="button" class="btn btn-secondary" id="emptyResetBtn">Xóa tất cả bộ lọc</button>
         </div>
 
-        <button class="btn-reset-filter" id="resetFilterBtn">Xóa tất cả bộ lọc</button>
-      </aside>
-
-      <!-- Cột phải: Lưới sản phẩm -->
-      <section class="product-grid-wrapper">
-        <!-- Thẻ bộ lọc đang chọn (Active Tags) -->
-        <div class="active-filters" id="activeFilters"></div>
-
-        <!-- Danh sách thẻ sản phẩm -->
-        <div class="products-grid" id="collectionsGrid">
-          <!-- Render động bằng js/collections.js -->
-        </div>
-
-        <!-- Trạng thái trống khi không tìm thấy món -->
-        <div class="empty-state" id="emptyState" style="display: none;">
-          <div class="empty-icon">🍲</div>
-          <h3>Chưa tìm thấy món ăn khớp với bộ lọc này</h3>
-          <p>Thử bỏ bớt điều kiện lọc hoặc nhắn Zalo để bếp tư vấn thực đơn riêng cho bé nhé!</p>
-          <button class="btn-primary" id="emptyResetBtn">Xem toàn bộ thực đơn</button>
+        <div class="load-more" id="loadMore" hidden>
+          <p class="field-hint" id="loadMoreNote"></p>
+          <button type="button" class="btn btn-secondary" id="loadMoreBtn">Xem thêm</button>
         </div>
       </section>
     </div>
   </main>
 
-  <!-- Footer dùng chung -->
   <div id="app-footer"></div>
 
-  <!-- Nạp dữ liệu sản phẩm gốc và script xử lý -->
-  <script src="js/api.js"></script>
-  <script src="js/products.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/components.js"></script>
-  <script src="js/collections.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/products.js"></script>
+  <script src="/js/store.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/collections.js"></script>
 </body>
 </html>
