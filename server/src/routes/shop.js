@@ -22,7 +22,8 @@ router.get('/config', (req, res) => {
     shippingMethods: pricing.SHOP_RULES.shippingMethods,
     subscriptionDiscount: pricing.SHOP_RULES.subscriptionDiscount,
     // Chỉ trả thông tin chuyển khoản khi đã cấu hình đủ trong .env
-    bank: config.bank.bankId && config.bank.accountNo ? config.bank : null
+    bank: config.bank.bankId && config.bank.accountNo ? config.bank : null,
+    shop: config.shop
   });
 });
 

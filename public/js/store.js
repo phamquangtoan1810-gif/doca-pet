@@ -439,6 +439,7 @@
   Object.defineProperty(global.DocaStore, 'FREE_SHIP_THRESHOLD', { get: function () { return CONFIG.freeShipThreshold; } });
   Object.defineProperty(global.DocaStore, 'SHIPPING_METHODS', { get: function () { return CONFIG.shippingMethods; } });
   // Tài khoản nhận chuyển khoản (null nếu cửa hàng chưa cấu hình)
+  Object.defineProperty(global.DocaStore, 'shopInfo', { get: function () { return CONFIG.shop || { name: 'DOCA PET' }; } });
   Object.defineProperty(global.DocaStore, 'bankInfo', { get: function () { return CONFIG.bank || null; } });
   Object.defineProperty(global.DocaStore, 'SUBSCRIPTION_DISCOUNT', { get: function () { return CONFIG.subscriptionDiscount; } });
 })(window);

@@ -48,6 +48,18 @@ module.exports = {
     accountNo: process.env.BANK_ACCOUNT_NO || "",
     accountName: process.env.BANK_ACCOUNT_NAME || ""
   },
+  // Thông tin cửa hàng hiện ở footer, trang Liên hệ. Bỏ trống thì trang ghi "Đang cập nhật",
+  // không dùng số liệu mẫu.
+  shop: {
+    name: process.env.SHOP_NAME || 'DOCA PET',
+    legalName: process.env.SHOP_LEGAL_NAME || '',
+    taxCode: process.env.SHOP_TAX_CODE || '',
+    address: process.env.SHOP_ADDRESS || '',
+    hotline: process.env.SHOP_HOTLINE || '',
+    email: process.env.SHOP_EMAIL || '',
+    hours: process.env.SHOP_HOURS || '',
+    zalo: process.env.SHOP_ZALO_URL || ''
+  },
   admin: {
     email: process.env.ADMIN_EMAIL || 'admin@docapet.local',
     password: process.env.ADMIN_PASSWORD || ''

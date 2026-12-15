@@ -103,8 +103,13 @@ Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ
 
 - 100 món ăn và ảnh minh họa: `server/database/seed/catalog-data.js`. Ảnh lấy theo nguyên liệu chính trong tên món, từ Unsplash (`INGREDIENT_PHOTOS`, `NAME_KEYWORDS`, `IMAGE_OVERRIDES` ở đầu tệp). Món PAT-C09 chưa có ảnh phù hợp nên dùng ảnh chung.
 - 6 phụ kiện mã `MAU-...`, tên có chữ "(mẫu)": chỉ để thử chức năng nhiều danh mục, không phải hàng thật. Ẩn hoặc xóa trước khi bán thật.
-- Đánh giá của khách trên trang chi tiết sản phẩm là nội dung minh họa, đã ghi rõ trên trang.
+- Website chưa có chức năng đánh giá sản phẩm; phần đánh giá minh họa cũ đã được bỏ.
+- Các câu tiếp thị và số liệu chưa được cửa hàng xác nhận được liệt kê trong `docs/09-noi-dung-can-xac-nhan.md`.
 - Sau khi chạy `db:seed`, sản phẩm sửa ở trang quản trị. Chạy lại `db:seed` sẽ ghi đè thông tin các món mẫu (không đụng tồn kho).
+
+## Thông tin cửa hàng
+
+Địa chỉ, hotline, email, giờ mở cửa ở footer và trang Liên hệ lấy từ các biến `SHOP_*` trong `.env` (xem `.env.example`). Để trống mục nào thì trang ghi "Đang cập nhật", không hiện số mẫu.
 
 ## Thanh toán VietQR
 
