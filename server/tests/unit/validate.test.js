@@ -1,0 +1,81 @@
+/**
+ * Kiểm thử đơn vị: kiểm tra dữ liệu đầu vào, băm mật khẩu, đọc dữ liệu đặt hàng.
+ */
+'use strict';
+
+process.env.NODE_ENV = 'test';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const v = require('../../src/utils/validate');
+const { hashPassword, verifyPassword } = require('../../src/utils/password');
+const { parseOrderInput, generateOrderCode } = require('../../src/services/orders');
+
+test('số điện thoại Việt Nam', () => {
+  assert.equal(v.isValidPhone('0908 123 456'), true);
+  assert.equal(v.isValidPhone('+84908123456'), true);
+  assert.equal(v.isValidPhone('0908.123.456'), true);
+  assert.equal(v.isValidPhone('12345'), false);
+  assert.equal(v.isValidPhone('09081234ab'), false);
+  assert.equal(v.isValidPhone(''), false);
+});
+
+test('email', () => {
+  assert.equal(v.isValidEmail('ban@docapet.vn'), true);
+  assert.equal(v.isValidEmail('ban@docapet'), false);
+  assert.equal(v.isValidEmail('khong co email'), false);
+});
+
+test('requireText cắt khoảng trắng và chặn chuỗi rỗng / quá dài', () => {
+  assert.equal(v.requireText('  Minh Anh  ', 'Họ tên'), 'Minh Anh');
+  assert.throws(() => v.requireText('   ', 'Họ tên'), { status: 400 });
+  assert.throws(() => v.requireText('a'.repeat(300), 'Họ tên', { max: 255 }), { status: 400 });
+});
+
+test('requireInt chặn số âm, số thập phân, chữ', () => {
+  assert.equal(v.requireInt('5', 'Số lượng', { min: 1 }), 5);
+  assert.throws(() => v.requireInt(-1, 'Số lượng', { min: 1 }), { status: 400 });
+  assert.throws(() => v.requireInt(1.5, 'Số lượng'), { status: 400 });
+  assert.throws(() => v.requireInt('abc', 'Số lượng'), { status: 400 });
+});
+
+test('mật khẩu được băm, kiểm tra đúng/sai, hai lần băm khác nhau', async () => {
+  const h1 = await hashPassword('matkhau123');
+  const h2 = await hashPassword('matkhau123');
+  assert.notEqual(h1, h2);
+  assert.equal(h1.includes('matkhau123'), false);
+  assert.equal(await verifyPassword('matkhau123', h1), true);
+  assert.equal(await verifyPassword('saimatkhau1', h1), false);
+  assert.equal(await verifyPassword('matkhau123', 'chuoi-hong'), false);
+});
+
+const validOrder = {
+  customer: { name: 'Nguyễn Minh Anh', phone: '0908 123 456', address: '12 Lê Lợi, Phường Bến Nghé', district: 'Quận 1', city: 'TP.HCM' },
+  items: [{ variantId: 1, quantity: 2 }, { variantId: 1, quantity: 1 }, { variantId: 1, quantity: 1, subscription: true }],
+  paymentMethod: 'vietqr',
+  shippingMethod: 'express',
+  voucherCode: ' doca10 '
+};
+
+test('đọc dữ liệu đặt hàng: gộp dòng trùng, chuẩn hóa SĐT, ghép địa chỉ, viết hoa mã voucher', () => {
+  const input = parseOrderInput(validOrder);
+  assert.equal(input.phone, '0908123456');
+  assert.equal(input.address, '12 Lê Lợi, Phường Bến Nghé, Quận 1, TP.HCM');
+  assert.equal(input.voucherCode, 'DOCA10');
+  assert.equal(input.lines.length, 2); // mua lẻ (2+1) và định kỳ (1) là 2 dòng
+  assert.equal(input.lines.find((l) => !l.subscription).quantity, 3);
+});
+
+test('đặt hàng bị từ chối khi dữ liệu sai', () => {
+  const bad = (patch) => () => parseOrderInput({ ...validOrder, ...patch });
+  assert.throws(bad({ items: [] }), { status: 400 });
+  assert.throws(bad({ items: [{ variantId: 1, quantity: 0 }] }), { status: 400 });
+  assert.throws(bad({ items: [{ variantId: 1, quantity: 500 }] }), { status: 400 });
+  assert.throws(bad({ items: [{ variantId: 'x', quantity: 1 }] }), { status: 400 });
+  assert.throws(bad({ customer: { ...validOrder.customer, phone: '123' } }), { status: 400 });
+  assert.throws(bad({ customer: { ...validOrder.customer, name: '' } }), { status: 400 });
+  assert.throws(bad({ paymentMethod: 'the-tin-dung' }), { status: 400 });
+});
+
+test('mã đơn có dạng DCyymmdd-xxxx', () => {
+  assert.match(generateOrderCode(new Date(2026, 11, 15)), /^DC261215-\d{4}$/);
+});

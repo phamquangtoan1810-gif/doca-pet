@@ -1,0 +1,52 @@
+/**
+ * Kiểm tra dữ liệu đầu vào. Mọi dữ liệu từ trình duyệt đều phải kiểm tra lại ở server,
+ * vì người dùng có thể gửi request trực tiếp (Postman, curl) mà không qua form.
+ */
+'use strict';
+
+const { HttpError } = require('./http-error');
+
+// Số di động/cố định Việt Nam: bắt đầu bằng 0 hoặc +84, 10–11 chữ số (cho phép dấu cách, chấm)
+const PHONE_RE = /^(\+84|0)\d{9,10}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function normalizePhone(value) {
+  return String(value || '').replace(/[\s.\-()]/g, '');
+}
+
+function isValidPhone(value) {
+  return PHONE_RE.test(normalizePhone(value));
+}
+
+function isValidEmail(value) {
+  return EMAIL_RE.test(String(value || '').trim()) && String(value).length <= 160;
+}
+
+/** Chuỗi bắt buộc, cắt khoảng trắng, giới hạn độ dài. Sai thì ném lỗi 400 */
+function requireText(value, field, { min = 1, max = 255 } = {}) {
+  const text = String(value == null ? '' : value).trim();
+  if (text.length < min) throw new HttpError(400, `${field} không được để trống${min > 1 ? ` và phải có ít nhất ${min} ký tự` : ''}.`);
+  if (text.length > max) throw new HttpError(400, `${field} dài tối đa ${max} ký tự.`);
+  return text;
+}
+
+function optionalText(value, field, { max = 255 } = {}) {
+  if (value == null || String(value).trim() === '') return null;
+  return requireText(value, field, { max });
+}
+
+/** Số nguyên trong khoảng [min, max] */
+function requireInt(value, field, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
+  const num = Number(value);
+  if (!Number.isInteger(num) || num < min || num > max) {
+    throw new HttpError(400, `${field} phải là số nguyên từ ${min} đến ${max}.`);
+  }
+  return num;
+}
+
+function oneOf(value, field, allowed) {
+  if (!allowed.includes(value)) throw new HttpError(400, `${field} không hợp lệ.`);
+  return value;
+}
+
+module.exports = { normalizePhone, isValidPhone, isValidEmail, requireText, optionalText, requireInt, oneOf };

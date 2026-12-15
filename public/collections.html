@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Thực đơn & Sản phẩm thủ công | DOCA PET</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/collections.css">
+</head>
+<body>
+  <!-- Header dùng chung -->
+  <div id="app-header"></div>
+
+  <!-- Banner đầu trang danh mục -->
+  <section class="collection-hero">
+    <div class="container">
+      <nav class="breadcrumb">
+        <a href="index.html">Trang chủ</a> / <span>Thực đơn thủ công</span>
+      </nav>
+      <h1 id="collectionTitle">Thực đơn tươi sạch mỗi ngày</h1>
+      <p id="collectionDesc">Tất cả món ăn tại DOCA PET đều được chế biến từ thịt tươi nguyên miếng và rau củ tự nhiên, không bột độn, không chất bảo quản.</p>
+    </div>
+  </section>
+
+  <!-- Khu vực chính: Bộ lọc + Lưới sản phẩm -->
+  <main class="collection-main container">
+    <!-- Thanh công cụ trên Mobile & Sắp xếp -->
+    <div class="collection-toolbar">
+      <button class="btn-filter-toggle" id="toggleFilterBtn">
+        <span>⚙️ Bộ lọc dinh dưỡng</span>
+      </button>
+      <div class="result-count">
+        Hiển thị <strong id="productCount">0</strong> món ăn phù hợp
+      </div>
+      <div class="sort-box">
+        <label for="sortSelect">Sắp xếp:</label>
+        <select id="sortSelect">
+          <option value="featured">Bán chạy nhất</option>
+          <option value="price-asc">Giá: Thấp đến Cao</option>
+          <option value="price-desc">Giá: Cao đến Thấp</option>
+          <option value="newest">Mẻ bếp mới nhất</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="collection-layout">
+      <!-- Cột trái: Bộ lọc đa tầng -->
+      <aside class="filter-sidebar" id="filterSidebar">
+        <div class="filter-header-mobile">
+          <h3>Lọc thực đơn</h3>
+          <button id="closeFilterBtn">✕</button>
+        </div>
+
+        <!-- Nhóm 1: Thú cưng -->
+        <div class="filter-group">
+          <h4>Dành cho bé</h4>
+          <label class="filter-option">
+            <input type="radio" name="pet" value="all" checked>
+            <span>Tất cả Cún & Mèo</span>
+          </label>
+          <label class="filter-option">
+            <input type="radio" name="pet" value="dog">
+            <span>🐶 Chó (Cún)</span>
+          </label>
+          <label class="filter-option">
+            <input type="radio" name="pet" value="cat">
+            <span>🐱 Mèo</span>
+          </label>
+        </div>
+
+        <!-- Nhóm 2: Dòng sản phẩm -->
+        <div class="filter-group">
+          <h4>Dòng sản phẩm</h4>
+          <div id="categoryFilterOptions">
+          <label class="filter-option">
+            <input type="checkbox" name="category" value="pate">
+            <span>Pate tươi hấp chậm</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" name="category" value="hat-say">
+            <span>Hạt sấy lạnh (Air-dried)</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" name="category" value="sup-thuong">
+            <span>Súp thưởng cấp nước</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" name="category" value="banh-thuong">
+            <span>Bánh thưởng sấy giòn</span>
+          </label>
+          </div>
+        </div>
+
+        <!-- Nhóm 3: Nhu cầu sức khỏe -->
+        <div class="filter-group">
+          <h4>Mục tiêu dinh dưỡng</h4>
+          <label class="filter-option">
+            <input type="checkbox" name="benefit" value="digestion">
+            <span>Hỗ trợ tiêu hóa nhạy cảm</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" name="benefit" value="coat">
+            <span>Dưỡng lông mượt & giảm rụng</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" name="benefit" value="hydration">
+            <span>Tăng cường cấp nước (tiết niệu)</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" name="benefit" value="picky">
+            <span>Kích thích bé kén ăn</span>
+          </label>
+        </div>
+
+        <button class="btn-reset-filter" id="resetFilterBtn">Xóa tất cả bộ lọc</button>
+      </aside>
+
+      <!-- Cột phải: Lưới sản phẩm -->
+      <section class="product-grid-wrapper">
+        <!-- Thẻ bộ lọc đang chọn (Active Tags) -->
+        <div class="active-filters" id="activeFilters"></div>
+
+        <!-- Danh sách thẻ sản phẩm -->
+        <div class="products-grid" id="collectionsGrid">
+          <!-- Render động bằng js/collections.js -->
+        </div>
+
+        <!-- Trạng thái trống khi không tìm thấy món -->
+        <div class="empty-state" id="emptyState" style="display: none;">
+          <div class="empty-icon">🍲</div>
+          <h3>Chưa tìm thấy món ăn khớp với bộ lọc này</h3>
+          <p>Thử bỏ bớt điều kiện lọc hoặc nhắn Zalo để bếp tư vấn thực đơn riêng cho bé nhé!</p>
+          <button class="btn-primary" id="emptyResetBtn">Xem toàn bộ thực đơn</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer dùng chung -->
+  <div id="app-footer"></div>
+
+  <!-- Nạp dữ liệu sản phẩm gốc và script xử lý -->
+  <script src="js/api.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/collections.js"></script>
+</body>
+</html>

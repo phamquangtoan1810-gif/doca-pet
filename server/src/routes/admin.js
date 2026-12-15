@@ -1,0 +1,511 @@
+/**
+ * API trang quản trị. Mọi route ở đây yêu cầu đăng nhập với vai trò staff hoặc admin.
+ *  - staff:  đơn hàng, sản phẩm, kho, khách hàng, liên hệ, thống kê
+ *  - admin:  thêm quyền quản lý danh mục, voucher, tài khoản & phân quyền
+ */
+'use strict';
+
+const express = require('express');
+const db = require('../db');
+const catalog = require('../services/catalog');
+const orders = require('../services/orders');
+const { hashPassword } = require('../utils/password');
+const { HttpError, asyncHandler } = require('../utils/http-error');
+const v = require('../utils/validate');
+const { requireRole } = require('../middleware/auth');
+
+const router = express.Router();
+router.use(requireRole('staff', 'admin'));
+const adminOnly = requireRole('admin');
+
+const LOW_STOCK = 10;
+// CSDL lưu giờ UTC; thống kê theo ngày cần tính theo giờ Việt Nam (UTC+7), nếu không đơn đặt lúc 0h–7h sáng bị tính sang ngày hôm trước
+const SHOP_TZ = "+07:00";
+
+// ==================== THỐNG KÊ ====================
+router.get('/stats', asyncHandler(async (req, res) => {
+  const days = v.requireInt(req.query.days || 30, 'Số ngày', { min: 1, max: 365 });
+  const since = `DATE_SUB(UTC_TIMESTAMP(), INTERVAL ${days} DAY)`; // days đã kiểm tra là số nguyên
+
+  const [summary] = await db.query(
+    `SELECT COUNT(*) AS orders,
+            COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN total END), 0) AS revenue,
+            COALESCE(SUM(CASE WHEN status = 'completed' THEN total END), 0) AS completed_revenue,
+            SUM(status = 'cancelled') AS cancelled
+     FROM orders WHERE created_at >= ${since}`
+  );
+  const byStatus = await db.query('SELECT status, COUNT(*) AS count FROM orders GROUP BY status');
+  const daily = await db.query(
+    `SELECT DATE_FORMAT(CONVERT_TZ(created_at, '+00:00', '${SHOP_TZ}'), '%Y-%m-%d') AS day, COUNT(*) AS orders,
+            COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN total END), 0) AS revenue
+     FROM orders WHERE created_at >= ${since} GROUP BY day ORDER BY day`
+  );
+  const topProducts = await db.query(
+    `SELECT oi.product_code, oi.product_name, SUM(oi.quantity) AS quantity, SUM(oi.line_total) AS revenue
+     FROM order_items oi JOIN orders o ON o.id = oi.order_id
+     WHERE o.status <> 'cancelled' AND o.created_at >= ${since}
+     GROUP BY oi.product_code, oi.product_name ORDER BY quantity DESC LIMIT 5`
+  );
+  const [extra] = await db.query(
+    `SELECT (SELECT COUNT(*) FROM product_variants WHERE is_active = 1 AND stock <= ?) AS low_stock,
+            (SELECT COUNT(*) FROM users WHERE role = 'customer') AS customers,
+            (SELECT COUNT(*) FROM users WHERE role = 'customer' AND created_at >= ${since}) AS new_customers,
+            (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending_orders,
+            (SELECT COUNT(*) FROM contact_messages WHERE is_handled = 0) AS open_messages`,
+    [LOW_STOCK]
+  );
+
+  res.json({
+    days,
+    orders: summary.orders,
+    revenue: Number(summary.revenue),
+    completedRevenue: Number(summary.completed_revenue),
+    cancelled: Number(summary.cancelled || 0),
+    averageOrder: summary.orders ? Math.round(Number(summary.revenue) / Math.max(1, summary.orders - Number(summary.cancelled || 0))) : 0,
+    byStatus: byStatus.map((r) => ({ status: r.status, label: orders.STATUS_LABELS[r.status], count: r.count })),
+    daily: daily.map((r) => ({ day: r.day, orders: r.orders, revenue: Number(r.revenue) })),
+    topProducts: topProducts.map((r) => ({ code: r.product_code, name: r.product_name, quantity: Number(r.quantity), revenue: Number(r.revenue) })),
+    lowStock: extra.low_stock,
+    lowStockThreshold: LOW_STOCK,
+    customers: extra.customers,
+    newCustomers: extra.new_customers,
+    pendingOrders: extra.pending_orders,
+    openMessages: extra.open_messages
+  });
+}));
+
+// ==================== SẢN PHẨM ====================
+function parseProductBody(body) {
+  const species = v.oneOf(body.species || 'chung', 'Loài', ['cho', 'meo', 'chung']);
+  const needs = Array.isArray(body.needs) ? body.needs.filter((n) => catalog.NEED_LABELS[n]) : [];
+  return {
+    sku: v.requireText(body.sku, 'Mã SKU', { max: 30 }).toUpperCase(),
+    name: v.requireText(body.name, 'Tên sản phẩm', { min: 3, max: 160 }),
+    categoryId: v.requireInt(body.categoryId, 'Danh mục', { min: 1 }),
+    species,
+    needs,
+    mainIngredients: v.optionalText(body.mainIngredients, 'Thành phần', { max: 2000 }),
+    shortDesc: v.optionalText(body.shortDesc, 'Mô tả ngắn', { max: 500 }),
+    imageUrl: v.optionalText(body.imageUrl, 'Ảnh', { max: 500 }),
+    featured: Boolean(body.featured)
+  };
+}
+
+function parseVariantBody(body, { requireStock = false } = {}) {
+  return {
+    label: v.requireText(body.label, 'Quy cách', { max: 60 }),
+    grams: body.grams === '' || body.grams == null ? null : v.requireInt(body.grams, 'Khối lượng (g)', { min: 1, max: 100000 }),
+    price: v.requireInt(body.price, 'Giá bán', { min: 1000, max: 100000000 }),
+    stock: requireStock ? v.requireInt(body.stock || 0, 'Tồn kho', { min: 0, max: 100000 }) : undefined,
+    isActive: body.isActive === undefined ? true : Boolean(body.isActive)
+  };
+}
+
+/** Lỗi trùng khóa UNIQUE của MySQL → thông báo dễ hiểu */
+function translateDuplicate(err, message) {
+  if (err && err.code === 'ER_DUP_ENTRY') throw new HttpError(409, message);
+  throw err;
+}
+
+router.get('/products', asyncHandler(async (req, res) => {
+  res.json(await catalog.listProducts({ includeInactive: true }));
+}));
+
+router.post('/products', asyncHandler(async (req, res) => {
+  const p = parseProductBody(req.body);
+  const variants = (req.body.variants || []).map((vb) => parseVariantBody(vb, { requireStock: true }));
+  if (!variants.length) throw new HttpError(400, 'Sản phẩm cần ít nhất một quy cách (khối lượng / kích cỡ) và giá bán.');
+  const [cat] = await db.query('SELECT id, slug FROM categories WHERE id = ?', [p.categoryId]);
+  if (!cat) throw new HttpError(400, 'Danh mục không tồn tại.');
+
+  const code = await db.withTransaction(async (tx) => {
+    // Mã công khai tiếp theo: dp-107, dp-108...
+    const [last] = await tx.query("SELECT MAX(CAST(SUBSTRING(code, 4) AS UNSIGNED)) AS n FROM products WHERE code LIKE 'dp-%' FOR UPDATE");
+    const newCode = `dp-${String((last.n || 0) + 1).padStart(3, '0')}`;
+    const result = await tx.query(
+      `INSERT INTO products (code, sku, name, category_id, species, needs, main_ingredients, short_desc,
+         image_url, fallback_image, is_featured)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [newCode, p.sku, p.name, p.categoryId, p.species, JSON.stringify(p.needs), p.mainIngredients, p.shortDesc,
+        p.imageUrl, `assets/fallback/${cat.slug}.svg`, p.featured ? 1 : 0]
+    ).catch((err) => translateDuplicate(err, 'Mã SKU đã tồn tại.'));
+    for (let i = 0; i < variants.length; i += 1) {
+      const vr = variants[i];
+      const ins = await tx.query(
+        'INSERT INTO product_variants (product_id, label, grams, price, stock, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
+        [result.insertId, vr.label, vr.grams, vr.price, vr.stock, i]
+      ).catch((err) => translateDuplicate(err, `Quy cách "${vr.label}" bị trùng.`));
+      if (vr.stock > 0) {
+        await tx.query(
+          "INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, user_id, note) VALUES (?, ?, ?, 'import', ?, 'Tồn kho ban đầu')",
+          [ins.insertId, vr.stock, vr.stock, req.user.id]
+        );
+      }
+    }
+    return newCode;
+  });
+  res.status(201).json({ code });
+}));
+
+router.put('/products/:id', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã sản phẩm', { min: 1 });
+  const p = parseProductBody(req.body);
+  const result = await db.query(
+    `UPDATE products SET sku = ?, name = ?, category_id = ?, species = ?, needs = ?, main_ingredients = ?,
+       short_desc = ?, image_url = ?, is_featured = ? WHERE id = ?`,
+    [p.sku, p.name, p.categoryId, p.species, JSON.stringify(p.needs), p.mainIngredients, p.shortDesc,
+      p.imageUrl, p.featured ? 1 : 0, id]
+  ).catch((err) => translateDuplicate(err, 'Mã SKU đã tồn tại.'));
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy sản phẩm.');
+  res.json({ message: 'Đã lưu sản phẩm.' });
+}));
+
+// Ẩn / hiện sản phẩm (không xóa hẳn để giữ lịch sử đơn hàng cũ)
+router.patch('/products/:id/active', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã sản phẩm', { min: 1 });
+  const result = await db.query('UPDATE products SET is_active = ? WHERE id = ?', [req.body.isActive ? 1 : 0, id]);
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy sản phẩm.');
+  res.json({ message: req.body.isActive ? 'Đã mở bán sản phẩm.' : 'Đã ẩn sản phẩm.' });
+}));
+
+router.post('/products/:id/variants', asyncHandler(async (req, res) => {
+  const productId = v.requireInt(req.params.id, 'Mã sản phẩm', { min: 1 });
+  const vr = parseVariantBody(req.body, { requireStock: true });
+  const [prod] = await db.query('SELECT id FROM products WHERE id = ?', [productId]);
+  if (!prod) throw new HttpError(404, 'Không tìm thấy sản phẩm.');
+  const [{ n }] = await db.query('SELECT COUNT(*) AS n FROM product_variants WHERE product_id = ?', [productId]);
+  const ins = await db.query(
+    'INSERT INTO product_variants (product_id, label, grams, price, stock, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
+    [productId, vr.label, vr.grams, vr.price, vr.stock, n]
+  ).catch((err) => translateDuplicate(err, `Quy cách "${vr.label}" đã có.`));
+  if (vr.stock > 0) {
+    await db.query(
+      "INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, user_id, note) VALUES (?, ?, ?, 'import', ?, 'Tồn kho ban đầu')",
+      [ins.insertId, vr.stock, vr.stock, req.user.id]
+    );
+  }
+  res.status(201).json({ id: ins.insertId });
+}));
+
+// Sửa quy cách / giá / trạng thái bán. Tồn kho KHÔNG sửa ở đây mà qua phiếu nhập/điều chỉnh để có nhật ký
+router.put('/variants/:id', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã quy cách', { min: 1 });
+  const vr = parseVariantBody(req.body);
+  const result = await db.query(
+    'UPDATE product_variants SET label = ?, grams = ?, price = ?, is_active = ? WHERE id = ?',
+    [vr.label, vr.grams, vr.price, vr.isActive ? 1 : 0, id]
+  ).catch((err) => translateDuplicate(err, `Quy cách "${vr.label}" bị trùng.`));
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy quy cách.');
+  res.json({ message: 'Đã lưu giá và quy cách.' });
+}));
+
+// ==================== KHO HÀNG ====================
+router.post('/variants/:id/stock', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã quy cách', { min: 1 });
+  const change = v.requireInt(req.body.change, 'Số lượng thay đổi', { min: -100000, max: 100000 });
+  if (change === 0) throw new HttpError(400, 'Số lượng thay đổi phải khác 0.');
+  const reason = v.oneOf(req.body.reason || (change > 0 ? 'import' : 'adjust'), 'Lý do', ['import', 'adjust']);
+  const note = v.optionalText(req.body.note, 'Ghi chú', { max: 255 });
+
+  const stockAfter = await db.withTransaction(async (tx) => {
+    const [row] = await tx.query('SELECT stock FROM product_variants WHERE id = ? FOR UPDATE', [id]);
+    if (!row) throw new HttpError(404, 'Không tìm thấy quy cách.');
+    const next = row.stock + change;
+    if (next < 0) throw new HttpError(400, `Tồn kho hiện có ${row.stock}, không thể giảm ${-change}.`);
+    await tx.query('UPDATE product_variants SET stock = ? WHERE id = ?', [next, id]);
+    await tx.query(
+      'INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, user_id, note) VALUES (?, ?, ?, ?, ?, ?)',
+      [id, change, next, reason, req.user.id, note]
+    );
+    return next;
+  });
+  res.json({ stock: stockAfter });
+}));
+
+router.get('/inventory', asyncHandler(async (req, res) => {
+  const rows = await db.query(
+    `SELECT v.id, v.label, v.price, v.stock, v.is_active, p.id AS product_id, p.code, p.name, p.is_active AS product_active,
+            c.name AS category_name
+     FROM product_variants v JOIN products p ON p.id = v.product_id JOIN categories c ON c.id = p.category_id
+     ORDER BY v.stock ASC, p.id, v.sort_order`
+  );
+  res.json({
+    threshold: LOW_STOCK,
+    items: rows.map((r) => ({
+      variantId: r.id, label: r.label, price: r.price, stock: r.stock,
+      isActive: Boolean(r.is_active && r.product_active),
+      productId: r.product_id, productCode: r.code, productName: r.name, category: r.category_name
+    }))
+  });
+}));
+
+router.get('/inventory/logs', asyncHandler(async (req, res) => {
+  const rows = await db.query(
+    `SELECT l.*, v.label, p.name AS product_name, p.code, u.full_name AS user_name, o.order_code
+     FROM inventory_logs l
+     JOIN product_variants v ON v.id = l.variant_id JOIN products p ON p.id = v.product_id
+     LEFT JOIN users u ON u.id = l.user_id LEFT JOIN orders o ON o.id = l.order_id
+     ORDER BY l.id DESC LIMIT 200`
+  );
+  res.json(rows.map((r) => ({
+    id: r.id, at: new Date(r.created_at).toISOString(), productCode: r.code, productName: r.product_name,
+    label: r.label, change: r.change_qty, stockAfter: r.stock_after, reason: r.reason,
+    orderCode: r.order_code, userName: r.user_name, note: r.note
+  })));
+}));
+
+// ==================== DANH MỤC (admin) ====================
+router.get('/categories', asyncHandler(async (req, res) => {
+  res.json(await catalog.listCategories({ includeInactive: true }));
+}));
+
+function parseCategory(body) {
+  const slug = v.requireText(body.slug, 'Đường dẫn (slug)', { min: 2, max: 60 }).toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(slug)) throw new HttpError(400, 'Slug chỉ gồm chữ thường không dấu, số và dấu gạch ngang.');
+  return {
+    slug,
+    name: v.requireText(body.name, 'Tên danh mục', { max: 120 }),
+    description: v.optionalText(body.description, 'Mô tả', { max: 255 }),
+    isFood: body.isFood ? 1 : 0,
+    sortOrder: v.requireInt(body.sortOrder || 0, 'Thứ tự', { min: 0, max: 999 }),
+    isActive: body.isActive === undefined ? 1 : (body.isActive ? 1 : 0)
+  };
+}
+
+router.post('/categories', adminOnly, asyncHandler(async (req, res) => {
+  const c = parseCategory(req.body);
+  const result = await db.query(
+    'INSERT INTO categories (slug, name, description, is_food, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?)',
+    [c.slug, c.name, c.description, c.isFood, c.sortOrder, c.isActive]
+  ).catch((err) => translateDuplicate(err, 'Slug danh mục đã tồn tại.'));
+  res.status(201).json({ id: result.insertId });
+}));
+
+router.put('/categories/:id', adminOnly, asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã danh mục', { min: 1 });
+  const c = parseCategory(req.body);
+  const result = await db.query(
+    'UPDATE categories SET slug = ?, name = ?, description = ?, is_food = ?, sort_order = ?, is_active = ? WHERE id = ?',
+    [c.slug, c.name, c.description, c.isFood, c.sortOrder, c.isActive, id]
+  ).catch((err) => translateDuplicate(err, 'Slug danh mục đã tồn tại.'));
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy danh mục.');
+  res.json({ message: 'Đã lưu danh mục.' });
+}));
+
+// ==================== ĐƠN HÀNG ====================
+router.get('/orders', asyncHandler(async (req, res) => {
+  const page = v.requireInt(req.query.page || 1, 'Trang', { min: 1, max: 10000 });
+  const pageSize = v.requireInt(req.query.pageSize || 20, 'Số dòng', { min: 1, max: 100 });
+  const where = [];
+  const params = [];
+  if (req.query.status) {
+    where.push('status = ?');
+    params.push(v.oneOf(req.query.status, 'Trạng thái', Object.keys(orders.STATUS_LABELS)));
+  }
+  if (req.query.q) {
+    const q = `%${String(req.query.q).trim()}%`;
+    where.push('(order_code LIKE ? OR phone LIKE ? OR customer_name LIKE ?)');
+    params.push(q, q, q);
+  }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const [{ total }] = await db.query(`SELECT COUNT(*) AS total FROM orders ${whereSql}`, params);
+  const rows = await db.query(
+    `SELECT order_code, customer_name, phone, status, payment_method, payment_status, total, created_at
+     FROM orders ${whereSql} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+    [...params, pageSize, (page - 1) * pageSize]
+  );
+  res.json({
+    page, pageSize, total,
+    items: rows.map((r) => ({
+      orderId: r.order_code, customerName: r.customer_name, phone: r.phone,
+      statusCode: r.status, status: orders.STATUS_LABELS[r.status],
+      paymentMethod: orders.PAYMENT_LABELS[r.payment_method],
+      paymentStatus: r.payment_status, paymentStatusLabel: orders.PAYMENT_STATUS_LABELS[r.payment_status],
+      total: r.total, createdAt: new Date(r.created_at).toISOString()
+    }))
+  });
+}));
+
+router.get('/orders/:code', asyncHandler(async (req, res) => {
+  const order = await orders.getOrderByCode(String(req.params.code).toUpperCase());
+  if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+  res.json({
+    ...order.dto,
+    nextStatuses: orders.NEXT_STATUSES[order.row.status].map((s) => ({ status: s, label: orders.STATUS_LABELS[s] })),
+    userId: order.row.user_id
+  });
+}));
+
+router.patch('/orders/:code/status', asyncHandler(async (req, res) => {
+  const updated = await orders.changeStatus(String(req.params.code).toUpperCase(), req.body.status, {
+    userId: req.user.id,
+    note: v.optionalText(req.body.note, 'Ghi chú', { max: 255 })
+  });
+  res.json(updated.dto);
+}));
+
+router.patch('/orders/:code/payment', asyncHandler(async (req, res) => {
+  const status = v.oneOf(req.body.paymentStatus, 'Trạng thái thanh toán', Object.keys(orders.PAYMENT_STATUS_LABELS));
+  const result = await db.query('UPDATE orders SET payment_status = ? WHERE order_code = ?', [status, String(req.params.code).toUpperCase()]);
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+  res.json({ message: 'Đã cập nhật thanh toán.' });
+}));
+
+// ==================== KHÁCH HÀNG ====================
+router.get('/customers', asyncHandler(async (req, res) => {
+  const members = await db.query(
+    `SELECT u.id, u.full_name, u.email, u.phone, u.is_active, u.created_at,
+            COUNT(o.id) AS order_count,
+            COALESCE(SUM(CASE WHEN o.status <> 'cancelled' THEN o.total END), 0) AS total_spent,
+            MAX(o.created_at) AS last_order_at
+     FROM users u LEFT JOIN orders o ON o.user_id = u.id
+     WHERE u.role = 'customer' GROUP BY u.id ORDER BY total_spent DESC, u.id DESC`
+  );
+  // Khách đặt không cần tài khoản: gom theo số điện thoại
+  const guests = await db.query(
+    `SELECT phone, MAX(customer_name) AS full_name, COUNT(*) AS order_count,
+            COALESCE(SUM(CASE WHEN status <> 'cancelled' THEN total END), 0) AS total_spent,
+            MAX(created_at) AS last_order_at
+     FROM orders WHERE user_id IS NULL GROUP BY phone ORDER BY total_spent DESC`
+  );
+  const iso = (d) => (d ? new Date(d).toISOString() : null);
+  res.json({
+    members: members.map((m) => ({
+      id: m.id, fullName: m.full_name, email: m.email, phone: m.phone, isActive: Boolean(m.is_active),
+      createdAt: iso(m.created_at), orderCount: m.order_count, totalSpent: Number(m.total_spent), lastOrderAt: iso(m.last_order_at)
+    })),
+    guests: guests.map((g) => ({
+      phone: g.phone, fullName: g.full_name, orderCount: g.order_count, totalSpent: Number(g.total_spent), lastOrderAt: iso(g.last_order_at)
+    }))
+  });
+}));
+
+router.get('/customers/:id', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã khách hàng', { min: 1 });
+  const [u] = await db.query("SELECT id, full_name, email, phone, address, is_active, created_at FROM users WHERE id = ? AND role = 'customer'", [id]);
+  if (!u) throw new HttpError(404, 'Không tìm thấy khách hàng.');
+  res.json({
+    id: u.id, fullName: u.full_name, email: u.email, phone: u.phone, address: u.address,
+    isActive: Boolean(u.is_active), createdAt: new Date(u.created_at).toISOString(),
+    orders: await orders.listOrdersForUser(u.id)
+  });
+}));
+
+// ==================== VOUCHER (admin) ====================
+function parseVoucher(body) {
+  const code = v.requireText(body.code, 'Mã voucher', { min: 3, max: 30 }).toUpperCase();
+  if (!/^[A-Z0-9_-]+$/.test(code)) throw new HttpError(400, 'Mã voucher chỉ gồm chữ in hoa không dấu, số, "-" và "_".');
+  const discountType = v.oneOf(body.discountType, 'Loại giảm', ['percent', 'fixed']);
+  const discountValue = discountType === 'percent'
+    ? v.requireInt(body.discountValue, 'Phần trăm giảm', { min: 1, max: 100 })
+    : v.requireInt(body.discountValue, 'Số tiền giảm', { min: 1000, max: 100000000 });
+  const toDate = (val, field) => {
+    if (!val) return null;
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) throw new HttpError(400, `${field} không hợp lệ.`);
+    return d;
+  };
+  const startsAt = toDate(body.startsAt, 'Ngày bắt đầu');
+  const endsAt = toDate(body.endsAt, 'Ngày kết thúc');
+  if (startsAt && endsAt && endsAt <= startsAt) throw new HttpError(400, 'Ngày kết thúc phải sau ngày bắt đầu.');
+  return {
+    code,
+    description: v.optionalText(body.description, 'Mô tả', { max: 255 }),
+    discountType,
+    discountValue,
+    minSubtotal: v.requireInt(body.minSubtotal || 0, 'Đơn tối thiểu', { min: 0, max: 100000000 }),
+    maxDiscount: body.maxDiscount ? v.requireInt(body.maxDiscount, 'Giảm tối đa', { min: 1000, max: 100000000 }) : null,
+    usageLimit: body.usageLimit ? v.requireInt(body.usageLimit, 'Số lượt dùng', { min: 1, max: 1000000 }) : null,
+    startsAt,
+    endsAt,
+    isActive: body.isActive === undefined ? 1 : (body.isActive ? 1 : 0)
+  };
+}
+
+router.get('/vouchers', adminOnly, asyncHandler(async (req, res) => {
+  const rows = await db.query('SELECT * FROM vouchers ORDER BY id DESC');
+  res.json(rows.map((r) => ({
+    id: r.id, code: r.code, description: r.description, discountType: r.discount_type, discountValue: r.discount_value,
+    minSubtotal: r.min_subtotal, maxDiscount: r.max_discount, usageLimit: r.usage_limit, usedCount: r.used_count,
+    startsAt: r.starts_at ? new Date(r.starts_at).toISOString() : null,
+    endsAt: r.ends_at ? new Date(r.ends_at).toISOString() : null,
+    isActive: Boolean(r.is_active)
+  })));
+}));
+
+router.post('/vouchers', adminOnly, asyncHandler(async (req, res) => {
+  const x = parseVoucher(req.body);
+  const result = await db.query(
+    `INSERT INTO vouchers (code, description, discount_type, discount_value, min_subtotal, max_discount,
+       usage_limit, starts_at, ends_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [x.code, x.description, x.discountType, x.discountValue, x.minSubtotal, x.maxDiscount, x.usageLimit, x.startsAt, x.endsAt, x.isActive]
+  ).catch((err) => translateDuplicate(err, 'Mã voucher đã tồn tại.'));
+  res.status(201).json({ id: result.insertId });
+}));
+
+router.put('/vouchers/:id', adminOnly, asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã voucher', { min: 1 });
+  const x = parseVoucher(req.body);
+  const result = await db.query(
+    `UPDATE vouchers SET code = ?, description = ?, discount_type = ?, discount_value = ?, min_subtotal = ?,
+       max_discount = ?, usage_limit = ?, starts_at = ?, ends_at = ?, is_active = ? WHERE id = ?`,
+    [x.code, x.description, x.discountType, x.discountValue, x.minSubtotal, x.maxDiscount, x.usageLimit, x.startsAt, x.endsAt, x.isActive, id]
+  ).catch((err) => translateDuplicate(err, 'Mã voucher đã tồn tại.'));
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy voucher.');
+  res.json({ message: 'Đã lưu voucher.' });
+}));
+
+// ==================== TÀI KHOẢN & PHÂN QUYỀN (admin) ====================
+router.get('/users', adminOnly, asyncHandler(async (req, res) => {
+  const rows = await db.query(
+    "SELECT id, full_name, email, phone, role, is_active, created_at FROM users ORDER BY FIELD(role, 'admin', 'staff', 'customer'), id"
+  );
+  res.json(rows.map((u) => ({
+    id: u.id, fullName: u.full_name, email: u.email, phone: u.phone, role: u.role,
+    isActive: Boolean(u.is_active), createdAt: new Date(u.created_at).toISOString()
+  })));
+}));
+
+// Tạo tài khoản nhân viên / quản trị
+router.post('/users', adminOnly, asyncHandler(async (req, res) => {
+  const fullName = v.requireText(req.body.fullName, 'Họ tên', { min: 2, max: 120 });
+  const email = String(req.body.email || '').trim().toLowerCase();
+  if (!v.isValidEmail(email)) throw new HttpError(400, 'Email không hợp lệ.');
+  const role = v.oneOf(req.body.role, 'Vai trò', ['staff', 'admin']);
+  const password = String(req.body.password || '');
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    throw new HttpError(400, 'Mật khẩu cần ít nhất 8 ký tự, có cả chữ và số.');
+  }
+  const result = await db.query(
+    'INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+    [fullName, email, await hashPassword(password), role]
+  ).catch((err) => translateDuplicate(err, 'Email đã được dùng cho tài khoản khác.'));
+  res.status(201).json({ id: result.insertId });
+}));
+
+router.patch('/users/:id', adminOnly, asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã tài khoản', { min: 1 });
+  // Không cho tự hạ quyền hoặc tự khóa mình, tránh hệ thống mất hết quản trị viên
+  if (id === req.user.id) throw new HttpError(400, 'Bạn không thể tự đổi quyền hoặc khóa tài khoản của chính mình.');
+  const role = v.oneOf(req.body.role, 'Vai trò', ['customer', 'staff', 'admin']);
+  const result = await db.query('UPDATE users SET role = ?, is_active = ? WHERE id = ?', [role, req.body.isActive ? 1 : 0, id]);
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy tài khoản.');
+  res.json({ message: 'Đã cập nhật tài khoản.' });
+}));
+
+// ==================== LIÊN HỆ ====================
+router.get('/contacts', asyncHandler(async (req, res) => {
+  const rows = await db.query('SELECT * FROM contact_messages ORDER BY is_handled ASC, id DESC LIMIT 200');
+  res.json(rows.map((r) => ({
+    id: r.id, fullName: r.full_name, phone: r.phone, email: r.email, message: r.message,
+    isHandled: Boolean(r.is_handled), createdAt: new Date(r.created_at).toISOString()
+  })));
+}));
+
+router.patch('/contacts/:id', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã tin nhắn', { min: 1 });
+  await db.query('UPDATE contact_messages SET is_handled = ? WHERE id = ?', [req.body.isHandled ? 1 : 0, id]);
+  res.json({ message: 'Đã cập nhật.' });
+}));
+
+module.exports = router;

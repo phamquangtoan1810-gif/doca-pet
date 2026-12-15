@@ -1,0 +1,108 @@
+# 03. Tài liệu API
+
+- Địa chỉ gốc khi chạy trên máy: `http://localhost:3000/api`
+- Dữ liệu gửi và nhận ở dạng JSON. Tiền tính bằng đồng (số nguyên).
+- Đăng nhập xong, máy chủ đặt cookie `doca_token` (httpOnly). Trình duyệt tự gửi kèm cookie, không cần thêm header.
+- Lỗi luôn có dạng `{ "error": "Thông báo tiếng Việt" }` kèm mã HTTP:
+
+| Mã | Ý nghĩa |
+|---|---|
+| 400 | Dữ liệu gửi lên sai (thiếu trường, sai định dạng, mã giảm giá không dùng được) |
+| 401 | Chưa đăng nhập hoặc phiên hết hạn |
+| 403 | Đã đăng nhập nhưng không đủ quyền |
+| 404 | Không tìm thấy |
+| 409 | Xung đột: email đã đăng ký, hết hàng, chuyển trạng thái sai quy trình |
+| 429 | Thử quá nhiều lần, chờ rồi thử lại |
+
+Kiểm thử bằng Postman: tạo request `POST /api/auth/login` trước, Postman sẽ tự lưu cookie cho các request sau cùng địa chỉ.
+
+## 1. Cửa hàng (không cần đăng nhập)
+
+| Phương thức | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/config` | Ngưỡng miễn ship, phí ship, mức giảm giao định kỳ, tài khoản nhận chuyển khoản (nếu đã cấu hình) |
+| GET | `/categories` | Danh mục đang hiển thị |
+| GET | `/products` | `{ labels, categories, products }` — toàn bộ sản phẩm đang bán, kèm quy cách, giá, tồn kho |
+| GET | `/products/:code` | Một sản phẩm theo mã, vd `dp-001` |
+| POST | `/vouchers/check` | Kiểm tra mã giảm giá |
+| POST | `/contact` | Gửi tin nhắn liên hệ (tối đa 5 lần / 10 phút / IP) |
+| GET | `/health` | Kiểm tra máy chủ còn chạy |
+
+Ví dụ kiểm tra mã:
+
+```http
+POST /api/vouchers/check
+{ "code": "doca10", "subtotal": 300000 }
+```
+```json
+{ "code": "DOCA10", "message": "Đã áp dụng mã DOCA10: Giảm 10% tiền món.", "discountType": "percent",
+  "discountValue": 10, "minSubtotal": 0, "maxDiscount": null, "discount": 30000 }
+```
+
+## 2. Tài khoản
+
+| Phương thức | Đường dẫn | Body | Ghi chú |
+|---|---|---|---|
+| POST | `/auth/register` | `fullName, email, password, phone?` | Mật khẩu ≥ 8 ký tự, có chữ và số. Thành công thì đăng nhập luôn |
+| POST | `/auth/login` | `email, password` | Sai email hay sai mật khẩu đều báo cùng một câu. 10 lần / 15 phút / IP |
+| POST | `/auth/logout` | | Xóa cookie |
+| GET | `/auth/me` | | `{ user }` hoặc `{ user: null }` |
+| PUT | `/auth/me` | `fullName, phone?, address?` | Cần đăng nhập |
+| PUT | `/auth/password` | `currentPassword, newPassword` | Cần đăng nhập |
+
+## 3. Đơn hàng
+
+| Phương thức | Đường dẫn | Ghi chú |
+|---|---|---|
+| POST | `/orders` | Đặt hàng. Không bắt buộc đăng nhập; nếu đã đăng nhập thì đơn gắn với tài khoản |
+| GET | `/orders/me` | Đơn của tài khoản đang đăng nhập |
+| GET | `/orders/lookup?code=&phone=` | Tra cứu, phải đúng cả mã đơn và SĐT |
+| POST | `/orders/:code/cancel` | Body `{ phone }`. Chỉ hủy được khi đơn đang "Chờ xác nhận" |
+
+Body đặt hàng:
+
+```json
+{
+  "customer": { "name": "Nguyễn Văn A", "phone": "0908123456",
+                "address": "12 Lê Lợi", "district": "Quận 1", "city": "TP. Hồ Chí Minh" },
+  "items": [ { "variantId": 1, "quantity": 2, "subscription": false } ],
+  "voucherCode": "DOCA10",
+  "shippingMethod": "standard",
+  "paymentMethod": "cod",
+  "deliveryNote": "Giao sau 17h"
+}
+```
+
+Trình duyệt **không gửi giá**. Nếu có gửi trường `price` thì máy chủ cũng bỏ qua (kiểm thử TC-20).
+
+Giới hạn: tối đa 50 dòng, mỗi dòng tối đa 99 sản phẩm. `paymentMethod`: `cod` | `vietqr` | `bank`. `shippingMethod`: `standard` | `express`.
+
+## 4. Quản trị (`/admin/*`)
+
+Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`. Cột "Quyền" ghi `admin` là chỉ quản trị viên được dùng.
+
+| Phương thức | Đường dẫn | Quyền | Mô tả |
+|---|---|---|---|
+| GET | `/admin/stats?days=30` | staff | Doanh thu, số đơn, đơn theo trạng thái, theo ngày, bán chạy, hàng sắp hết |
+| GET | `/admin/products` | staff | Tất cả sản phẩm, cả đang ẩn |
+| POST | `/admin/products` | staff | Thêm sản phẩm kèm ít nhất một quy cách. Trả `{ code }` |
+| PUT | `/admin/products/:id` | staff | Sửa thông tin (không gồm giá) |
+| PATCH | `/admin/products/:id/active` | staff | `{ isActive }` ẩn / mở bán |
+| POST | `/admin/products/:id/variants` | staff | Thêm quy cách `{ label, grams, price, stock }` |
+| PUT | `/admin/variants/:id` | staff | Sửa quy cách, giá, bật/tắt bán |
+| POST | `/admin/variants/:id/stock` | staff | `{ change, reason: import|adjust, note }`. Không cho kho âm |
+| GET | `/admin/inventory` | staff | Tồn kho từng quy cách, ít hàng lên trước |
+| GET | `/admin/inventory/logs` | staff | 200 lần thay đổi kho gần nhất |
+| GET | `/admin/categories` | staff | |
+| POST, PUT | `/admin/categories[/:id]` | admin | `{ slug, name, description, isFood, sortOrder, isActive }` |
+| GET | `/admin/orders?status=&q=&page=&pageSize=` | staff | `q` tìm theo mã đơn, SĐT, tên |
+| GET | `/admin/orders/:code` | staff | Chi tiết + `nextStatuses` (các trạng thái được phép chuyển) |
+| PATCH | `/admin/orders/:code/status` | staff | `{ status, note }` |
+| PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded }` |
+| GET | `/admin/customers` | staff | `{ members, guests }` — khách có tài khoản và khách vãng lai (gộp theo SĐT) |
+| GET | `/admin/customers/:id` | staff | Thông tin + các đơn |
+| GET, POST, PUT | `/admin/vouchers[/:id]` | admin | |
+| GET, POST | `/admin/users` | admin | Tạo tài khoản `staff` / `admin` |
+| PATCH | `/admin/users/:id` | admin | `{ role, isActive }`. Không tự sửa chính mình |
+| GET | `/admin/contacts` | staff | Tin nhắn liên hệ |
+| PATCH | `/admin/contacts/:id` | staff | `{ isHandled }` |

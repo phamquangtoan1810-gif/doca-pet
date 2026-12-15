@@ -1,0 +1,30 @@
+{
+  "name": "doca-pet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Website thương mại điện tử DOCA PET: frontend HTML/CSS/JS, backend Node.js + Express + MySQL",
+  "main": "server/src/server.js",
+  "scripts": {
+    "start": "node server/src/server.js",
+    "dev": "node --watch server/src/server.js",
+    "db:init": "node server/database/init.js",
+    "db:seed": "node server/database/seed/seed.js",
+    "db:reset": "node server/database/init.js --reset && node server/database/seed/seed.js",
+    "test": "node --test --test-concurrency=1 \"server/tests/**/*.test.js\"",
+    "test:unit": "node --test \"server/tests/unit/*.test.js\"",
+    "test:api": "node --test --test-concurrency=1 \"server/tests/api/*.test.js\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.26.6"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}

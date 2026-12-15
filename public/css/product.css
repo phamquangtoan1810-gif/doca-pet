@@ -1,0 +1,442 @@
+/* css/product.css */
+.product-page {
+    padding: 28px 0 72px;
+  }
+  
+  .product-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 44px;
+    margin-top: 20px;
+    align-items: start;
+  }
+  
+  /* Gallery cột trái */
+  .main-image-box {
+    position: relative;
+    background: #F3EDE2;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-soft);
+    aspect-ratio: 1/1;
+    overflow: hidden;
+  }
+  
+  /* Ảnh nguyên liệu lấp đầy khung vuông */
+  .main-image-box img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .fresh-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: var(--primary-green);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  
+  .trust-pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  
+  .pillar-item {
+    background: #fff;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    text-align: center;
+    font-size: 0.8rem;
+  }
+  
+  .pillar-item span {
+    font-size: 1.4rem;
+    display: block;
+    margin-bottom: 4px;
+  }
+  
+  .pillar-item p {
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  
+  .pillar-item strong {
+    color: var(--text-dark);
+  }
+  
+  /* Cột phải: Thông tin chọn mua */
+  .product-meta-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+  }
+  
+  .pet-badge {
+    background: #E8EFEA;
+    color: var(--primary-green);
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-weight: 600;
+  }
+  
+  .product-title {
+    font-family: 'Fraunces', serif;
+    font-size: 2.1rem;
+    color: var(--primary-green);
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+  
+  .product-subtitle {
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+  
+  .price-display {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  
+  .current-price {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--accent-terracotta);
+  }
+  
+  .compare-price {
+    font-size: 1.05rem;
+    color: var(--text-muted);
+    text-decoration: line-through;
+  }
+  
+  .option-block {
+    margin-bottom: 22px;
+  }
+  
+  .option-label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.92rem;
+    margin-bottom: 10px;
+    color: var(--text-dark);
+  }
+  
+  .variant-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  
+  .variant-pill {
+    background: #fff;
+    border: 1.5px solid var(--border-soft);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  
+  .variant-pill.active {
+    border-color: var(--primary-green);
+    background: #EDF3F0;
+    color: var(--primary-green);
+    font-weight: 600;
+  }
+  
+  /* Subscription Cards */
+  .purchase-type-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  
+  .type-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: #fff;
+    border: 1.5px solid var(--border-soft);
+    padding: 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  
+  .type-card.active {
+    border-color: var(--accent-terracotta);
+    background: #FDF6F3;
+  }
+  
+  .type-card input {
+    margin-top: 3px;
+    accent-color: var(--accent-terracotta);
+  }
+  
+  .type-card-content strong {
+    display: block;
+    font-size: 0.92rem;
+  }
+  
+  .type-card-content span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+    display: block;
+    margin-top: 3px;
+  }
+  
+  .sub-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  
+  .discount-tag {
+    background: var(--accent-terracotta);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  
+  /* Inline Portion Box */
+  .inline-portion-box {
+    background: #F4EFE6;
+    border: 1px dashed #C9BFA9;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 22px;
+  }
+  
+  .portion-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--primary-green);
+    margin-bottom: 8px;
+  }
+  
+  .portion-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  
+  .portion-controls input {
+    width: 68px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    font-weight: 600;
+    text-align: center;
+  }
+  
+  .portion-result {
+    margin-left: auto;
+    font-size: 0.88rem;
+    color: var(--text-dark);
+  }
+  
+  .portion-result strong {
+    color: var(--accent-terracotta);
+  }
+  
+  /* Add to Cart Row */
+  .add-to-cart-row {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  
+  .qty-selector {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border: 1.5px solid var(--border-soft);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  
+  .qty-selector button {
+    width: 40px;
+    height: 48px;
+    border: none;
+    background: transparent;
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+  
+  .qty-selector input {
+    width: 44px;
+    text-align: center;
+    border: none;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  
+  .btn-add-cart-main {
+    flex: 1;
+    background: var(--primary-green);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  
+  .btn-add-cart-main:hover {
+    background: var(--accent-terracotta);
+  }
+  
+  .delivery-note {
+    background: #fff;
+    border: 1px solid var(--border-soft);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  
+  /* Tabs Section */
+  .product-tabs-section {
+    margin-top: 56px;
+    background: #fff;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+  }
+  
+  .tabs-nav {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid var(--border-soft);
+    margin-bottom: 24px;
+    overflow-x: auto;
+  }
+  
+  .tab-btn {
+    background: none;
+    border: none;
+    padding: 10px 4px;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  
+  .tab-btn.active {
+    color: var(--primary-green);
+    border-bottom-color: var(--primary-green);
+  }
+  
+  .tab-panel {
+    display: none;
+  }
+  
+  .tab-panel.active {
+    display: block;
+  }
+  
+  .nutrition-layout {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 32px;
+  }
+  
+  .no-nasties {
+    margin-top: 14px;
+    padding: 12px;
+    background: #FAF7F2;
+    border-radius: 8px;
+    font-size: 0.9rem;
+  }
+  
+  .guaranteed-analysis {
+    background: #FAF7F2;
+    padding: 20px;
+    border-radius: 12px;
+  }
+  
+  .guaranteed-analysis h4 {
+    margin-bottom: 12px;
+    color: var(--primary-green);
+  }
+  
+  .guaranteed-analysis ul {
+    list-style: none;
+    padding: 0;
+  }
+  
+  .guaranteed-analysis li {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 0.9rem;
+  }
+  
+  .guide-list {
+    padding-left: 20px;
+    line-height: 1.8;
+  }
+  
+  .review-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  
+  .review-card {
+    background: #FAF7F2;
+    padding: 18px;
+    border-radius: 12px;
+  }
+  
+  .review-meta {
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    color: var(--primary-green);
+  }
+  
+  .related-products {
+    margin-top: 56px;
+  }
+  
+  .related-products h2 {
+    font-family: 'Fraunces', serif;
+    color: var(--primary-green);
+    margin-bottom: 24px;
+  }
+  
+  @media (max-width: 768px) {
+    .product-detail-grid, .nutrition-layout, .purchase-type-cards, .review-list {
+      grid-template-columns: 1fr;
+    }
+  }

@@ -1,0 +1,64 @@
+/**
+ * Tạo ứng dụng Express: gắn middleware, các nhóm API và phục vụ thư mục public/.
+ * Tách riêng khỏi server.js để file kiểm thử có thể dùng app mà không cần mở cổng mạng.
+ *
+ * Luồng một request API:
+ *   trình duyệt → securityHeaders → express.json (đọc body) → cookieParser → loadUser (đọc phiên)
+ *   → router tương ứng (/api/...) → service (nghiệp vụ) → db (MySQL) → trả JSON
+ *   → nếu có lỗi ở bất kỳ bước nào: errorHandler trả { error: "..." } kèm mã HTTP
+ */
+'use strict';
+
+const path = require('path');
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const config = require('./config');
+const { securityHeaders } = require('./middleware/security');
+const { loadUser } = require('./middleware/auth');
+const { HttpError } = require('./utils/http-error');
+
+const PUBLIC_DIR = path.join(__dirname, '..', '..', 'public');
+
+function createApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1); // đọc đúng IP khách khi chạy sau Nginx / dịch vụ hosting
+
+  app.use(securityHeaders);
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+
+  // ----- API -----
+  const api = express.Router();
+  api.use(loadUser);
+  api.use('/', require('./routes/shop'));
+  api.use('/auth', require('./routes/auth'));
+  api.use('/orders', require('./routes/orders'));
+  api.use('/admin', require('./routes/admin'));
+  api.get('/health', (req, res) => res.json({ ok: true }));
+  // API không tồn tại → 404 dạng JSON (không trả về trang HTML)
+  api.use((req, res, next) => next(new HttpError(404, 'Không tìm thấy API này.')));
+  app.use('/api', api);
+
+  // ----- Trang web tĩnh -----
+  app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
+  app.use((req, res) => res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html')));
+
+  // ----- Xử lý lỗi tập trung -----
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: 'Dữ liệu gửi lên không đúng định dạng JSON.' });
+    }
+    if (err instanceof HttpError) {
+      return res.status(err.status).json({ error: err.message });
+    }
+    // Lỗi không lường trước: ghi log đầy đủ ở server, chỉ báo chung chung cho người dùng
+    if (!config.isTest) console.error(err);
+    res.status(500).json({ error: 'Máy chủ gặp sự cố, vui lòng thử lại sau.' });
+  });
+
+  return app;
+}
+
+module.exports = { createApp };

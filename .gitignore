@@ -1,0 +1,13 @@
+# Thư viện cài bằng npm (cài lại bằng: npm install)
+node_modules/
+
+# Biến môi trường chứa mật khẩu CSDL và khóa bí mật: KHÔNG đưa lên GitHub
+.env
+.env.*
+!.env.example
+
+# Log và file tạm
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

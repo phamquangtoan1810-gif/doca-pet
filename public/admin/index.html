@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="robots" content="noindex">
+  <title>Quản trị | DOCA PET</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <div class="adm-loading" id="admLoading">Đang kiểm tra đăng nhập...</div>
+
+  <div class="adm-shell" id="admShell" hidden>
+    <aside class="adm-side">
+      <a class="adm-brand" href="/index.html" title="Về trang bán hàng">🐾 DOCA PET <small>Quản trị</small></a>
+      <nav class="adm-nav" id="admNav">
+        <a href="#dashboard" data-section="dashboard">Tổng quan</a>
+        <a href="#orders" data-section="orders">Đơn hàng <span class="adm-count" id="navPending" hidden></span></a>
+        <a href="#products" data-section="products">Sản phẩm &amp; giá</a>
+        <a href="#inventory" data-section="inventory">Kho hàng</a>
+        <a href="#customers" data-section="customers">Khách hàng</a>
+        <a href="#contacts" data-section="contacts">Liên hệ <span class="adm-count" id="navMessages" hidden></span></a>
+        <a href="#categories" data-section="categories" data-admin-only>Danh mục</a>
+        <a href="#vouchers" data-section="vouchers" data-admin-only>Mã giảm giá</a>
+        <a href="#users" data-section="users" data-admin-only>Tài khoản &amp; quyền</a>
+      </nav>
+      <div class="adm-user">
+        <div><strong id="admUserName"></strong><span id="admUserRole"></span></div>
+        <button type="button" id="admLogout">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="adm-main">
+      <header class="adm-top">
+        <h1 id="admTitle">Tổng quan</h1>
+        <div id="admActions"></div>
+      </header>
+      <div class="adm-flash" id="admFlash" role="status" hidden></div>
+      <div id="admContent"></div>
+    </main>
+  </div>
+
+  <dialog class="adm-dialog" id="admDialog">
+    <div class="adm-dialog-head">
+      <h2 id="admDialogTitle"></h2>
+      <button type="button" class="adm-x" id="admDialogClose" aria-label="Đóng">×</button>
+    </div>
+    <div id="admDialogBody"></div>
+  </dialog>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

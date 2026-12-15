@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Tài khoản của tôi | DOCA PET</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/collections.css">
+  <link rel="stylesheet" href="/css/account.css">
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <section class="collection-hero">
+    <div class="container">
+      <nav class="breadcrumb"><a href="index.html">Trang chủ</a> / <span>Tài khoản</span></nav>
+      <h1 id="accountHello">Tài khoản của tôi</h1>
+      <p id="accountEmail"></p>
+    </div>
+  </section>
+
+  <main class="auth-main container" style="padding-top:28px;">
+    <div class="account-layout">
+      <nav class="account-nav" aria-label="Mục tài khoản">
+        <button type="button" class="is-active" data-panel="orders">Đơn hàng của tôi</button>
+        <button type="button" data-panel="profile">Thông tin cá nhân</button>
+        <button type="button" data-panel="password">Đổi mật khẩu</button>
+        <button type="button" id="logoutBtn">Đăng xuất</button>
+      </nav>
+
+      <div>
+        <section class="account-panel" id="panel-orders">
+          <h2>Đơn hàng của tôi</h2>
+          <div id="ordersBox"><p>Đang tải đơn hàng...</p></div>
+        </section>
+
+        <section class="account-panel" id="panel-profile" hidden>
+          <h2>Thông tin cá nhân</h2>
+          <form id="profileForm" class="form-stack" novalidate>
+            <div class="field">
+              <label for="pfName">Họ tên *</label>
+              <input type="text" id="pfName" required maxlength="120">
+            </div>
+            <div class="field">
+              <label for="pfPhone">Số điện thoại</label>
+              <input type="tel" id="pfPhone" maxlength="20">
+            </div>
+            <div class="field">
+              <label for="pfAddress">Địa chỉ giao hàng mặc định</label>
+              <input type="text" id="pfAddress" maxlength="255">
+            </div>
+            <p id="profileMsg" role="status" hidden></p>
+            <button type="submit" class="btn-solid">Lưu thay đổi</button>
+          </form>
+        </section>
+
+        <section class="account-panel" id="panel-password" hidden>
+          <h2>Đổi mật khẩu</h2>
+          <form id="passwordForm" class="form-stack" novalidate>
+            <div class="field">
+              <label for="pwCurrent">Mật khẩu hiện tại</label>
+              <input type="password" id="pwCurrent" autocomplete="current-password" required>
+            </div>
+            <div class="field">
+              <label for="pwNew">Mật khẩu mới</label>
+              <input type="password" id="pwNew" autocomplete="new-password" required minlength="8">
+              <small>Ít nhất 8 ký tự, có cả chữ và số.</small>
+            </div>
+            <div class="field">
+              <label for="pwNew2">Nhập lại mật khẩu mới</label>
+              <input type="password" id="pwNew2" autocomplete="new-password" required>
+            </div>
+            <p id="passwordMsg" role="status" hidden></p>
+            <button type="submit" class="btn-solid">Đổi mật khẩu</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/store.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/components.js"></script>
+  <script>DocaComponents.renderHeader('account'); DocaComponents.renderFooter();</script>
+  <script src="/js/account.js"></script>
+</body>
+</html>

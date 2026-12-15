@@ -1,0 +1,183 @@
+-- =====================================================================
+-- DOCA PET — Lược đồ cơ sở dữ liệu MySQL (8.0 trở lên)
+-- Chạy bằng: npm run db:init   (script tự tạo CSDL theo DB_NAME trong .env)
+-- Bảng mã utf8mb4 để lưu đủ tiếng Việt có dấu và emoji.
+-- Tiền lưu bằng số nguyên (đơn vị: đồng) để tránh sai số thập phân.
+-- =====================================================================
+
+-- Tài khoản: khách hàng, nhân viên, quản trị viên
+CREATE TABLE IF NOT EXISTS users (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  full_name     VARCHAR(120) NOT NULL,
+  email         VARCHAR(160) NOT NULL,
+  phone         VARCHAR(20)  NULL,
+  address       VARCHAR(255) NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  role          ENUM('customer', 'staff', 'admin') NOT NULL DEFAULT 'customer',
+  is_active     TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Danh mục sản phẩm (Pate, Hạt sấy lạnh, Súp, Bánh thưởng, Chăm sóc, Đồ chơi...)
+CREATE TABLE IF NOT EXISTS categories (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug        VARCHAR(60)  NOT NULL,
+  name        VARCHAR(120) NOT NULL,
+  description VARCHAR(255) NULL,
+  is_food     TINYINT(1)   NOT NULL DEFAULT 1,
+  sort_order  INT          NOT NULL DEFAULT 0,
+  is_active   TINYINT(1)   NOT NULL DEFAULT 1,
+  UNIQUE KEY uq_categories_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sản phẩm. Giá và tồn kho nằm ở bảng biến thể (mỗi khối lượng / quy cách một dòng)
+CREATE TABLE IF NOT EXISTS products (
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code             VARCHAR(20)  NOT NULL,          -- mã công khai trên URL, vd dp-001
+  sku              VARCHAR(30)  NOT NULL,
+  name             VARCHAR(160) NOT NULL,
+  category_id      INT UNSIGNED NOT NULL,
+  species          ENUM('cho', 'meo', 'chung') NOT NULL DEFAULT 'chung',
+  needs            JSON         NULL,              -- vd ["tieu-hoa","ken-an"]
+  main_ingredients TEXT         NULL,
+  short_desc       VARCHAR(500) NULL,
+  nutrition        JSON         NULL,              -- đạm/béo/xơ/ẩm/kcal; NULL với phụ kiện
+  storage_badge    VARCHAR(120) NULL,
+  storage_detail   TEXT         NULL,
+  first_feeding    TEXT         NULL,
+  image_url        VARCHAR(500) NULL,
+  fallback_image   VARCHAR(255) NULL,
+  is_featured      TINYINT(1)   NOT NULL DEFAULT 0,
+  in_strip         TINYINT(1)   NOT NULL DEFAULT 0,
+  is_sample        TINYINT(1)   NOT NULL DEFAULT 0,  -- sản phẩm mẫu dùng thử nghiệm
+  is_active        TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_products_code (code),
+  UNIQUE KEY uq_products_sku (sku),
+  KEY idx_products_category (category_id),
+  CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Biến thể: khối lượng / quy cách, giá bán và tồn kho
+CREATE TABLE IF NOT EXISTS product_variants (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  product_id INT UNSIGNED NOT NULL,
+  label      VARCHAR(60)  NOT NULL,                -- vd "300g", "1kg (20 gói)", "Chai 300ml"
+  grams      INT UNSIGNED NULL,
+  price      INT UNSIGNED NOT NULL,
+  stock      INT          NOT NULL DEFAULT 0,
+  sort_order INT          NOT NULL DEFAULT 0,
+  is_active  TINYINT(1)   NOT NULL DEFAULT 1,
+  UNIQUE KEY uq_variant_label (product_id, label),
+  CONSTRAINT fk_variants_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE,
+  CONSTRAINT chk_variant_stock CHECK (stock >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Mã giảm giá / khuyến mãi
+CREATE TABLE IF NOT EXISTS vouchers (
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  code           VARCHAR(30)  NOT NULL,
+  description    VARCHAR(255) NULL,
+  discount_type  ENUM('percent', 'fixed') NOT NULL,
+  discount_value INT UNSIGNED NOT NULL,             -- % hoặc số đồng
+  min_subtotal   INT UNSIGNED NOT NULL DEFAULT 0,
+  max_discount   INT UNSIGNED NULL,                 -- trần giảm cho loại %
+  usage_limit    INT UNSIGNED NULL,                 -- NULL = không giới hạn
+  used_count     INT UNSIGNED NOT NULL DEFAULT 0,
+  starts_at      DATETIME     NULL,
+  ends_at        DATETIME     NULL,
+  is_active      TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_vouchers_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Đơn hàng. Lưu lại tên/SĐT/địa chỉ tại thời điểm đặt (khách vãng lai không cần tài khoản)
+CREATE TABLE IF NOT EXISTS orders (
+  id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_code      VARCHAR(20)  NOT NULL,
+  user_id         INT UNSIGNED NULL,
+  customer_name   VARCHAR(120) NOT NULL,
+  phone           VARCHAR(20)  NOT NULL,
+  address         VARCHAR(255) NOT NULL,
+  delivery_note   VARCHAR(500) NULL,
+  shipping_method ENUM('standard', 'express') NOT NULL DEFAULT 'standard',
+  payment_method  ENUM('cod', 'vietqr', 'bank') NOT NULL DEFAULT 'cod',
+  payment_status  ENUM('unpaid', 'paid', 'refunded') NOT NULL DEFAULT 'unpaid',
+  status          ENUM('pending', 'confirmed', 'preparing', 'shipping', 'completed', 'cancelled') NOT NULL DEFAULT 'pending',
+  voucher_code    VARCHAR(30)  NULL,
+  subtotal        INT UNSIGNED NOT NULL,
+  discount        INT UNSIGNED NOT NULL DEFAULT 0,
+  shipping_fee    INT UNSIGNED NOT NULL DEFAULT 0,
+  total           INT UNSIGNED NOT NULL,
+  created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_orders_code (order_code),
+  KEY idx_orders_user (user_id),
+  KEY idx_orders_status (status),
+  KEY idx_orders_created (created_at),
+  CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Chi tiết đơn. Lưu tên món, quy cách, đơn giá tại thời điểm mua (giá sau này đổi cũng không ảnh hưởng đơn cũ)
+CREATE TABLE IF NOT EXISTS order_items (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id      INT UNSIGNED NOT NULL,
+  product_id    INT UNSIGNED NULL,
+  variant_id    INT UNSIGNED NULL,
+  product_code  VARCHAR(20)  NOT NULL,
+  product_name  VARCHAR(160) NOT NULL,
+  variant_label VARCHAR(60)  NOT NULL,
+  unit_price    INT UNSIGNED NOT NULL,
+  quantity      INT UNSIGNED NOT NULL,
+  subscription  TINYINT(1)   NOT NULL DEFAULT 0,
+  line_total    INT UNSIGNED NOT NULL,
+  KEY idx_items_order (order_id),
+  CONSTRAINT fk_items_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+  CONSTRAINT fk_items_product FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE SET NULL,
+  CONSTRAINT fk_items_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Lịch sử đổi trạng thái đơn (ai đổi, lúc nào)
+CREATE TABLE IF NOT EXISTS order_status_history (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id    INT UNSIGNED NOT NULL,
+  from_status VARCHAR(20)  NULL,
+  to_status   VARCHAR(20)  NOT NULL,
+  changed_by  INT UNSIGNED NULL,
+  note        VARCHAR(255) NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_history_order (order_id),
+  CONSTRAINT fk_history_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+  CONSTRAINT fk_history_user FOREIGN KEY (changed_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Nhật ký kho: mọi thay đổi tồn kho đều ghi lại để đối soát
+CREATE TABLE IF NOT EXISTS inventory_logs (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  variant_id INT UNSIGNED NOT NULL,
+  change_qty INT          NOT NULL,                 -- âm: xuất kho, dương: nhập kho
+  stock_after INT         NOT NULL,
+  reason     ENUM('order', 'cancel', 'import', 'adjust') NOT NULL,
+  order_id   INT UNSIGNED NULL,
+  user_id    INT UNSIGNED NULL,
+  note       VARCHAR(255) NULL,
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_inventory_variant (variant_id),
+  CONSTRAINT fk_inventory_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id) ON DELETE CASCADE,
+  CONSTRAINT fk_inventory_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE SET NULL,
+  CONSTRAINT fk_inventory_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tin nhắn từ form liên hệ
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  full_name  VARCHAR(120) NOT NULL,
+  phone      VARCHAR(20)  NULL,
+  email      VARCHAR(160) NULL,
+  message    TEXT         NOT NULL,
+  is_handled TINYINT(1)   NOT NULL DEFAULT 0,
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
