@@ -38,7 +38,7 @@
   }
   
   .checkout-card h2, .summary-box h3 {
-    font-family: 'Fraunces', serif;
+    font-family: var(--font-serif);
     color: var(--primary-green);
     font-size: 1.25rem;
     margin-bottom: 18px;
@@ -112,7 +112,7 @@
   }
   
   .radio-card-price {
-    font-weight: 700;
+    font-weight: 600;
     color: var(--primary-green);
   }
   
@@ -134,7 +134,7 @@
     border-radius: 12px;
     font-family: inherit;
     font-size: 1.05rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     transition: 0.2s;
   }
@@ -311,7 +311,7 @@
     align-items: center;
     justify-content: center;
     margin: 0 auto 8px;
-    font-weight: 700;
+    font-weight: 600;
   }
   
   .step.done .step-dot, .step.active .step-dot {

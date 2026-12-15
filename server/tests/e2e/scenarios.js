@@ -229,10 +229,13 @@ async function mobile({ b, check, shot, sleep }) {
       await b.go(url, 'mobile ' + url);
       await b.waitFor(`document.querySelectorAll(${JSON.stringify(ready)}).length > 0`);
       await sleep(300);
-      // Có món trong giỏ để trang thanh toán ở bước sau hiện đủ nội dung
-      if (url.startsWith('/product.html')) await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
       await shot(name);
       const sw = await b.evaluate('document.documentElement.scrollWidth');
+      // Có món trong giỏ để trang thanh toán ở bước sau hiện đủ nội dung
+      if (url.startsWith('/product.html')) {
+        await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
+        await sleep(800);
+      }
       if (sw > 392) throw new Error('scrollWidth = ' + sw);
       return 'scrollWidth ' + sw;
     });

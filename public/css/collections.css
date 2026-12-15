@@ -1,20 +1,8 @@
-/* css/collections.css */
-:root {
-    --bg-cream: #FAF7F2;
-    --bg-card: #FFFFFF;
-    --primary-green: #2D4A3E;
-    --accent-terracotta: #C86D51;
-    --text-dark: #1F2421;
-    --text-muted: #5C6660;
-    --border-soft: #E6E0D6;
-    --radius-md: 12px;
-    --radius-lg: 18px;
-  }
+/* css/collections.css — header/footer trang phụ và trang danh sách. Token: tokens.css */
   
   body {
     background-color: var(--bg-cream);
     color: var(--text-dark);
-    font-family: 'Be Vietnam Pro', sans-serif;
   }
   
   /* Header & Announcement */
@@ -56,7 +44,7 @@
   
   .logo-text strong {
     display: block;
-    font-family: 'Fraunces', serif;
+    font-family: var(--font-serif);
     font-size: 1.25rem;
     line-height: 1.1;
   }
@@ -129,7 +117,7 @@
     background: var(--accent-terracotta);
     color: #fff;
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     width: 20px;
     height: 20px;
     border-radius: 50%;
@@ -157,7 +145,7 @@
   }
   
   .collection-hero h1 {
-    font-family: 'Fraunces', serif;
+    font-family: var(--font-serif);
     font-size: 2.2rem;
     color: var(--primary-green);
     margin-bottom: 8px;
@@ -233,7 +221,7 @@
   
   .filter-group h4 {
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--primary-green);
     margin-bottom: 12px;
   }
@@ -345,7 +333,7 @@
   
   .card-title {
     font-size: 1.05rem;
-    font-weight: 700;
+    font-weight: 600;
     margin-bottom: 8px;
     line-height: 1.4;
   }
@@ -376,7 +364,7 @@
   }
   
   .card-price {
-    font-weight: 700;
+    font-weight: 600;
     font-size: 1.05rem;
     color: var(--primary-green);
   }

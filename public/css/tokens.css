@@ -1,0 +1,102 @@
+/* ==========================================================================
+   DOCA PET — Token thiết kế (nguồn duy nhất cho màu, chữ, khoảng cách)
+   Mọi trang, kể cả trang quản trị, nạp file này đầu tiên.
+   Tỷ lệ tương phản ghi trong docs/08-ke-hoach-thiet-ke-giao-dien.md, mục 2.1.
+   ========================================================================== */
+
+:root {
+  /* Màu nền */
+  --c-bg: #FAF7F2;
+  --c-surface: #FFFFFF;
+  --c-surface-alt: #F1ECE3;
+
+  /* Chữ */
+  --c-ink: #1F2421;
+  --c-ink-muted: #5C6660;
+  --c-ink-faint: #6B746E;
+
+  /* Thương hiệu: xanh rêu cho hành động chính */
+  --c-brand: #2D4A3E;
+  --c-brand-hover: #1F3A30;
+  --c-brand-soft: #E9EFEA;
+
+  /* Đất nung: chỉ dùng cho giá khuyến mãi, nhãn giảm giá, số trên giỏ hàng */
+  --c-accent: #B4472A;
+  --c-accent-hover: #943A22;
+  --c-accent-soft: #FAEBE5;
+
+  /* Viền */
+  --c-border: #E6E0D6;
+  --c-border-strong: #CFC7B9;
+  --c-border-control: #8A8478;
+
+  /* Trạng thái */
+  --c-danger: #B42318;
+  --c-danger-soft: #FDECEA;
+  --c-warning: #8A5A00;
+  --c-warning-soft: #FFF6E5;
+  --c-success: #2D4A3E;
+  --c-success-soft: #E9EFEA;
+
+  /* Chữ */
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --fs-h1: 2.5rem;
+  --fs-h2: 1.75rem;
+  --fs-h3: 1.125rem;
+  --fs-body: 1rem;
+  --fs-small: 0.875rem;
+  --fs-tiny: 0.8125rem;
+
+  /* Khoảng cách: bước 4px */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  /* Hình khối */
+  --radius: 6px;
+  --radius-pill: 999px;
+  --control-h: 44px;
+  --container: 1200px;
+  --gutter: 24px;
+  --shadow-float: 0 12px 32px rgba(31, 36, 33, 0.16);
+  --ease: 150ms ease;
+
+  /* ---- Tên biến cũ, giữ để CSS hiện có dùng chung bộ màu mới.
+     Khi viết CSS mới hãy dùng các biến --c-* ở trên. ---- */
+  --bg-cream: var(--c-bg);
+  --bg-oat: var(--c-surface-alt);
+  --bg-paper: var(--c-surface);
+  --bg-card: var(--c-surface);
+  --ink: var(--c-ink);
+  --text-dark: var(--c-ink);
+  --ink-muted: var(--c-ink-muted);
+  --text-muted: var(--c-ink-muted);
+  --ink-faint: var(--c-ink-faint);
+  --accent-clay: var(--c-accent);
+  --accent-clay-hover: var(--c-accent-hover);
+  --accent-clay-soft: var(--c-accent-soft);
+  --accent-terracotta: var(--c-accent);
+  --accent-sage: var(--c-brand);
+  --primary-green: var(--c-brand);
+  --accent-sage-soft: var(--c-brand-soft);
+  --border: var(--c-border);
+  --border-soft: var(--c-border);
+  --border-strong: var(--c-border-strong);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --fs-h1: 1.875rem;
+    --fs-h2: 1.5rem;
+    --gutter: 16px;
+  }
+}
