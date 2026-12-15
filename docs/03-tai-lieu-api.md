@@ -47,8 +47,20 @@ POST /api/vouchers/check
 | POST | `/auth/login` | `email, password` | Sai email hay sai mật khẩu đều báo cùng một câu. 10 lần / 15 phút / IP |
 | POST | `/auth/logout` | | Xóa cookie |
 | GET | `/auth/me` | | `{ user }` hoặc `{ user: null }` |
-| PUT | `/auth/me` | `fullName, phone?, address?` | Cần đăng nhập |
+| PUT | `/auth/me` | `fullName, phone?, address?` | Cần đăng nhập. Không gửi `address` thì giữ nguyên địa chỉ cũ (địa chỉ giao hàng nay nằm trong sổ địa chỉ) |
 | PUT | `/auth/password` | `currentPassword, newPassword` | Cần đăng nhập |
+
+### Sổ địa chỉ
+
+Cần đăng nhập. Mọi lệnh trả về cả danh sách sau khi thay đổi, địa chỉ mặc định đứng đầu. Địa chỉ của người khác trả 404.
+
+| Phương thức | Đường dẫn | Body | Ghi chú |
+|---|---|---|---|
+| GET | `/account/addresses` | | `[{ id, recipientName, phone, street, district, city, isDefault }]` |
+| POST | `/account/addresses` | `recipientName, phone, street, district, city, isDefault?` | Tối đa 10 địa chỉ (quá thì 409). Địa chỉ đầu tiên tự thành mặc định |
+| PUT | `/account/addresses/:id` | như trên | `isDefault: true` thì đặt làm mặc định |
+| POST | `/account/addresses/:id/default` | | Đặt làm mặc định |
+| DELETE | `/account/addresses/:id` | | Xóa địa chỉ mặc định thì địa chỉ sửa gần nhất lên thay |
 
 ## 3. Đơn hàng
 

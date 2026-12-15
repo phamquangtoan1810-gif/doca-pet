@@ -20,6 +20,23 @@ CREATE TABLE IF NOT EXISTS users (
   UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Sổ địa chỉ giao hàng của khách (mỗi khách tối đa 10 địa chỉ, một địa chỉ mặc định)
+-- Giữ khớp với server/database/migrate.js
+CREATE TABLE IF NOT EXISTS user_addresses (
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id        INT UNSIGNED NOT NULL,
+  recipient_name VARCHAR(120) NOT NULL,
+  phone          VARCHAR(20)  NOT NULL,
+  street         VARCHAR(200) NOT NULL,
+  district       VARCHAR(80)  NOT NULL,
+  city           VARCHAR(80)  NOT NULL,
+  is_default     TINYINT(1)   NOT NULL DEFAULT 0,
+  created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_user_addresses_user (user_id),
+  CONSTRAINT fk_user_addresses_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Danh mục sản phẩm (Pate, Hạt sấy lạnh, Súp, Bánh thưởng, Chăm sóc, Đồ chơi...)
 CREATE TABLE IF NOT EXISTS categories (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

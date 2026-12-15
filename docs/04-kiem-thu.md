@@ -41,6 +41,9 @@ Tổng: 19 / 19 đạt (chạy ngày 15/12/2026).
 | TC-40 | Tra cứu đơn với SĐT sai | 404 (không lộ đơn của người khác) | Đạt |
 | TC-41 | Khách hủy đơn chờ xác nhận, rồi hủy lần nữa | Lần 1 thành công và hoàn kho; lần 2 bị chặn | Đạt |
 | TC-42 | Khách đăng nhập rồi đặt hàng | Đơn xuất hiện trong `/orders/me` | Đạt |
+| TC-43 | Thêm hai địa chỉ, đổi mặc định, sửa, xóa địa chỉ mặc định | Luôn đúng một địa chỉ mặc định | Đạt |
+| TC-44 | Địa chỉ sai dữ liệu; thêm địa chỉ thứ 11; người khác sửa/xóa địa chỉ | 400; 409; 404 | Đạt |
+| TC-45 | Sửa hồ sơ không gửi địa chỉ | Địa chỉ cũ giữ nguyên | Đạt |
 | TC-50 | Gọi API quản trị khi chưa đăng nhập / bằng tài khoản khách | 401 / 403 | Đạt |
 | TC-51 | Đổi trạng thái đơn theo đúng thứ tự và nhảy cóc | Đúng thứ tự thành công; nhảy cóc 409; COD giao xong thành "Đã thanh toán" | Đạt |
 | TC-52 | Nhập kho, rồi giảm quá số đang có | Có dòng nhật ký; giảm quá bị 400 | Đạt |

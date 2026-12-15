@@ -62,6 +62,11 @@
       <form id="checkoutForm" class="checkout-form" novalidate>
         <section class="checkout-step" aria-labelledby="stepContact">
           <h2 id="stepContact"><span class="step-no">1</span>Thông tin nhận hàng</h2>
+          <div class="field saved-address" id="savedAddressField" hidden>
+            <label for="savedAddress">Giao tới</label>
+            <select id="savedAddress"></select>
+            <small><a href="/account.html#so-dia-chi">Quản lý sổ địa chỉ</a></small>
+          </div>
           <div class="field-grid">
             <div class="field">
               <label for="custName">Họ và tên</label>
@@ -94,6 +99,7 @@
               <textarea id="petNote" name="note" rows="2" maxlength="500" aria-describedby="petNoteHint"></textarea>
               <small id="petNoteHint">Ví dụ: giờ nhận hàng, món bé bị dị ứng.</small>
             </div>
+            <label class="check-row field-wide" id="saveAddressRow" hidden><input type="checkbox" id="saveAddress" checked> Lưu địa chỉ này vào sổ địa chỉ</label>
           </div>
         </section>
 

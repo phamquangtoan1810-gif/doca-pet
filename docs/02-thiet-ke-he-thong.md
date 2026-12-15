@@ -19,7 +19,7 @@ flowchart LR
     MW["Middleware<br/>header bảo mật, đọc cookie,<br/>xác thực, giới hạn tần suất"]
     SV["Services<br/>pricing, catalog, orders"]
   end
-  DB[("MySQL<br/>10 bảng")]
+  DB[("MySQL<br/>11 bảng")]
   UI -- "fetch JSON + cookie" --> API
   ADM -- "fetch JSON + cookie" --> API
   UI --- LS
@@ -163,6 +163,7 @@ Máy chủ chặn chuyển trạng thái không theo sơ đồ (ví dụ nhảy 
 ```mermaid
 erDiagram
   users ||--o{ orders : "đặt"
+  users ||--o{ user_addresses : "lưu"
   users ||--o{ order_status_history : "đổi trạng thái"
   users ||--o{ inventory_logs : "thực hiện"
   categories ||--o{ products : "gồm"
@@ -250,6 +251,16 @@ erDiagram
     int change_qty
     int stock_after
     enum reason "order|cancel|import|adjust"
+  }
+  user_addresses {
+    int id PK
+    int user_id FK
+    varchar recipient_name
+    varchar phone
+    varchar street
+    varchar district
+    varchar city
+    tinyint is_default
   }
   contact_messages {
     int id PK
