@@ -10,26 +10,15 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/collections.css">
   <link rel="stylesheet" href="css/checkout.css">
 </head>
 <body>
-  <!-- Header tối giản cho trang thanh toán -->
-  <header class="checkout-header">
-    <div class="container checkout-header-inner">
-      <a href="index.html" class="brand-logo">
-        <span class="logo-mark">🐾</span>
-        <div class="logo-text">
-          <strong>DOCA PET</strong>
-          <span>Thanh toán an toàn</span>
-        </div>
-      </a>
-      <a href="collections.html" class="back-to-shop">← Tiếp tục chọn món</a>
-    </div>
-  </header>
+  <div id="app-header"></div>
 
-  <main class="checkout-main container">
+  <main id="main" class="checkout-main container">
     <div class="checkout-grid">
       <!-- Cột trái: Thông tin giao hàng & Thanh toán -->
       <form id="checkoutForm" class="checkout-form-col">
@@ -169,6 +158,7 @@
   <script src="js/store.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/components.js"></script>
+  <script>DocaComponents.renderHeader('checkout');</script>
   <script src="js/checkout.js"></script>
 </body>
 </html>

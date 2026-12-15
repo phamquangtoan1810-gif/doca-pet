@@ -75,7 +75,16 @@
 
   function saveCart(items) {
     writeStorage(KEYS.CART, items);
+    notifyCartChange();
   }
+
+  // Báo cho header / ngăn kéo giỏ hàng vẽ lại. Tab khác cập nhật qua sự kiện "storage".
+  function notifyCartChange() {
+    try { global.dispatchEvent(new CustomEvent('doca:cart-change')); } catch (err) { /* trình duyệt cũ */ }
+  }
+  global.addEventListener('storage', function (e) {
+    if (e.key === KEYS.CART) notifyCartChange();
+  });
 
   function getMeta() {
     var meta = readStorage(KEYS.META, {}) || {};
@@ -191,6 +200,14 @@
 
   function clearCart() {
     saveCart([]);
+  }
+
+  // Đặt lại một dòng vừa xóa (nút "Hoàn tác") ở đúng vị trí cũ
+  function restoreLine(line, index) {
+    var cart = getCart();
+    var pos = Math.max(0, Math.min(index === undefined ? cart.length : index, cart.length));
+    cart.splice(pos, 0, line);
+    saveCart(cart);
   }
 
   /**
@@ -423,6 +440,7 @@
     updateQuantity: updateQuantity,
     removeItem: removeItem,
     clearCart: clearCart,
+    restoreLine: restoreLine,
     syncCartWithCatalog: syncCartWithCatalog,
     applyPromoCode: applyPromoCode,
     getTotals: getTotals,
