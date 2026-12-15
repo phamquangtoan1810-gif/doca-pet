@@ -1,0 +1,56 @@
+# Nội dung trên website cần DOCA PET xác nhận
+
+Các câu và số liệu dưới đây đang hiện trên website nhưng chưa có ai trong cửa hàng xác nhận. Danh sách này để người hướng dẫn / chủ cửa hàng duyệt.
+Với từng mục, cửa hàng đánh dấu một trong ba cách:
+- **Đúng:** giữ nguyên.
+- **Sửa thành …:** ghi nội dung đúng.
+- **Bỏ:** xóa khỏi website.
+
+Cập nhật lần cuối: 16/12/2026.
+
+## 1. Đã bỏ khỏi website (không có căn cứ)
+
+Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng minh thì có thể đưa lại.
+
+| Nội dung đã bỏ | Vị trí cũ | Lý do |
+|---|---|---|
+| "⭐ 4.9 (128 đánh giá thực tế)" | Trang chi tiết sản phẩm | Website chưa có chức năng đánh giá, con số không có nguồn |
+| Hai nhận xét của "Chị Minh Thư", "Anh Hoàng Nam" | Tab "Đánh giá (minh họa)" | Nhận xét minh họa, không phải khách thật |
+| "100% Thịt thật", "Không chất bảo quản", "Chuẩn FEDIAF" | 3 huy hiệu trên mọi trang sản phẩm, kể cả phụ kiện | Không gắn với dữ liệu từng sản phẩm; FEDIAF là tiêu chuẩn cần chứng minh |
+| "Cam kết 4 KHÔNG: Không ngũ cốc…" | Mọi trang sản phẩm đồ ăn | Mâu thuẫn với mô tả có yến mạch ở trang chủ |
+| "Nấu mới trong ngày" | Ảnh sản phẩm, kể cả phụ kiện | Không đúng với phụ kiện, chưa xác nhận với đồ ăn |
+| "100% Thịt tươi chuẩn VietGAP", "0% chất bảo quản & bột độn", "< 24h từ bếp đến khay ăn" | Trang Giới thiệu | Số liệu và chứng nhận chưa có căn cứ |
+| "rau củ hữu cơ", "nhà cung cấp đạt chuẩn an toàn thực phẩm", "công thức thú y", "tiêu chuẩn FEDIAF" | Trang Giới thiệu | Như trên |
+| "Thường được mua kèm" | Trang chi tiết | Danh sách thực chất là sản phẩm cùng danh mục, không dựa trên dữ liệu mua hàng |
+| "Bán chạy nhất" | Sắp xếp ở trang danh sách | Sắp theo cờ gắn tay, không theo số bán. Đổi thành "Gợi ý của bếp" |
+| "Tự động giao mỗi 2 tuần • Hủy hoặc đổi vị bất cứ lúc nào" | Lựa chọn giao định kỳ | Hệ thống chưa tự giao định kỳ. Đổi thành "Cửa hàng sẽ gọi xác nhận lịch giao" |
+| Hotline "0909 123 456", địa chỉ "Quận Tân Phú" | Footer, trang Liên hệ | Trông như số mẫu. Thay bằng cấu hình `SHOP_*` trong `.env`; để trống thì hiện "Đang cập nhật" |
+
+## 2. Đang hiện, cần xác nhận
+
+| # | Nội dung | Vị trí | Cửa hàng xác nhận |
+|---|---|---|---|
+| 1 | Phí giao tiêu chuẩn 30.000đ (2–4 ngày), giao hỏa tốc 2 giờ nội thành TP.HCM 25.000đ | `server/src/services/pricing.js`, trang thanh toán | Phí hỏa tốc đang **rẻ hơn** phí tiêu chuẩn |
+| 2 | Miễn phí giao cho đơn từ 500.000đ (tính sau khi trừ mã giảm giá) | Như trên | |
+| 3 | Giảm 10 % cho món đăng ký giao định kỳ | Như trên | |
+| 4 | Mã DOCA10 giảm 10 %, các mã giảm giá mẫu khác | Trang quản trị → Mã giảm giá | |
+| 5 | "Không độn bắp đậu nành, không xịt mùi nhân tạo — mỗi hộp đều ghi rõ hạn bảo quản" | Trang chủ, khu vực đầu trang | |
+| 6 | "Tất cả món ăn… chế biến từ thịt tươi nguyên miếng và rau củ tự nhiên, không bột độn, không chất bảo quản" | Trang danh sách, đầu trang | |
+| 7 | Quy trình 4 bước: nhập nguyên liệu 5h sáng, hấp chậm, sấy lạnh, hút chân không và cấp đông | Trang Giới thiệu | |
+| 8 | Bảo quản: ngăn đông −18°C tối đa 60 ngày; ngăn mát 3–4 ngày sau khi rã đông / mở gói | Trang Giới thiệu, trang chi tiết | |
+| 9 | Đổi vị miễn phí trong 7 ngày (gói còn nguyên trong combo) | Trang Giới thiệu, mục chính sách | |
+| 10 | Hoàn tiền hoặc gửi bù khi gói hàng bị rách túi hoặc mất lạnh | Như trên | |
+| 11 | Tư vấn 1-1 cho bé dị ứng | Như trên | |
+| 12 | Hướng dẫn đổi bữa 5–7 ngày (25 % → 50 % → 75 % → 100 %) | Trang chủ, trang chi tiết, Góc dinh dưỡng | |
+| 13 | Số liệu dinh dưỡng (đạm, béo, xơ, ẩm, kcal) của từng món | Trang chi tiết; có dòng "đang được cửa hàng cập nhật" | Cần bảng số liệu thật |
+| 14 | Thành phần chính, mô tả ngắn của 100 món | Dữ liệu sản phẩm | |
+| 15 | 6 sản phẩm phụ kiện mã `MAU-…` | Dữ liệu mẫu, tên có chữ "(mẫu)" | Bỏ khi có hàng thật |
+| 16 | Bài viết ở trang Góc dinh dưỡng | `blog.html` | |
+
+## 3. Cần cửa hàng cung cấp
+
+- Thông tin liên hệ: điền vào `.env` các biến `SHOP_ADDRESS`, `SHOP_HOTLINE`, `SHOP_EMAIL`, `SHOP_HOURS`, `SHOP_ZALO_URL`, `SHOP_LEGAL_NAME`, `SHOP_TAX_CODE`.
+- Tài khoản nhận chuyển khoản: `BANK_ID`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME`.
+- Logo chính thức (nếu khác biểu tượng bát đang dùng).
+- Ảnh chụp sản phẩm thật.
+- Nội dung chính sách giao hàng, đổi trả, bảo mật thông tin.

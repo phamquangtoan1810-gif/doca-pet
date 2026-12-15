@@ -54,6 +54,16 @@ test('TC-01 danh sách sản phẩm trả về 106 món kèm biến thể và t�
   assert.equal(res.body.categories.length, 6);
 });
 
+test('TC-03 /api/config trả quy tắc giá và thông tin cửa hàng, không lộ cấu hình bí mật', async () => {
+  const res = await request(app).get('/api/config').expect(200);
+  assert.equal(typeof res.body.freeShipThreshold, 'number');
+  assert.ok(res.body.shippingMethods.standard);
+  assert.equal(res.body.shop.name, 'DOCA PET');
+  for (const key of ['address', 'hotline', 'email', 'hours']) assert.equal(typeof res.body.shop[key], 'string');
+  const raw = JSON.stringify(res.body);
+  assert.doesNotMatch(raw, /secret|password|jwt/i);
+});
+
 test('TC-02 sản phẩm không tồn tại trả 404', async () => {
   await request(app).get('/api/products/khong-co').expect(404);
   await request(app).get('/api/khong-co-api').expect(404);

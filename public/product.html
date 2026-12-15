@@ -29,22 +29,7 @@
       <!-- Cột trái: Hình ảnh & Cam kết bếp -->
       <div class="product-gallery">
         <div class="main-image-box">
-          <span class="fresh-badge">✨ Nấu mới trong ngày</span>
           <img id="mainProductImg" src="assets/fallback/pate.svg" alt="Sản phẩm DOCA PET">
-        </div>
-        <div class="trust-pillars">
-          <div class="pillar-item">
-            <span>🥩</span>
-            <p><strong>100% Thịt thật</strong><br>Không bột xương, phụ phẩm</p>
-          </div>
-          <div class="pillar-item">
-            <span>❄️</span>
-            <p><strong>Không chất bảo quản</strong><br>Cấp đông sâu giữ trọn vị</p>
-          </div>
-          <div class="pillar-item">
-            <span>🩺</span>
-            <p><strong>Chuẩn FEDIAF</strong><br>Cân bằng khoáng & Taurine</p>
-          </div>
         </div>
       </div>
 
@@ -52,7 +37,6 @@
       <div class="product-purchase-box">
         <div class="product-meta-top">
           <span class="pet-badge" id="detailPetBadge">🐾 Dành cho Cún & Mèo</span>
-          <span class="rating-summary">⭐ 4.9 (128 đánh giá thực tế)</span>
         </div>
 
         <h1 class="product-title" id="detailTitle">Tên món ăn</h1>
@@ -87,10 +71,10 @@
               <input type="radio" name="purchaseType" value="subscribe">
               <div class="type-card-content">
                 <div class="sub-header">
-                  <strong>Giao định kỳ (Auto-ship)</strong>
+                  <strong>Đăng ký giao định kỳ</strong>
                   <span class="discount-tag">-10%</span>
                 </div>
-                <span>Tự động giao mỗi 2 tuần • Hủy hoặc đổi vị bất cứ lúc nào</span>
+                <span>Cửa hàng sẽ gọi xác nhận lịch giao</span>
               </div>
             </label>
           </div>
@@ -134,18 +118,17 @@
       <div class="tabs-nav">
         <button class="tab-btn active" data-tab="ingredients">Thành phần & Dinh dưỡng</button>
         <button class="tab-btn" data-tab="feeding">Hướng dẫn cho ăn & Bảo quản</button>
-        <button class="tab-btn" data-tab="reviews">Đánh giá (minh họa)</button>
       </div>
 
       <div class="tab-panel active" id="tab-ingredients">
         <div class="nutrition-layout">
           <div>
-            <h3>Nguyên liệu tươi minh bạch</h3>
-            <p id="detailFullIngredients">Ức gà tươi thả vườn (55%), bí đỏ hữu cơ (15%), gan gà (10%), cà rốt, dầu cá hồi Na Uy, vỏ trứng nghiền mịn bổ sung canxi tự nhiên, Taurine, nước dùng xương hầm chậm.</p>
-            <p class="no-nasties">🚫 <strong>Cam kết 4 KHÔNG:</strong> Không ngũ cốc (Grain-free) • Không chất tạo đặc công nghiệp • Không muối/gia vị • Không chất bảo quản.</p>
+            <h3>Nguyên liệu chính</h3>
+            <p id="detailFullIngredients"></p>
           </div>
           <div class="guaranteed-analysis">
-            <h4>Phân tích dinh dưỡng đảm bảo</h4>
+            <h4>Thành phần dinh dưỡng</h4>
+            <p class="field-hint">Số liệu đang được cửa hàng cập nhật và xác nhận.</p>
             <ul>
               <li><span>Đạm thô (Protein) tối thiểu</span><strong>14.5%</strong></li>
               <li><span>Chất béo thô tối thiểu</span><strong>4.2%</strong></li>
@@ -166,28 +149,11 @@
         </ul>
       </div>
 
-      <div class="tab-panel" id="tab-reviews">
-        <p class="sample-note">Các nhận xét dưới đây là nội dung minh họa cho giao diện, chưa phải đánh giá thật của khách hàng.</p>
-        <div class="review-list">
-          <div class="review-card">
-            <div class="review-meta">
-              <strong>Chị Minh Thư</strong> • <span>Bé Mướp (Mèo Ta, 4.2kg)</span>
-            </div>
-            <p>"Mở gói ra thơm mùi thịt gà hầm thật sự chứ không bị nồng mùi hương liệu như pate lon. Bé nhà mình kén ăn mà chén sạch 1 gói trong một nốt nhạc."</p>
-          </div>
-          <div class="review-card">
-            <div class="review-meta">
-              <strong>Anh Hoàng Nam</strong> • <span>Bé Bơ (Corgi, 11kg)</span>
-            </div>
-            <p>"Mình đặt gói giao định kỳ 2 tuần/lần rất tiện, shipper giao kèm túi giữ nhiệt nên đồ vẫn lạnh sâu. Phân bé đi khuôn đẹp hơn hẳn sau 2 tuần đổi sang ăn tươi."</p>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- Gợi ý món ăn kết hợp -->
     <section class="related-products">
-      <h2>Thường được mua kèm để đổi vị cho bé</h2>
+      <h2>Sản phẩm cùng danh mục</h2>
       <div class="products-grid" id="relatedGrid"></div>
     </section>
   </main>

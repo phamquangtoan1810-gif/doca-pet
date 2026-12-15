@@ -103,6 +103,14 @@ async function catalogPages({ b, check, shot }) {
     await shot('08-chi-tiet');
     return b.evaluate('document.getElementById("detailTitle").textContent + " · " + document.getElementById("stockNote").textContent');
   });
+  await check('Trang chi tiết không còn đánh giá giả, huy hiệu cố định, hotline mẫu', async () => {
+    const text = await b.evaluate('document.body.innerText');
+    for (const bad of ['128 đánh giá', 'FEDIAF', 'Auto-ship', '0909 123 456', 'Thường được mua kèm']) {
+      if (text.includes(bad)) throw new Error('vẫn còn: ' + bad);
+    }
+    await b.waitFor('!!document.querySelector("#app-footer .shop-contact")');
+    return 'footer: ' + await b.evaluate('document.querySelector("#app-footer .shop-contact").innerText.replace(/\\s+/g, " ")');
+  });
   await check('Trang chi tiết mã sai báo không tìm thấy', async () => {
     await b.go('/product.html?id=dp-999', 'chi tiết sai');
     await b.waitFor('!!document.querySelector(".detail-message")');

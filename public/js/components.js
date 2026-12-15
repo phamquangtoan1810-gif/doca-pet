@@ -37,7 +37,7 @@ const DocaComponents = {
         : '500.000đ';
       const headerHTML = `
         <div class="top-announcement">
-          🌿 Bếp thủ công 100% nguyên liệu tươi sạch • Miễn phí giao hỏa tốc nội thành cho đơn từ ${freeShipText}
+          Miễn phí giao hàng cho đơn từ ${freeShipText}
         </div>
         <header class="site-header">
           <div class="container header-inner">
@@ -115,11 +115,7 @@ const DocaComponents = {
           <div class="container footer-grid">
             <div class="footer-brand">
               <h3>DOCA PET — Bếp Ăn Tự Nhiên</h3>
-              <p>Chế biến thủ công từng mẻ nhỏ mỗi ngày từ thịt tươi chuẩn VietGAP, rau củ hữu cơ. Không chất bảo quản, không hương liệu nhân tạo.</p>
-              <div class="footer-badges">
-                <span>✓ Tươi mới mỗi ngày</span>
-                <span>✓ Công thức chuẩn bác sĩ thú y</span>
-              </div>
+              <p>Bếp nấu thức ăn tươi cho chó mèo theo từng mẻ nhỏ.</p>
             </div>
             <div class="footer-links">
               <h4>Thực đơn</h4>
@@ -137,27 +133,46 @@ const DocaComponents = {
                 <li><a href="contact.html">Gửi câu hỏi cho bếp</a></li>
                 <li><a href="about.html#storage">Hướng dẫn bảo quản đồ tươi</a></li>
                 <li><a href="about.html#policy">Chính sách đổi vị cho bé kén ăn</a></li>
-                <li><a href="https://zalo.me" target="_blank">Tư vấn dinh dưỡng qua Zalo</a></li>
-              </ul>
+                              </ul>
             </div>
             <div class="footer-contact">
               <h4>Bếp trung tâm</h4>
-              <p>📍 Quận Tân Phú, TP. Hồ Chí Minh</p>
-              <p>⏰ Giờ mở bếp: 08:00 – 20:00 (Hằng ngày)</p>
-              <p>📞 Hotline / Zalo: <strong>0909 123 456</strong></p>
+              <div data-shop-contact></div>
             </div>
           </div>
           <div class="footer-bottom">
             <div class="container">
-              <p>© 2026 DOCA PET Vietnam. Thiết kế dành cho sức khỏe bền vững của thú cưng.</p>
+              <p>© 2026 DOCA PET</p>
             </div>
           </div>
         </footer>
       `;
       const footerTarget = document.getElementById('app-footer');
       if (footerTarget) footerTarget.innerHTML = footerHTML;
+      this.renderShopContact();
     },
   
+    // Thông tin liên hệ lấy từ /api/config (biến SHOP_* trong .env). Thiếu mục nào thì ghi "Đang cập nhật".
+    renderShopContact() {
+      const targets = document.querySelectorAll('[data-shop-contact]');
+      if (!targets.length || !window.DocaStore) return;
+      const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      DocaStore.configReady.then(() => {
+        const shop = DocaStore.shopInfo || {};
+        const pending = '<span class="field-hint">Đang cập nhật</span>';
+        const tel = shop.hotline ? `<a href="tel:${esc(shop.hotline.replace(/[^\d+]/g, ''))}">${esc(shop.hotline)}</a>` : pending;
+        const mail = shop.email ? `<a href="mailto:${esc(shop.email)}">${esc(shop.email)}</a>` : pending;
+        const html = `
+          <ul class="shop-contact">
+            <li>${this.icon('pin', 'icon-sm')}<span><span class="sr-only">Địa chỉ: </span>${shop.address ? esc(shop.address) : pending}</span></li>
+            <li>${this.icon('phone', 'icon-sm')}<span><span class="sr-only">Hotline: </span>${tel}</span></li>
+            <li>${this.icon('mail', 'icon-sm')}<span><span class="sr-only">Email: </span>${mail}</span></li>
+            <li>${this.icon('clock', 'icon-sm')}<span><span class="sr-only">Giờ mở cửa: </span>${shop.hours ? esc(shop.hours) : pending}</span></li>
+          </ul>`;
+        targets.forEach((el) => { el.innerHTML = html; });
+      });
+    },
+
     updateCartCount() {
       // Đọc số món từ giỏ hàng chung (store.js) để khớp với SPA và trang thanh toán
       const badge = document.getElementById('headerCartCount');

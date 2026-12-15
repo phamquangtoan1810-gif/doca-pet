@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (state.sort === 'newest') {
       filtered.sort((a, b) => catalogOrder(b) - catalogOrder(a));
     } else {
-      // Bán chạy nhất: món nổi bật lên trước, còn lại giữ thứ tự kho
+      // Gợi ý của bếp: món được gắn cờ nổi bật lên trước, còn lại giữ thứ tự kho
       filtered.sort((a, b) => Number(b.featured) - Number(a.featured));
     }
 
