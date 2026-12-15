@@ -1,24 +1,5 @@
 /* css/checkout.css */
-.checkout-header {
-    background: #fff;
-    border-bottom: 1px solid var(--border-soft);
-    padding: 14px 0;
-  }
-  
-  .checkout-header-inner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  
-  .back-to-shop {
-    text-decoration: none;
-    color: var(--primary-green);
-    font-weight: 500;
-    font-size: 0.9rem;
-  }
-  
-  .checkout-main {
+.checkout-main {
     padding: 36px 0 72px;
   }
   

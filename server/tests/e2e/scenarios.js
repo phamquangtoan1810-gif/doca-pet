@@ -118,9 +118,71 @@ async function catalogPages({ b, check, shot }) {
   });
   await check('Trang 404 ở đường dẫn lồng nhau', async () => {
     await b.go('/abc/xyz', '404');
-    await b.waitFor('/Không tìm thấy trang/.test(document.body.textContent) && !!document.querySelector(".site-header")');
+    await b.waitFor('/Không tìm thấy trang/.test(document.body.textContent) && !!document.querySelector(".doca-header")');
     return 'hiện trang 404 có header';
   });
+}
+
+async function sharedLayout({ b, check, shot, sleep }) {
+  await check('Header chung: ô tìm kiếm chuyển sang trang thực đơn với ?q=', async () => {
+    await b.go('/about.html', 'giới thiệu');
+    await b.waitFor('!!document.getElementById("headerSearch")');
+    await b.evaluate('document.getElementById("headerSearchInput").value = "pate"; document.getElementById("headerSearch").requestSubmit()');
+    await b.waitFor('location.pathname.endsWith("collections.html") && location.search.includes("q=pate")');
+    return await b.evaluate('location.pathname + location.search');
+  });
+  await check('Menu đầu trang có danh mục lấy từ CSDL, đánh dấu trang đang xem', async () => {
+    await b.go('/collections.html?pet=cat', 'thực đơn mèo');
+    await b.waitFor('document.querySelectorAll("#headerNavList [data-nav-categories] a").length > 0');
+    const current = await b.evaluate('document.querySelector("#headerNavList [aria-current=page]")?.textContent');
+    if (current !== 'Cho mèo') throw new Error('mục đang chọn: ' + current);
+    return await b.evaluate('document.querySelectorAll("#headerNavList [data-nav-categories] a").length') + ' danh mục';
+  });
+  await check('Thêm vào giỏ ở trang chi tiết mở ngăn kéo, không còn hộp confirm', async () => {
+    await b.evaluate('localStorage.clear()');
+    await b.go('/product.html?id=dp-001', 'chi tiết');
+    await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
+    const dialogsBefore = b.dialogs.length;
+    await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
+    await b.waitFor('document.getElementById("cartDrawer").classList.contains("is-open") && document.querySelectorAll("#cartDrawer .cart-line").length === 1');
+    await sleep(300);
+    await shot('09-ngan-keo-gio');
+    if (b.dialogs.length !== dialogsBefore) throw new Error('vẫn bật hộp thoại trình duyệt');
+    return 'badge ' + await b.evaluate('document.getElementById("headerCartCount").textContent');
+  });
+  await check('Ngăn kéo: tăng số lượng, bỏ món rồi hoàn tác, Esc để đóng', async () => {
+    const qty = () => b.evaluate('DocaStore.getCart().reduce((n, i) => n + i.quantity, 0)');
+    const q0 = await qty();
+    await b.evaluate('document.querySelector("#cartDrawer [data-qty=\'1\']").click()');
+    await b.waitFor('document.getElementById("headerCartCount").textContent === "' + (q0 + 1) + '"');
+    await b.evaluate('document.querySelector("#cartDrawer [data-remove]").click()');
+    await b.waitFor('!document.querySelector("#cartDrawer .cart-line") && !!document.querySelector("#docaToastRegion .toast button")');
+    await b.evaluate('document.querySelector("#docaToastRegion .toast button").click()');
+    await b.waitFor('document.querySelectorAll("#cartDrawer .cart-line").length === 1');
+    await b.evaluate('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+    await b.waitFor('!document.getElementById("cartDrawer").classList.contains("is-open")');
+    return `số lượng ${q0} → ${q0 + 1}, hoàn tác được, đóng bằng Esc`;
+  });
+  await check('Trang thanh toán dùng header rút gọn', async () => {
+    await b.go('/checkout.html', 'thanh toán');
+    await b.waitFor('!!document.querySelector(".doca-header.is-minimal .header-back")');
+    if (await b.evaluate('!!document.getElementById("headerSearch")')) throw new Error('header thanh toán còn ô tìm kiếm');
+    return 'có nút Tiếp tục mua';
+  });
+  await b.viewport(390, 844, true);
+  await check('Điện thoại: nút menu mở và đóng menu', async () => {
+    await b.go('/collections.html', 'thực đơn mobile');
+    await b.waitFor('getComputedStyle(document.getElementById("mobileMenuBtn")).display !== "none"');
+    if (await b.evaluate('getComputedStyle(document.querySelector(".header-nav")).display') !== 'none') throw new Error('thanh danh mục vẫn hiện');
+    await b.evaluate('document.getElementById("mobileMenuBtn").click()');
+    await b.waitFor('document.getElementById("mobileMenu").classList.contains("is-open")');
+    await sleep(300);
+    await shot('25-mobile-menu');
+    await b.evaluate('document.querySelector("#mobileMenu .drawer-head [data-close-menu]").click()');
+    await b.waitFor('!document.getElementById("mobileMenu").classList.contains("is-open")');
+    return 'mở/đóng được';
+  });
+  await b.viewport(1440, 900);
 }
 
 async function customerAccount({ b, check, shot }) {
@@ -251,4 +313,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, cartAndVoucher, checkoutAndTracking, catalogPages, customerAccount, adminPanel, mobile];
+module.exports = [homepage, cartAndVoucher, checkoutAndTracking, catalogPages, sharedLayout, customerAccount, adminPanel, mobile];

@@ -165,13 +165,11 @@ document.addEventListener('DOMContentLoaded', () => {
         subscription: selection.isSubscription
       });
       if (!res.ok) {
-        alert(res.message);
+        DocaComponents.toast(res.message, { type: 'error' });
         return;
       }
-      DocaComponents.updateCartCount();
-      if (confirm(`Đã thêm "${product.name}" vào giỏ hàng!\nBạn có muốn tiến hành thanh toán ngay không?`)) {
-        window.location.href = 'checkout.html';
-      }
+      // Mở ngăn kéo giỏ để khách thấy món vừa thêm, chọn tiếp tục mua hoặc thanh toán
+      DocaComponents.openCart();
     });
 
     // Gợi ý 3 món cùng dòng, ưu tiên cùng loài

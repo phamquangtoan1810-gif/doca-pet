@@ -1,129 +1,8 @@
-/* css/collections.css — header/footer trang phụ và trang danh sách. Token: tokens.css */
+/* css/collections.css — trang danh sách sản phẩm. Token: tokens.css */
   
   body {
     background-color: var(--bg-cream);
     color: var(--text-dark);
-  }
-  
-  /* Header & Announcement */
-  .top-announcement {
-    background: var(--primary-green);
-    color: #FAF7F2;
-    text-align: center;
-    font-size: 0.85rem;
-    padding: 8px 16px;
-  }
-  
-  .site-header {
-    background: rgba(250, 247, 242, 0.95);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border-soft);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-  
-  .header-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 72px;
-  }
-  
-  .brand-logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    color: var(--primary-green);
-  }
-  
-  .logo-mark {
-    font-size: 1.8rem;
-  }
-  
-  .logo-text strong {
-    display: block;
-    font-family: var(--font-serif);
-    font-size: 1.25rem;
-    line-height: 1.1;
-  }
-  
-  .logo-text span {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
-  
-  .main-nav {
-    display: flex;
-    gap: 24px;
-  }
-  
-  .main-nav a {
-    text-decoration: none;
-    color: var(--text-dark);
-    font-weight: 500;
-    font-size: 0.95rem;
-    padding: 6px 0;
-    border-bottom: 2px solid transparent;
-    transition: 0.2s;
-  }
-  
-  .main-nav a:hover, .main-nav a.active {
-    color: var(--accent-terracotta);
-    border-bottom-color: var(--accent-terracotta);
-  }
-  
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  
-  .quick-pet-pill {
-    text-decoration: none;
-    background: #EFECE6;
-    color: var(--text-dark);
-    padding: 6px 12px;
-    border-radius: 99px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    transition: 0.2s;
-  }
-  
-  .quick-pet-pill:hover {
-    background: var(--primary-green);
-    color: #fff;
-  }
-  
-  .cart-trigger {
-    position: relative;
-    background: var(--primary-green);
-    color: #fff;
-    border: none;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  
-  .cart-badge {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    background: var(--accent-terracotta);
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 600;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
   
   /* Collection Hero */
@@ -398,9 +277,6 @@
   }
   
   @media (max-width: 768px) {
-    .main-nav, .quick-pet-pill {
-      display: none;
-    }
     .btn-filter-toggle {
       display: inline-flex;
     }
@@ -428,21 +304,3 @@
       grid-template-columns: 1fr;
     }
   }
-/* Header các trang phụ: không xuống dòng (style.css của trang chủ đặt flex-wrap: wrap cho .header-inner) */
-.site-header .header-inner {
-  flex-wrap: nowrap;
-  gap: 20px;
-}
-.site-header .main-nav { gap: 20px; overflow: visible; flex-wrap: nowrap; padding: 0; }
-.site-header .brand-logo { flex-shrink: 0; white-space: nowrap; }
-.site-header .main-nav a { white-space: nowrap; }
-.site-header .header-actions { flex-shrink: 0; gap: 10px; }
-
-/* Màn hình laptop nhỏ: bỏ hai nút "Cho Cún / Cho Mèo" để nhường chỗ cho menu */
-@media (max-width: 1500px) {
-  .site-header .quick-pet-pill { display: none; }
-}
-@media (max-width: 1100px) {
-  .site-header .main-nav { gap: 14px; }
-  .site-header .main-nav a { font-size: 0.88rem; }
-}

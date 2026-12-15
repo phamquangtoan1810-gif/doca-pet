@@ -1,4 +1,14 @@
-// js/components.js
+/**
+ * js/components.js — Phần khung dùng chung cho mọi trang:
+ * header (tìm kiếm, tài khoản, giỏ hàng), menu điện thoại, footer, ngăn kéo giỏ hàng, thông báo nổi.
+ *
+ * Cách dùng trong trang:
+ *   <div id="app-header"></div> ... <div id="app-footer"></div>
+ *   DocaComponents.renderHeader('collections'); DocaComponents.renderFooter();
+ * Trang thanh toán dùng header rút gọn: DocaComponents.renderHeader('checkout').
+ *
+ * Cần nạp trước: api.js, store.js, auth.js (products.js nếu có thì ngăn kéo kiểm tra được tồn kho).
+ */
 
 // Bộ icon SVG nét đều (24x24, stroke 1.75). Dùng: DocaComponents.icon('cart')
 // Icon luôn đi kèm chữ hoặc nút có aria-label, nên đặt aria-hidden.
@@ -24,159 +34,480 @@ const DOCA_ICONS = {
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>'
 };
 
+// Logo DOCA PET (bát thức ăn). Giữ nguyên màu của logo, không lấy theo token.
+const DOCA_LOGO = `
+  <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true" focusable="false">
+    <path d="M5 17C5 23.2 9.5 27 16 27C22.5 27 27 23.2 27 17H5Z" fill="#D95D39" stroke="#1E2420" stroke-width="1.6"/>
+    <ellipse cx="16" cy="17" rx="11" ry="3.2" fill="#F8F6F1" stroke="#1E2420" stroke-width="1.6"/>
+    <path d="M12 10.5C12 8.8 13.4 7.5 13.2 5.8M16.2 10C16.2 8.2 17.6 6.8 17.4 5M20 10.8C20 9.2 21 8 20.8 6.5" stroke="#3F6251" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>`;
+
+function docaEscape(text) {
+  return String(text == null ? '' : text).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
 const DocaComponents = {
-    icon(name, extraClass = '') {
-      const body = DOCA_ICONS[name];
-      if (!body) return '';
-      return `<svg class="icon ${extraClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
-    },
+  icon(name, extraClass = '') {
+    const body = DOCA_ICONS[name];
+    if (!body) return '';
+    return `<svg class="icon ${extraClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
+  },
 
-    renderHeader(activePage = '') {
-      const freeShipText = window.DocaStore
-        ? DocaStore.formatVND(DocaStore.FREE_SHIP_THRESHOLD)
-        : '500.000đ';
-      const headerHTML = `
-        <div class="top-announcement">
-          Miễn phí giao hàng cho đơn từ ${freeShipText}
-        </div>
-        <header class="site-header">
-          <div class="container header-inner">
-            <a href="index.html" class="brand-logo">
-              <span class="logo-mark">🐾</span>
-              <div class="logo-text">
-                <strong>DOCA PET</strong>
-                <span>Bếp ăn tự nhiên</span>
-              </div>
-            </a>
-  
-            <nav class="main-nav">
-              <a href="index.html" class="${activePage === 'home' ? 'active' : ''}">Trang chủ</a>
-              <a href="collections.html" class="${activePage === 'collections' ? 'active' : ''}">Thực đơn & Sản phẩm</a>
-              <a href="index.html#khau-phan" class="${activePage === 'portions' ? 'active' : ''}">Tính khẩu phần</a>
-              <a href="about.html" class="${activePage === 'about' ? 'active' : ''}">Bếp Doca</a>
-              <a href="tracking.html" class="${activePage === 'tracking' ? 'active' : ''}">Tra cứu đơn</a>
-              <a href="contact.html" class="${activePage === 'contact' ? 'active' : ''}">Liên hệ</a>
-            </nav>
-  
-            <div class="header-actions">
-              <a href="collections.html?pet=dog" class="quick-pet-pill">🐶 Cho Cún</a>
-              <a href="collections.html?pet=cat" class="quick-pet-pill">🐱 Cho Mèo</a>
-              <a href="login.html" class="account-link" data-account-link>Đăng nhập</a>
-              <button class="cart-trigger" id="openCartBtn" aria-label="Mở giỏ hàng">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                  <line x1="3" y1="6" x2="21" y2="6"></line>
-                  <path d="M16 10a4 4 0 0 1-8 0"></path>
-                </svg>
-                <span class="cart-badge" id="headerCartCount">0</span>
-              </button>
-            </div>
+  brandHTML(tagline = 'Bếp ăn chó mèo') {
+    return `
+      <a href="/" class="brand" aria-label="DOCA PET, về trang chủ">
+        ${DOCA_LOGO}
+        <span class="brand-text"><strong>DOCA PET</strong><span>${docaEscape(tagline)}</span></span>
+      </a>`;
+  },
+
+  // ==================== HEADER ====================
+  renderHeader(activePage = '') {
+    const target = document.getElementById('app-header');
+    if (!target) return;
+
+    if (activePage === 'checkout') {
+      target.innerHTML = `
+        <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
+        <header class="doca-header is-minimal">
+          <div class="container header-main">
+            ${this.brandHTML()}
+            <a href="/collections.html" class="header-back">${this.icon('arrow-left', 'icon-sm')}<span>Tiếp tục mua</span></a>
           </div>
-        </header>
-      `;
-      const headerTarget = document.getElementById('app-header');
-      if (headerTarget) headerTarget.innerHTML = headerHTML;
-
-      // Nút giỏ hàng: chuyển sang trang thanh toán (trang này tự quay về thực đơn nếu giỏ trống)
-      const cartBtn = document.getElementById('openCartBtn');
-      if (cartBtn) {
-        cartBtn.addEventListener('click', () => {
-          window.location.href = 'checkout.html';
-        });
-      }
-      this.updateCartCount();
-      this.bindAccountLinks();
-    },
-
-    // Đổi chữ "Đăng nhập" thành tên tài khoản (và lối vào trang quản trị cho nhân viên)
-    bindAccountLinks() {
-      if (!window.DocaAuth) return;
-      const paint = (user) => {
-        document.querySelectorAll('[data-account-link]').forEach((a) => {
-          if (user) {
-            const isStaff = user.role === 'staff' || user.role === 'admin';
-            a.href = isStaff ? '/admin/' : 'account.html';
-            a.textContent = isStaff ? 'Quản trị' : 'Tài khoản';
-            a.title = user.fullName;
-          } else {
-            a.href = 'login.html';
-            a.textContent = 'Đăng nhập';
-            a.removeAttribute('title');
-          }
-        });
-      };
-      DocaAuth.onChange(paint);
-      DocaAuth.ready.then(paint);
-    },
-  
-    renderFooter() {
-      const footerHTML = `
-        <footer class="site-footer">
-          <div class="container footer-grid">
-            <div class="footer-brand">
-              <h3>DOCA PET — Bếp Ăn Tự Nhiên</h3>
-              <p>Bếp nấu thức ăn tươi cho chó mèo theo từng mẻ nhỏ.</p>
-            </div>
-            <div class="footer-links">
-              <h4>Thực đơn</h4>
-              <ul>
-                <li><a href="collections.html?category=pate">Pate tươi hấp chậm</a></li>
-                <li><a href="collections.html?category=hat-say">Hạt sấy lạnh bảo toàn dinh dưỡng</a></li>
-                <li><a href="collections.html?category=sup-thuong">Súp thưởng cấp nước</a></li>
-                <li><a href="collections.html?category=banh-thuong">Bánh thưởng sấy giòn</a></li>
-              </ul>
-            </div>
-            <div class="footer-links">
-              <h4>Hỗ trợ khách hàng</h4>
-              <ul>
-                <li><a href="tracking.html">Tra cứu vận đơn</a></li>
-                <li><a href="contact.html">Gửi câu hỏi cho bếp</a></li>
-                <li><a href="about.html#storage">Hướng dẫn bảo quản đồ tươi</a></li>
-                <li><a href="about.html#policy">Chính sách đổi vị cho bé kén ăn</a></li>
-                              </ul>
-            </div>
-            <div class="footer-contact">
-              <h4>Bếp trung tâm</h4>
-              <div data-shop-contact></div>
-            </div>
-          </div>
-          <div class="footer-bottom">
-            <div class="container">
-              <p>© 2026 DOCA PET</p>
-            </div>
-          </div>
-        </footer>
-      `;
-      const footerTarget = document.getElementById('app-footer');
-      if (footerTarget) footerTarget.innerHTML = footerHTML;
-      this.renderShopContact();
-    },
-  
-    // Thông tin liên hệ lấy từ /api/config (biến SHOP_* trong .env). Thiếu mục nào thì ghi "Đang cập nhật".
-    renderShopContact() {
-      const targets = document.querySelectorAll('[data-shop-contact]');
-      if (!targets.length || !window.DocaStore) return;
-      const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      DocaStore.configReady.then(() => {
-        const shop = DocaStore.shopInfo || {};
-        const pending = '<span class="field-hint">Đang cập nhật</span>';
-        const tel = shop.hotline ? `<a href="tel:${esc(shop.hotline.replace(/[^\d+]/g, ''))}">${esc(shop.hotline)}</a>` : pending;
-        const mail = shop.email ? `<a href="mailto:${esc(shop.email)}">${esc(shop.email)}</a>` : pending;
-        const html = `
-          <ul class="shop-contact">
-            <li>${this.icon('pin', 'icon-sm')}<span><span class="sr-only">Địa chỉ: </span>${shop.address ? esc(shop.address) : pending}</span></li>
-            <li>${this.icon('phone', 'icon-sm')}<span><span class="sr-only">Hotline: </span>${tel}</span></li>
-            <li>${this.icon('mail', 'icon-sm')}<span><span class="sr-only">Email: </span>${mail}</span></li>
-            <li>${this.icon('clock', 'icon-sm')}<span><span class="sr-only">Giờ mở cửa: </span>${shop.hours ? esc(shop.hours) : pending}</span></li>
-          </ul>`;
-        targets.forEach((el) => { el.innerHTML = html; });
-      });
-    },
-
-    updateCartCount() {
-      // Đọc số món từ giỏ hàng chung (store.js) để khớp với SPA và trang thanh toán
-      const badge = document.getElementById('headerCartCount');
-      if (!badge) return;
-      badge.textContent = window.DocaStore ? DocaStore.getTotals().totalCount : 0;
+        </header>`;
+      return;
     }
-  };
+
+    const params = new URLSearchParams(location.search);
+    const q = params.get('q') || '';
+    if (activePage === 'collections' && location.pathname.endsWith('collections.html')) {
+      if (params.get('category')) activePage = ''; // link danh mục tự đánh dấu
+      else if (['dog', 'cat'].includes(params.get('pet'))) activePage = 'pet-' + params.get('pet');
+    }
+    const nav = (href, label, key) =>
+      `<li><a href="${href}"${activePage === key ? ' aria-current="page"' : ''}>${label}</a></li>`;
+
+    target.innerHTML = `
+      <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
+      <div class="announce-bar">
+        <div class="container announce-inner">
+          <p data-freeship-note>Miễn phí giao hàng cho đơn từ ${DocaStore.formatVND(DocaStore.FREE_SHIP_THRESHOLD)}</p>
+          <ul class="announce-links">
+            ${nav('/blog.html', 'Góc dinh dưỡng', 'blog')}
+            ${nav('/about.html', 'Về DOCA PET', 'about')}
+            ${nav('/tracking.html', 'Tra cứu đơn hàng', 'tracking')}
+            ${nav('/contact.html', 'Liên hệ', 'contact')}
+          </ul>
+        </div>
+      </div>
+      <header class="doca-header">
+        <div class="container header-main">
+          <button type="button" class="icon-btn header-menu-btn" id="mobileMenuBtn" aria-label="Mở menu" aria-expanded="false" aria-controls="mobileMenu">${this.icon('menu')}</button>
+          ${this.brandHTML()}
+          <form class="header-search" id="headerSearch" role="search" action="/collections.html" method="get">
+            <label for="headerSearchInput" class="sr-only">Tìm sản phẩm</label>
+            <input type="search" id="headerSearchInput" name="q" value="${docaEscape(q)}" placeholder="Tìm sản phẩm, nguyên liệu…" autocomplete="off" enterkeyhint="search">
+            <button type="submit" class="header-search-submit" aria-label="Tìm">${this.icon('search')}</button>
+          </form>
+          <div class="header-actions">
+            <button type="button" class="icon-btn header-search-toggle" id="searchToggleBtn" aria-label="Tìm kiếm" aria-expanded="false" aria-controls="headerSearch">${this.icon('search')}</button>
+            <a href="/login.html" class="header-action" data-account-link>${this.icon('user')}<span data-account-label>Đăng nhập</span></a>
+            <button type="button" class="header-action cart-btn" id="openCartBtn" aria-haspopup="dialog" aria-controls="cartDrawer">
+              ${this.icon('cart')}<span class="cart-btn-label">Giỏ hàng</span>
+              <span class="cart-count" id="headerCartCount" aria-hidden="true">0</span>
+              <span class="sr-only" id="headerCartCountSr"></span>
+            </button>
+          </div>
+        </div>
+        <nav class="header-nav" aria-label="Danh mục sản phẩm">
+          <div class="container">
+            <ul id="headerNavList">
+              ${nav('/collections.html', 'Tất cả sản phẩm', 'collections')}
+              ${nav('/collections.html?pet=dog', 'Cho chó', 'pet-dog')}
+              ${nav('/collections.html?pet=cat', 'Cho mèo', 'pet-cat')}
+              <li class="nav-categories" data-nav-categories></li>
+            </ul>
+          </div>
+        </nav>
+      </header>
+      <div class="mobile-menu" id="mobileMenu" hidden>
+        <div class="drawer-backdrop" data-close-menu></div>
+        <nav class="mobile-menu-panel" aria-label="Menu">
+          <div class="drawer-head">
+            <strong>Menu</strong>
+            <button type="button" class="icon-btn" data-close-menu aria-label="Đóng menu">${this.icon('close')}</button>
+          </div>
+          <ul class="mobile-menu-list">
+            <li><a href="/collections.html">Tất cả sản phẩm</a></li>
+            <li><a href="/collections.html?pet=dog">Cho chó</a></li>
+            <li><a href="/collections.html?pet=cat">Cho mèo</a></li>
+            <li class="nav-categories" data-nav-categories></li>
+            <li><a href="/blog.html">Góc dinh dưỡng</a></li>
+            <li><a href="/about.html">Về DOCA PET</a></li>
+          </ul>
+          <ul class="mobile-menu-list is-secondary">
+            <li><a href="/login.html" data-account-link><span data-account-label>Đăng nhập</span></a></li>
+            <li><a href="/tracking.html">Tra cứu đơn hàng</a></li>
+            <li><a href="/contact.html">Liên hệ</a></li>
+          </ul>
+          <div class="mobile-menu-contact" data-shop-contact></div>
+        </nav>
+      </div>`;
+
+    this._bindHeader();
+    this._loadNavCategories();
+    this.ensureCartDrawer();
+    this.updateCartCount();
+    this.bindAccountLinks();
+    DocaStore.configReady.then(() => {
+      const note = document.querySelector('[data-freeship-note]');
+      if (note) note.textContent = `Miễn phí giao hàng cho đơn từ ${DocaStore.formatVND(DocaStore.FREE_SHIP_THRESHOLD)}`;
+    });
+  },
+
+  _bindHeader() {
+    const menu = document.getElementById('mobileMenu');
+    const menuBtn = document.getElementById('mobileMenuBtn');
+    const openMenu = () => this._openLayer(menu, menuBtn);
+    menuBtn.addEventListener('click', openMenu);
+    menu.addEventListener('click', (e) => { if (e.target.closest('[data-close-menu]')) this._closeLayer(); });
+
+    const search = document.getElementById('headerSearch');
+    const toggle = document.getElementById('searchToggleBtn');
+    toggle.addEventListener('click', () => {
+      const open = search.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) search.querySelector('input').focus();
+    });
+    search.addEventListener('submit', (e) => {
+      const value = search.querySelector('input').value.trim();
+      if (!value) { e.preventDefault(); search.querySelector('input').focus(); }
+    });
+
+    document.getElementById('openCartBtn').addEventListener('click', () => this.openCart());
+  },
+
+  // Danh mục trong menu lấy từ CSDL: thêm danh mục ở trang quản trị thì menu tự có
+  _loadNavCategories() {
+    const paint = (categories) => {
+      const current = new URLSearchParams(location.search).get('category');
+      const html = categories.map((c) =>
+        `<a href="/collections.html?category=${encodeURIComponent(c.slug)}"${current === c.slug && location.pathname.endsWith('collections.html') ? ' aria-current="page"' : ''}>${docaEscape(c.name)}</a>`
+      ).join('');
+      document.querySelectorAll('[data-nav-categories]').forEach((el) => {
+        el.innerHTML = html;
+        el.hidden = !categories.length;
+      });
+    };
+    if (window.DocaCatalog && DocaCatalog.ready) {
+      DocaCatalog.ready.then(() => paint(DocaCatalog.categories || []), () => paint([]));
+    } else {
+      DocaApi.get('/api/categories').then(paint, () => paint([]));
+    }
+  },
+
+  // Đổi "Đăng nhập" thành "Tài khoản" / "Quản trị" khi đã đăng nhập
+  bindAccountLinks() {
+    if (!window.DocaAuth) return;
+    const paint = (user) => {
+      document.querySelectorAll('[data-account-link]').forEach((a) => {
+        const label = a.querySelector('[data-account-label]') || a;
+        if (user) {
+          const isStaff = user.role === 'staff' || user.role === 'admin';
+          a.href = isStaff ? '/admin/' : '/account.html';
+          label.textContent = isStaff ? 'Quản trị' : 'Tài khoản';
+          a.title = user.fullName;
+        } else {
+          a.href = '/login.html';
+          label.textContent = 'Đăng nhập';
+          a.removeAttribute('title');
+        }
+      });
+    };
+    DocaAuth.onChange(paint);
+    DocaAuth.ready.then(paint);
+  },
+
+  updateCartCount() {
+    const count = window.DocaStore ? DocaStore.getTotals().totalCount : 0;
+    const badge = document.getElementById('headerCartCount');
+    if (badge) {
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.hidden = count === 0;
+    }
+    const sr = document.getElementById('headerCartCountSr');
+    if (sr) sr.textContent = count ? `, ${count} sản phẩm` : ', đang trống';
+  },
+
+  // ==================== LỚP NỔI (menu, ngăn kéo giỏ hàng) ====================
+  _openLayer(layer, opener) {
+    this._closeLayer();
+    this._layer = layer;
+    this._opener = opener || document.activeElement;
+    layer.hidden = false;
+    document.body.classList.add('has-layer');
+    if (opener && opener.hasAttribute('aria-expanded')) opener.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => layer.classList.add('is-open'));
+    const focusable = layer.querySelector('button, a, input');
+    if (focusable) focusable.focus();
+    this._onKey = (e) => {
+      if (e.key === 'Escape') this._closeLayer();
+      if (e.key === 'Tab') this._trapFocus(e, layer);
+    };
+    document.addEventListener('keydown', this._onKey);
+  },
+
+  _closeLayer() {
+    const layer = this._layer;
+    if (!layer) return;
+    layer.classList.remove('is-open');
+    layer.hidden = true;
+    document.body.classList.remove('has-layer');
+    document.removeEventListener('keydown', this._onKey);
+    if (this._opener) {
+      if (this._opener.hasAttribute('aria-expanded')) this._opener.setAttribute('aria-expanded', 'false');
+      this._opener.focus();
+    }
+    this._layer = null;
+  },
+
+  _trapFocus(e, layer) {
+    const items = [...layer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')]
+      .filter((el) => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  },
+
+  // ==================== NGĂN KÉO GIỎ HÀNG ====================
+  ensureCartDrawer() {
+    if (document.getElementById('cartDrawer')) return;
+    const el = document.createElement('div');
+    el.className = 'cart-drawer';
+    el.id = 'cartDrawer';
+    el.hidden = true;
+    el.innerHTML = `
+      <div class="drawer-backdrop" data-close-cart></div>
+      <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
+        <div class="drawer-head">
+          <h2 id="cartDrawerTitle">Giỏ hàng</h2>
+          <button type="button" class="icon-btn" data-close-cart aria-label="Đóng giỏ hàng">${this.icon('close')}</button>
+        </div>
+        <div class="drawer-body" id="cartDrawerBody"></div>
+        <div class="drawer-foot" id="cartDrawerFoot"></div>
+      </aside>`;
+    document.body.appendChild(el);
+
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close-cart]')) { this._closeLayer(); return; }
+      const line = e.target.closest('[data-line]');
+      if (!line) return;
+      const idx = Number(line.dataset.line);
+      const item = DocaStore.getCart()[idx];
+      if (!item) return;
+      if (e.target.closest('[data-qty="-1"]')) {
+        if (item.quantity > 1) DocaStore.updateQuantity(item.productId, item.variantLabel, -1, item.subscription);
+        else this._removeLine(item, idx);
+      } else if (e.target.closest('[data-qty="1"]')) {
+        this._increaseLine(item);
+      } else if (e.target.closest('[data-remove]')) {
+        this._removeLine(item, idx);
+      }
+    });
+
+    window.addEventListener('doca:cart-change', () => {
+      this.updateCartCount();
+      if (!el.hidden) this.renderCartDrawer();
+    });
+  },
+
+  // Tăng số lượng: kiểm tra tồn kho nếu trang đã tải danh mục
+  _increaseLine(item) {
+    const found = window.DocaCatalog && DocaCatalog.products && DocaCatalog.findVariant(item.variantId);
+    if (found) {
+      const result = DocaStore.addItem(found.product, item.variantLabel, 1, { subscription: item.subscription });
+      if (!result.ok) this.toast(result.message, { type: 'error' });
+      return;
+    }
+    DocaStore.updateQuantity(item.productId, item.variantLabel, 1, item.subscription);
+  },
+
+  _removeLine(item, idx) {
+    DocaStore.removeItem(item.productId, item.variantLabel, item.subscription);
+    this.toast(`Đã bỏ ${item.name} (${item.variantLabel}) khỏi giỏ.`, {
+      action: { label: 'Hoàn tác', onClick: () => DocaStore.restoreLine(item, idx) }
+    });
+  },
+
+  openCart() {
+    this.ensureCartDrawer();
+    this.renderCartDrawer();
+    this._openLayer(document.getElementById('cartDrawer'), document.getElementById('openCartBtn'));
+  },
+
+  renderCartDrawer() {
+    const body = document.getElementById('cartDrawerBody');
+    const foot = document.getElementById('cartDrawerFoot');
+    if (!body) return;
+    const cart = DocaStore.getCart();
+    const totals = DocaStore.getTotals();
+    const fmt = DocaStore.formatVND;
+    document.getElementById('cartDrawerTitle').textContent = totals.totalCount
+      ? `Giỏ hàng (${totals.totalCount})` : 'Giỏ hàng';
+
+    if (!cart.length) {
+      body.innerHTML = `
+        <div class="state-box">
+          <h3>Giỏ hàng đang trống</h3>
+          <p>Chọn món cho bé rồi quay lại đây để thanh toán.</p>
+          <a href="/collections.html" class="btn btn-primary">Xem sản phẩm</a>
+        </div>`;
+      foot.innerHTML = '';
+      return;
+    }
+
+    body.innerHTML = `<ul class="cart-lines">${cart.map((it, i) => `
+      <li class="cart-line" data-line="${i}">
+        <img src="${docaEscape(it.image)}" alt="" width="64" height="64" loading="lazy"
+             onerror="this.onerror=null;this.src='${docaEscape(it.fallbackImage || '/assets/fallback/pate.svg')}'">
+        <div class="cart-line-info">
+          <a href="/product.html?id=${encodeURIComponent(it.productId)}" class="cart-line-name">${docaEscape(it.name)}</a>
+          <p class="cart-line-meta">${docaEscape(it.variantLabel)}${it.subscription ? ' · Giao định kỳ' : ''} · ${fmt(it.unitPrice)}</p>
+          <div class="cart-line-row">
+            <div class="qty-stepper" role="group" aria-label="Số lượng ${docaEscape(it.name)}">
+              <button type="button" data-qty="-1" aria-label="Bớt 1">${this.icon('minus', 'icon-sm')}</button>
+              <span aria-live="polite">${it.quantity}</span>
+              <button type="button" data-qty="1" aria-label="Thêm 1">${this.icon('plus', 'icon-sm')}</button>
+            </div>
+            <strong class="cart-line-total">${fmt(it.unitPrice * it.quantity)}</strong>
+          </div>
+        </div>
+        <button type="button" class="icon-btn cart-line-remove" data-remove aria-label="Bỏ ${docaEscape(it.name)} khỏi giỏ">${this.icon('trash', 'icon-sm')}</button>
+      </li>`).join('')}</ul>`;
+
+    const remaining = totals.remainingForFreeShip;
+    const progress = Math.min(100, Math.round((1 - remaining / totals.freeShipThreshold) * 100));
+    foot.innerHTML = `
+      <div class="freeship">
+        <p>${remaining > 0
+          ? `Mua thêm <strong>${fmt(remaining)}</strong> để được miễn phí giao hàng.`
+          : 'Đơn hàng được miễn phí giao hàng.'}</p>
+        <div class="freeship-bar" role="progressbar" aria-label="Tiến độ miễn phí giao hàng" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></div>
+      </div>
+      <div class="drawer-total">
+        <span>Tạm tính</span><strong>${fmt(totals.subtotal)}</strong>
+      </div>
+      <p class="field-hint">Phí giao hàng và mã giảm giá tính ở bước thanh toán.</p>
+      <a href="/checkout.html" class="btn btn-primary btn-full">Thanh toán</a>
+      <button type="button" class="btn btn-secondary btn-full" data-close-cart>Tiếp tục mua</button>`;
+  },
+
+  // ==================== THÔNG BÁO NỔI ====================
+  /**
+   * DocaComponents.toast('Đã lưu', { type: 'error', action: { label: 'Hoàn tác', onClick } })
+   */
+  toast(message, { type = 'info', action = null, duration = 5000 } = {}) {
+    let region = document.getElementById('docaToastRegion');
+    if (!region) {
+      region = document.createElement('div');
+      region.id = 'docaToastRegion';
+      region.className = 'toast-region';
+      region.setAttribute('role', 'status');
+      region.setAttribute('aria-live', 'polite');
+      document.body.appendChild(region);
+    }
+    const t = document.createElement('div');
+    t.className = 'toast' + (type === 'error' ? ' is-error' : '');
+    t.innerHTML = `<span>${docaEscape(message)}</span>`;
+    if (action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => { action.onClick(); t.remove(); });
+      t.appendChild(btn);
+    }
+    region.appendChild(t);
+    setTimeout(() => t.remove(), duration);
+  },
+
+  // ==================== FOOTER ====================
+  renderFooter() {
+    const target = document.getElementById('app-footer');
+    if (!target) return;
+    target.innerHTML = `
+      <footer class="doca-footer">
+        <div class="container footer-cols">
+          <div class="footer-col footer-about">
+            ${this.brandHTML()}
+            <p>Bếp nấu thức ăn tươi cho chó mèo theo từng mẻ nhỏ.</p>
+            <div data-shop-contact></div>
+          </div>
+          <div class="footer-col">
+            <h2>Mua sắm</h2>
+            <ul>
+              <li><a href="/collections.html">Tất cả sản phẩm</a></li>
+              <li><a href="/collections.html?pet=dog">Cho chó</a></li>
+              <li><a href="/collections.html?pet=cat">Cho mèo</a></li>
+              <li class="nav-categories" data-nav-categories></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h2>Hỗ trợ</h2>
+            <ul>
+              <li><a href="/tracking.html">Tra cứu đơn hàng</a></li>
+              <li><a href="/about.html#storage">Bảo quản và rã đông</a></li>
+              <li><a href="/about.html#policy">Chính sách đổi vị và giao lạnh</a></li>
+              <li><a href="/contact.html">Liên hệ</a></li>
+            </ul>
+          </div>
+          <div class="footer-col">
+            <h2>Tài khoản</h2>
+            <ul>
+              <li><a href="/login.html" data-account-link><span data-account-label>Đăng nhập</span></a></li>
+              <li><a href="/register.html">Đăng ký</a></li>
+              <li><a href="/account.html">Đơn hàng của tôi</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <div class="container">
+            <p data-shop-legal>© ${new Date().getFullYear()} DOCA PET</p>
+          </div>
+        </div>
+      </footer>`;
+    this.renderShopContact();
+    this.bindAccountLinks();
+    if (!document.querySelector('#app-header [data-nav-categories]')) this._loadNavCategories();
+  },
+
+  // Thông tin liên hệ lấy từ /api/config (biến SHOP_* trong .env). Thiếu mục nào thì ghi "Đang cập nhật".
+  renderShopContact() {
+    if (!window.DocaStore) return;
+    DocaStore.configReady.then(() => {
+      const shop = DocaStore.shopInfo || {};
+      const pending = '<span class="field-hint">Đang cập nhật</span>';
+      const tel = shop.hotline
+        ? `<a href="tel:${docaEscape(shop.hotline.replace(/[^\d+]/g, ''))}">${docaEscape(shop.hotline)}</a>` : pending;
+      const mail = shop.email ? `<a href="mailto:${docaEscape(shop.email)}">${docaEscape(shop.email)}</a>` : pending;
+      const html = `
+        <ul class="shop-contact">
+          <li>${this.icon('pin', 'icon-sm')}<span><span class="sr-only">Địa chỉ: </span>${shop.address ? docaEscape(shop.address) : pending}</span></li>
+          <li>${this.icon('phone', 'icon-sm')}<span><span class="sr-only">Hotline: </span>${tel}</span></li>
+          <li>${this.icon('mail', 'icon-sm')}<span><span class="sr-only">Email: </span>${mail}</span></li>
+          <li>${this.icon('clock', 'icon-sm')}<span><span class="sr-only">Giờ mở cửa: </span>${shop.hours ? docaEscape(shop.hours) : pending}</span></li>
+        </ul>`;
+      document.querySelectorAll('[data-shop-contact]').forEach((el) => { el.innerHTML = html; });
+
+      const legal = document.querySelector('[data-shop-legal]');
+      if (legal) {
+        const parts = [`© ${new Date().getFullYear()} ${docaEscape(shop.legalName || shop.name || 'DOCA PET')}`];
+        if (shop.taxCode) parts.push(`MST: ${docaEscape(shop.taxCode)}`);
+        legal.innerHTML = parts.join(' · ');
+      }
+    });
+  }
+};
