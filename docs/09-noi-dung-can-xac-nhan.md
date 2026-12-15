@@ -31,12 +31,17 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | "Bán chạy nhất" | Sắp xếp ở trang danh sách | Sắp theo cờ gắn tay, không theo số bán. Đổi thành "Gợi ý của bếp" |
 | "Tự động giao mỗi 2 tuần • Hủy hoặc đổi vị bất cứ lúc nào" | Lựa chọn giao định kỳ | Hệ thống chưa tự giao định kỳ. Đổi thành "Cửa hàng sẽ gọi xác nhận lịch giao" |
 | Hotline "0909 123 456", địa chỉ "Quận Tân Phú" | Footer, trang Liên hệ | Trông như số mẫu. Thay bằng cấu hình `SHOP_*` trong `.env`; để trống thì hiện "Đang cập nhật" |
+| "Đóng thùng giữ nhiệt + đá gel bảo quản đồ tươi sống", "Phù hợp với hạt sấy lạnh, bánh thưởng & súp thưởng" | Trang thanh toán, dưới từng cách giao | Cách đóng gói chưa xác nhận. Nay chỉ hiện tên cách giao và phí lấy từ cấu hình máy chủ |
+| "TP. Hồ Chí Minh (Hỗ trợ giao hỏa tốc 2H)", "Hà Nội (Giao tiêu chuẩn 2-3 ngày)" | Ô chọn tỉnh/thành ở trang thanh toán | Thời gian giao theo tỉnh chưa xác nhận, "2-3 ngày" lệch với "2 – 4 ngày" của cách giao tiêu chuẩn. Nay là ô nhập tỉnh/thành tự do |
+| "Kiểm tra tình trạng giữ lạnh trước khi thanh toán cho shipper" | Lựa chọn COD ở trang thanh toán | Gắn với cam kết giữ lạnh chưa xác nhận |
+| "Phí vận chuyển & giữ lạnh" | Bảng tính tiền ở trang thanh toán | Như trên. Đổi thành "Phí giao hàng" |
+| Lựa chọn "Chuyển khoản VietQR" được chọn sẵn | Trang thanh toán | Khi cửa hàng chưa khai báo tài khoản ngân hàng thì khách không có chỗ chuyển tiền. Nay mặc định COD; VietQR chỉ hiện khi `.env` có `BANK_ID` và `BANK_ACCOUNT_NO` |
 
 ## 2. Đang hiện, cần xác nhận
 
 | # | Nội dung | Vị trí | Cửa hàng xác nhận |
 |---|---|---|---|
-| 1 | Phí giao tiêu chuẩn 30.000đ (2–4 ngày), giao hỏa tốc 2 giờ nội thành TP.HCM 25.000đ | `server/src/services/pricing.js`, trang thanh toán | Phí hỏa tốc đang **rẻ hơn** phí tiêu chuẩn |
+| 1 | Phí giao tiêu chuẩn 30.000đ (2–4 ngày), giao hỏa tốc 2 giờ nội thành TP.HCM 25.000đ | `server/src/services/pricing.js`, trang thanh toán (cách giao mặc định cũng đặt ở đây: `defaultShipping`) | Phí hỏa tốc đang **rẻ hơn** phí tiêu chuẩn |
 | 2 | Miễn phí giao cho đơn từ 500.000đ (tính sau khi trừ mã giảm giá) | Như trên | |
 | 3 | Giảm 10 % cho món đăng ký giao định kỳ | Như trên | |
 | 4 | Mã DOCA10 giảm 10 %, các mã giảm giá mẫu khác | Trang quản trị → Mã giảm giá | |

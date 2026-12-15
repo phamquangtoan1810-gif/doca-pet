@@ -20,7 +20,7 @@ Kiểm thử bằng Postman: tạo request `POST /api/auth/login` trước, Post
 
 | Phương thức | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/config` | Ngưỡng miễn ship, phí ship, mức giảm giao định kỳ, tài khoản nhận chuyển khoản (nếu đã cấu hình), thông tin cửa hàng `shop` (tên, địa chỉ, hotline, email, giờ mở cửa; chuỗi rỗng nếu chưa cấu hình) |
+| GET | `/config` | Ngưỡng miễn ship, phí ship, cách giao mặc định `defaultShipping`, mức giảm giao định kỳ, tài khoản nhận chuyển khoản (nếu đã cấu hình), thông tin cửa hàng `shop` (tên, địa chỉ, hotline, email, giờ mở cửa; chuỗi rỗng nếu chưa cấu hình) |
 | GET | `/categories` | Danh mục đang hiển thị |
 | GET | `/products` | `{ labels, categories, products }` — toàn bộ sản phẩm đang bán, kèm quy cách, giá, tồn kho |
 | GET | `/products/:code` | Một sản phẩm theo mã, vd `dp-001`. Mỗi quy cách có `compareAtPrice` (giá gốc khi đang giảm, không giảm thì `null`) |

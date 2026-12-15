@@ -1,0 +1,175 @@
+/* css/tracking.css — Trang tra cứu đơn (tách từ checkout.css cũ, giữ nguyên giao diện) */
+.tracking-search-box, .order-result-card {
+    background: #fff;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  /* Tracking Page */
+  .tracking-main {
+    padding: 40px 0 72px;
+    max-width: 840px;
+  }
+  
+  .tracking-search-box {
+    text-align: center;
+  }
+  
+  .tracking-form {
+    display: flex;
+    gap: 10px;
+    max-width: 520px;
+    margin: 18px auto 0;
+  }
+  
+  .tracking-form input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 1.5px solid var(--border-soft);
+    border-radius: 10px;
+  }
+  
+  .tracking-form button {
+    padding: 0 22px;
+    background: var(--primary-green);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  
+  .order-banner-success {
+    background: #E8F5E9;
+    color: #1E4620;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+  }
+  
+  .order-header-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  
+  .order-code {
+    font-size: 1.2rem;
+    color: var(--primary-green);
+  }
+  
+  .status-pill {
+    background: #FFF3E0;
+    color: #E65100;
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  
+  .progress-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 24px 0;
+    text-align: center;
+  }
+  
+  .step-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #EFECE6;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 8px;
+    font-weight: 600;
+  }
+  
+  .step.done .step-dot, .step.active .step-dot {
+    background: var(--primary-green);
+    color: #fff;
+  }
+  
+  .step span {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  
+  .vietqr-box {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 24px;
+    background: #FAF7F2;
+    border: 1.5px dashed var(--primary-green);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 24px;
+    align-items: center;
+  }
+  
+  .qr-image-wrap img {
+    width: 100%;
+    border-radius: 10px;
+    background: #fff;
+    padding: 8px;
+  }
+  
+  .highlight-amount {
+    color: var(--accent-terracotta);
+    font-size: 1.1rem;
+  }
+  
+  .order-details-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-soft);
+  }
+  
+  @media (max-width: 768px) {
+    .vietqr-box, .order-details-split {
+      grid-template-columns: 1fr;
+    }
+  }
+/* Tra cứu đơn: hai ô nhập + nút, nút không bị ép chữ */
+.tracking-form { max-width: 640px; flex-wrap: wrap; }
+.tracking-form input { min-width: 180px; }
+.tracking-form button { white-space: nowrap; padding: 12px 22px; }
+
+/* Đơn đã đặt trên máy này (trang tra cứu) */
+.local-orders { margin-top: var(--sp-7); scroll-margin-top: 140px; }
+.local-orders-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.local-orders-head h2 { font-size: var(--fs-h3); }
+#localOrdersActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.local-orders-warn { font-size: var(--fs-small); color: var(--c-warning); }
+.local-orders-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--c-border); }
+.local-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.local-order-meta { font-size: var(--fs-small); color: var(--c-ink-muted); margin-top: 2px; }
+.local-order-total { font-variant-numeric: tabular-nums; }
+.local-order-actions { display: flex; gap: var(--sp-2); }
+@media (max-width: 640px) {
+  .local-order { grid-template-columns: 1fr auto; }
+  .local-order-actions { grid-column: 1 / -1; }
+}

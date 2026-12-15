@@ -95,7 +95,8 @@ Nằm ở `server/src/services/pricing.js`. Trình duyệt lấy cấu hình qua
 | Quy tắc | Giá trị |
 |---|---|
 | Miễn phí ship | Đơn sau giảm giá từ 500.000đ |
-| Phí ship | Tiêu chuẩn 30.000đ, hỏa tốc 25.000đ |
+| Phí ship | Tiêu chuẩn 30.000đ, hỏa tốc 25.000đ; mặc định chọn giao tiêu chuẩn |
+| Thanh toán | COD; VietQR chỉ hiện khi `.env` có `BANK_ID` và `BANK_ACCOUNT_NO` |
 | Giao định kỳ | Giảm 10% đơn giá, làm tròn đến nghìn |
 
 Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ liệu mẫu có `DOCA10`, `CHAO10` (giảm 10%) và `BEPMOI` (giảm 25.000đ cho đơn từ 250.000đ).

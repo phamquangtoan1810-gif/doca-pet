@@ -58,6 +58,7 @@ test('TC-03 /api/config trả quy tắc giá và thông tin cửa hàng, không 
   const res = await request(app).get('/api/config').expect(200);
   assert.equal(typeof res.body.freeShipThreshold, 'number');
   assert.ok(res.body.shippingMethods.standard);
+  assert.ok(res.body.shippingMethods[res.body.defaultShipping], 'cách giao mặc định phải có trong danh sách');
   assert.equal(res.body.shop.name, 'DOCA PET');
   for (const key of ['address', 'hotline', 'email', 'hours']) assert.equal(typeof res.body.shop[key], 'string');
   const raw = JSON.stringify(res.body);
