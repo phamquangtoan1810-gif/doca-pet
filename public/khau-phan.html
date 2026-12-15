@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Tính khẩu phần cho chó mèo — DOCA PET</title>
+  <meta name="description" content="Ước lượng số gram pate, hạt sấy lạnh mỗi ngày cho chó mèo theo cân nặng, thể trạng và mức vận động.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/guides.css">
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main id="main" class="container guide-page">
+    <nav class="crumbs" aria-label="Vị trí trang"><a href="/">Trang chủ</a> / <span>Tính khẩu phần</span></nav>
+    <header class="guide-intro">
+      <h1>Tính khẩu phần hằng ngày cho chó mèo</h1>
+      <p>Số gram dưới đây là mức khởi điểm, ước lượng theo nhu cầu năng lượng lúc nghỉ (RER) nhân với hệ số thể trạng và vận động. Sau 2 tuần, sờ nhẹ vùng sườn của bé để tăng hoặc giảm khoảng 10 %. Bé đang điều trị bệnh thì hỏi bác sĩ thú y trước.</p>
+    </header>
+
+    <div class="portion-layout">
+      <form id="portionForm" class="portion-form" novalidate>
+        <fieldset class="field">
+          <legend class="field-label">Bạn nuôi chó hay mèo?</legend>
+          <div class="segmented" id="portionSpecies">
+            <label><input type="radio" name="species" value="cho" checked><span>Chó</span></label>
+            <label><input type="radio" name="species" value="meo"><span>Mèo</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="portionWeight">Cân nặng hiện tại (kg)</label>
+          <input type="number" id="portionWeight" inputmode="decimal" min="0.4" max="80" step="0.1" value="6.5" required aria-describedby="portionWeightHint">
+          <p class="field-hint" id="portionWeightHint">Từ 0,4 đến 80 kg.</p>
+          <div class="preset-chips" id="weightPresets" aria-label="Cân nặng thường gặp">
+            <button type="button" class="chip" data-weight="2.5">2,5 kg</button>
+            <button type="button" class="chip" data-weight="4.5">4,5 kg</button>
+            <button type="button" class="chip" data-weight="8">8 kg</button>
+            <button type="button" class="chip" data-weight="15">15 kg</button>
+            <button type="button" class="chip" data-weight="26">26 kg</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="portionCondition">Thể trạng, độ tuổi</label>
+          <select id="portionCondition">
+            <option value="can-doi">Cân đối bình thường</option>
+            <option value="gay">Hơi gầy, mới ốm dậy cần tăng cân</option>
+            <option value="thua-can">Dễ tích mỡ, đang giữ dáng</option>
+            <option value="con-non">Chó mèo con đang lớn (dưới 10–12 tháng)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="portionActivity">Mức vận động hằng ngày</label>
+          <select id="portionActivity">
+            <option value="it">Ở trong nhà nhiều, đã triệt sản, ít chạy nhảy</option>
+            <option value="vua" selected>Đi dạo hoặc chơi đùa vừa phải mỗi ngày</option>
+            <option value="nhieu">Chạy nhảy nhiều, vận động ngoài trời thường xuyên</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="portionDiet">Kiểu bữa ăn</label>
+          <select id="portionDiet">
+            <option value="pate">Pate nấu chậm là bữa chính</option>
+            <option value="mix">Trộn 50 % pate + 50 % hạt sấy lạnh</option>
+            <option value="hat-say">Hạt sấy lạnh là bữa chính</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="portionConcern">Vấn đề ưu tiên (không bắt buộc)</label>
+          <select id="portionConcern">
+            <option value="">Không có vấn đề đặc biệt</option>
+            <option value="ken-an">Bé kén ăn, hay bỏ bữa</option>
+            <option value="luoi-uong-nuoc">Lười uống nước</option>
+            <option value="tieu-hoa">Tiêu hóa nhạy cảm, hay mềm phân</option>
+            <option value="long-da">Rụng lông nhiều, da hơi khô</option>
+          </select>
+        </div>
+
+        <p class="field-error" id="portionError" hidden></p>
+        <button type="submit" class="btn btn-primary btn-full">Xem khẩu phần</button>
+      </form>
+
+      <section class="portion-result" id="portionResult" aria-live="polite" aria-labelledby="portionResultTitle"></section>
+    </div>
+
+    <section class="portion-recs" aria-labelledby="recsTitle">
+      <h2 id="recsTitle">Món hợp với bé</h2>
+      <p class="field-hint" id="recsNote">Gợi ý theo loài, kiểu bữa và vấn đề bạn chọn.</p>
+      <div class="p-grid" id="portionRecs" aria-busy="true"></div>
+    </section>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/products.js"></script>
+  <script src="/js/portions.js"></script>
+  <script src="/js/store.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/khau-phan.js"></script>
+</body>
+</html>

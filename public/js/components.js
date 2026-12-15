@@ -146,6 +146,8 @@ const DocaComponents = {
             <li class="nav-categories" data-nav-categories></li>
             <li><a href="/blog.html">Góc dinh dưỡng</a></li>
             <li><a href="/about.html">Về DOCA PET</a></li>
+            <li><a href="/khau-phan.html">Tính khẩu phần</a></li>
+            <li><a href="/huong-dan.html">Đổi bữa và bảo quản</a></li>
           </ul>
           <ul class="mobile-menu-list is-secondary">
             <li><a href="/login.html" data-account-link><span data-account-label>Đăng nhập</span></a></li>
@@ -281,6 +283,71 @@ const DocaComponents = {
     const last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  },
+
+  // ==================== THẺ SẢN PHẨM ====================
+  // Dùng chung ở trang chủ, khẩu phần, danh sách. opts.eager: ảnh hàng đầu tải ngay.
+  productCard(p, opts = {}) {
+    const fmt = DocaStore.formatVND;
+    const url = `/product.html?id=${encodeURIComponent(p.id)}`;
+    const variants = p.variants || [];
+    const inStock = variants.filter((v) => v.stock > 0);
+    const soldOut = inStock.length === 0;
+    const first = inStock[0] || variants[0] || { price: 0, label: '' };
+    const minPrice = Math.min(...variants.map((v) => v.price));
+    const totalStock = inStock.reduce((n, v) => n + v.stock, 0);
+    // Giá gốc chỉ có khi cửa hàng nhập giá so sánh cho quy cách (compareAtPrice)
+    const sale = variants.find((v) => v.compareAtPrice && v.compareAtPrice > v.price);
+    const pct = sale ? Math.round((1 - sale.price / sale.compareAtPrice) * 100) : 0;
+    const priceHTML = sale
+      ? `<p class="price is-sale"><span class="price-now">${fmt(sale.price)}</span> <s class="price-was">${fmt(sale.compareAtPrice)}</s></p>`
+      : `<p class="price"><span class="price-now">${variants.length > 1 ? 'Từ ' : ''}${fmt(minPrice)}</span></p>`;
+    const meta = variants.length > 1
+      ? `${variants.length} quy cách: ${variants.map((v) => docaEscape(v.label)).join(', ')}`
+      : docaEscape(first.label);
+
+    let action;
+    if (soldOut) action = '<button type="button" class="btn btn-secondary btn-sm btn-full" disabled>Hết hàng</button>';
+    else if (variants.length > 1) action = `<a href="${url}" class="btn btn-secondary btn-sm btn-full">Chọn quy cách</a>`;
+    else action = `<button type="button" class="btn btn-secondary btn-sm btn-full" data-card-add="${docaEscape(p.id)}">Thêm vào giỏ</button>`;
+
+    const flags = [];
+    if (sale) flags.push(`<span class="badge badge-sale">-${pct}%</span>`);
+    if (soldOut) flags.push('<span class="badge badge-muted">Hết hàng</span>');
+    if (p.isSample) flags.push('<span class="badge badge-muted">Hàng mẫu</span>');
+
+    return `
+      <article class="p-card${soldOut ? ' is-soldout' : ''}" data-product-id="${docaEscape(p.id)}">
+        <a href="${url}" class="p-card-media" tabindex="-1" aria-hidden="true">
+          <img src="${docaEscape(p.image)}" alt="" width="400" height="400" loading="${opts.eager ? 'eager' : 'lazy'}"
+               onerror="this.onerror=null;this.src='${docaEscape(p.fallbackImage || '/assets/fallback/pate.svg')}'">
+          ${flags.length ? `<span class="p-card-flags">${flags.join('')}</span>` : ''}
+        </a>
+        <div class="p-card-body">
+          <p class="p-card-cat">${docaEscape(p.categoryLabel)} · ${docaEscape(p.speciesLabel)}</p>
+          <h3 class="p-card-title"><a href="${url}">${docaEscape(p.name)}</a></h3>
+          ${priceHTML}
+          <p class="p-card-meta">${meta}</p>
+          ${!soldOut && totalStock <= 5 ? '<p class="p-card-low">Còn ít hàng</p>' : ''}
+          <div class="p-card-action">${action}</div>
+        </div>
+      </article>`;
+  },
+
+  // Một lần cho cả trang: nút "Thêm vào giỏ" trên thẻ (món chỉ có một quy cách)
+  bindProductCards() {
+    if (this._cardsBound) return;
+    this._cardsBound = true;
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-card-add]');
+      if (!btn || !window.DocaCatalog) return;
+      const product = (DocaCatalog.products || []).find((p) => p.id === btn.dataset.cardAdd);
+      if (!product) return;
+      const variant = product.variants.find((v) => v.stock > 0) || product.variants[0];
+      const res = DocaStore.addItem(product, variant.label, 1);
+      if (!res.ok) { this.toast(res.message, { type: 'error' }); return; }
+      this.openCart();
+    });
   },
 
   // ==================== NGĂN KÉO GIỎ HÀNG ====================
@@ -459,7 +526,8 @@ const DocaComponents = {
             <h2>Hỗ trợ</h2>
             <ul>
               <li><a href="/tracking.html">Tra cứu đơn hàng</a></li>
-              <li><a href="/about.html#storage">Bảo quản và rã đông</a></li>
+              <li><a href="/khau-phan.html">Tính khẩu phần</a></li>
+              <li><a href="/huong-dan.html">Đổi bữa và bảo quản</a></li>
               <li><a href="/about.html#policy">Chính sách đổi vị và giao lạnh</a></li>
               <li><a href="/contact.html">Liên hệ</a></li>
             </ul>

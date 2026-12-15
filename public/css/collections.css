@@ -304,3 +304,9 @@
       grid-template-columns: 1fr;
     }
   }
+
+.search-note { margin: 0 0 var(--sp-3); font-size: var(--fs-body); }
+.search-note .text-link { margin-left: var(--sp-2); }
+
+.search-note { margin: 0 0 var(--sp-3); font-size: var(--fs-body); }
+.search-note .text-link { margin-left: var(--sp-2); }

@@ -119,6 +119,14 @@
     <div class="empty-state" id="trackingNotFound" style="display: none;">
       <p id="trackingErrorText">Không tìm thấy đơn hàng khớp với mã đơn và số điện thoại vừa nhập. Bạn kiểm tra lại, hoặc <a href="contact.html">gửi câu hỏi cho cửa hàng</a>.</p>
     </div>
+    <!-- Đơn đặt trên trình duyệt này (chuyển từ trang chủ cũ) -->
+    <section class="local-orders" id="don-tren-may" aria-labelledby="localOrdersTitle" hidden>
+      <div class="local-orders-head">
+        <h2 id="localOrdersTitle">Đơn đã đặt trên máy này</h2>
+        <div id="localOrdersActions"></div>
+      </div>
+      <ul class="local-orders-list" id="localOrdersList"></ul>
+    </section>
   </main>
 
   <div id="app-footer"></div>

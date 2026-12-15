@@ -5,7 +5,19 @@
 (function () {
   'use strict';
 
-  const api = window.DocaApi;
+  // Mỗi lần chuyển mục tăng routeGen. Kết quả GET của mục cũ về muộn thì bỏ qua,
+  // để không ghi đè lên màn hình đang xem (bấm chuyển mục nhanh).
+  let routeGen = 0;
+  const never = () => new Promise(() => {});
+  const api = Object.assign({}, window.DocaApi, {
+    get(path, params) {
+      const gen = routeGen;
+      return window.DocaApi.get(path, params).then(
+        (res) => (gen === routeGen ? res : never()),
+        (err) => { if (gen !== routeGen) return never(); throw err; }
+      );
+    }
+  });
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
@@ -233,10 +245,13 @@
     loadOrderList();
   }
 
+  let orderListSeq = 0;
   function loadOrderList() {
     const box = $('#orderList');
     if (!box) return;
+    const seq = ++orderListSeq;
     api.get('/api/admin/orders', { status: ordersState.status, q: ordersState.q, page: ordersState.page, pageSize: 20 }).then((res) => {
+      if (seq !== orderListSeq) return; // đã có lần tìm mới hơn
       const pages = Math.max(1, Math.ceil(res.total / res.pageSize));
       box.innerHTML = table(
         ['Mã đơn', 'Ngày đặt', 'Khách hàng', 'SĐT', ['Tổng tiền', 'num'], 'Thanh toán', 'Trạng thái'],
@@ -923,6 +938,7 @@
   function route() {
     let key = location.hash.replace('#', '') || 'dashboard';
     if (!SECTIONS[key] || (SECTIONS[key].adminOnly && !isAdmin())) key = 'dashboard';
+    routeGen += 1;
     closeDialog();
     content.onclick = null;
     $('#admTitle').textContent = SECTIONS[key].title;

@@ -152,4 +152,68 @@ document.addEventListener('DOMContentLoaded', () => {
       ? 'Xem toàn bộ đơn của bạn ở trang <a href="account.html">Tài khoản</a>.'
       : 'Có tài khoản? <a href="login.html?next=%2Faccount.html">Đăng nhập</a> để xem tất cả đơn đã đặt.';
   });
+
+  // ===== Đơn đã đặt trên trình duyệt này =====
+  const localSection = document.getElementById('don-tren-may');
+  const localList = document.getElementById('localOrdersList');
+  const localActions = document.getElementById('localOrdersActions');
+  let confirmClear = false;
+
+  function renderLocalOrders() {
+    const orders = Store.getOrders();
+    localSection.hidden = orders.length === 0;
+    if (!orders.length) return;
+    localActions.innerHTML = confirmClear
+      ? `<span class="local-orders-warn">Chỉ xóa danh sách trên trình duyệt này, đơn trên hệ thống vẫn còn.</span>
+         <button type="button" class="btn btn-danger btn-sm" data-local="clear-yes">Xóa danh sách</button>
+         <button type="button" class="btn btn-secondary btn-sm" data-local="clear-no">Giữ lại</button>`
+      : '<button type="button" class="text-link" data-local="clear-ask">Xóa danh sách trên máy này</button>';
+    localList.innerHTML = orders.map((o) => {
+      const count = o.items.reduce((n, it) => n + it.quantity, 0);
+      const names = o.items.slice(0, 2).map((it) => escapeHtml(it.name)).join(', ') + (o.items.length > 2 ? '…' : '');
+      const tone = o.statusCode === 'cancelled' ? 'badge-danger' : (o.statusCode === 'completed' ? 'badge-brand' : 'badge-warning');
+      return `
+        <li class="local-order">
+          <div class="local-order-main">
+            <p><strong>${escapeHtml(o.orderId)}</strong> <span class="badge ${tone}">${escapeHtml(o.status)}</span></p>
+            <p class="local-order-meta">${escapeHtml(formatDateTime(o.createdAt))} · ${count} món · ${names}</p>
+          </div>
+          <strong class="local-order-total">${formatVND(o.finalTotal)}</strong>
+          <div class="local-order-actions">
+            <a class="btn btn-secondary btn-sm" href="tracking.html?code=${encodeURIComponent(o.orderId)}">Xem đơn</a>
+            <button type="button" class="btn btn-secondary btn-sm" data-reorder="${escapeHtml(o.orderId)}">Mua lại</button>
+          </div>
+        </li>`;
+    }).join('');
+  }
+
+  localSection.addEventListener('click', (e) => {
+    const action = e.target.closest('[data-local]');
+    if (action) {
+      const what = action.dataset.local;
+      if (what === 'clear-yes') { Store.clearOrders(); confirmClear = false; }
+      else confirmClear = what === 'clear-ask';
+      renderLocalOrders();
+      return;
+    }
+    const reorder = e.target.closest('[data-reorder]');
+    if (reorder) {
+      reorder.disabled = true;
+      DocaCatalog.ready.then(() => {
+        reorder.disabled = false;
+        const res = Store.reorderToCart(reorder.dataset.reorder);
+        if (res.message) DocaComponents.toast(res.message, { type: res.ok ? 'info' : 'error', duration: 8000 });
+        if (res.ok) DocaComponents.openCart();
+      }, () => {
+        reorder.disabled = false;
+        DocaComponents.toast('Chưa tải được danh sách món, bạn thử lại sau.', { type: 'error' });
+      });
+    }
+  });
+
+  renderLocalOrders();
+  if (Store.getOrders().length) {
+    DocaAuth.ready.then((user) => Store.syncOrders(Boolean(user))).then(renderLocalOrders, () => {});
+  }
+  if (location.hash === '#don-tren-may' && !localSection.hidden) localSection.scrollIntoView();
 });
