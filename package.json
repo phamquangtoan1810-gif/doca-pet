@@ -12,7 +12,8 @@
     "db:reset": "node server/database/init.js --reset && node server/database/seed/seed.js",
     "test": "node --test --test-concurrency=1 \"server/tests/**/*.test.js\"",
     "test:unit": "node --test \"server/tests/unit/*.test.js\"",
-    "test:api": "node --test --test-concurrency=1 \"server/tests/api/*.test.js\""
+    "test:api": "node --test --test-concurrency=1 \"server/tests/api/*.test.js\"",
+    "test:e2e": "node server/tests/e2e/run.js"
   },
   "engines": {
     "node": ">=20"
