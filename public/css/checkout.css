@@ -61,6 +61,12 @@
 }
 .field-wide { grid-column: 1 / -1; }
 .field .optional { font-weight: 400; color: var(--c-ink-faint); }
+.saved-address { margin-bottom: var(--sp-4); }
+.saved-address[hidden] { display: none; }
+.saved-address small a { color: var(--c-brand); text-decoration: underline; text-underline-offset: 3px; }
+.check-row { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-small); cursor: pointer; }
+.check-row[hidden] { display: none; }
+.check-row input { width: 18px; height: 18px; accent-color: var(--c-brand); }
 .field textarea { min-height: 72px; }
 .field [aria-invalid="true"]:focus { border-color: var(--c-danger); box-shadow: 0 0 0 3px var(--c-danger-soft); }
 

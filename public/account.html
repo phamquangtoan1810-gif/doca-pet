@@ -5,80 +5,139 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>Tài khoản của tôi | DOCA PET</title>
+  <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/layout.css">
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/collections.css">
-  <link rel="stylesheet" href="/css/account.css">
+  <link rel="stylesheet" href="/css/my-account.css">
 </head>
 <body>
   <div id="app-header"></div>
 
-  <section class="collection-hero">
-    <div class="container">
-      <nav class="breadcrumb"><a href="index.html">Trang chủ</a> / <span>Tài khoản</span></nav>
+  <main id="main" class="account-main container">
+    <nav class="crumbs" aria-label="Vị trí trang"><a href="/">Trang chủ</a> / <span aria-current="page">Tài khoản</span></nav>
+    <header class="account-head">
       <h1 id="accountHello">Tài khoản của tôi</h1>
       <p id="accountEmail"></p>
-    </div>
-  </section>
+    </header>
 
-  <main id="main" class="auth-main container" style="padding-top:28px;">
-    <div class="account-layout">
+    <div class="account-layout" id="accountLayout" hidden>
       <nav class="account-nav" aria-label="Mục tài khoản">
-        <button type="button" class="is-active" data-panel="orders">Đơn hàng của tôi</button>
-        <button type="button" data-panel="profile">Thông tin cá nhân</button>
-        <button type="button" data-panel="password">Đổi mật khẩu</button>
+        <a href="#don-hang" data-panel="orders" aria-current="page">Đơn hàng</a>
+        <a href="#so-dia-chi" data-panel="addresses">Sổ địa chỉ</a>
+        <a href="#thong-tin" data-panel="profile">Thông tin cá nhân</a>
+        <a href="#mat-khau" data-panel="password">Đổi mật khẩu</a>
         <button type="button" id="logoutBtn">Đăng xuất</button>
       </nav>
 
-      <div>
-        <section class="account-panel" id="panel-orders">
-          <h2>Đơn hàng của tôi</h2>
-          <div id="ordersBox"><p>Đang tải đơn hàng...</p></div>
+      <div class="account-panels">
+        <!-- Đơn hàng -->
+        <section class="account-panel" id="panel-orders" aria-labelledby="ordersTitle">
+          <h2 id="ordersTitle">Đơn hàng của tôi</h2>
+          <div id="ordersBox"><p class="muted">Đang tải đơn hàng…</p></div>
         </section>
 
-        <section class="account-panel" id="panel-profile" hidden>
-          <h2>Thông tin cá nhân</h2>
-          <form id="profileForm" class="form-stack" novalidate>
+        <!-- Sổ địa chỉ -->
+        <section class="account-panel" id="panel-addresses" aria-labelledby="addressesTitle" hidden>
+          <div class="panel-head">
+            <h2 id="addressesTitle">Sổ địa chỉ</h2>
+            <button type="button" class="btn btn-outline btn-sm" id="addAddressBtn">Thêm địa chỉ</button>
+          </div>
+          <p class="panel-intro">Địa chỉ mặc định được điền sẵn khi bạn thanh toán.</p>
+          <div class="alert alert-info legacy-address" id="legacyAddress" hidden>
+            <span>Địa chỉ đã lưu trong hồ sơ trước đây: <strong id="legacyAddressText"></strong></span>
+            <button type="button" class="text-link" id="legacyAddressBtn">Thêm vào sổ địa chỉ</button>
+          </div>
+
+          <form class="address-form" id="addressForm" novalidate hidden>
+            <h3 id="addressFormTitle">Thêm địa chỉ</h3>
+            <div class="field-grid">
+              <div class="field">
+                <label for="adName">Họ tên người nhận</label>
+                <input type="text" id="adName" autocomplete="name" maxlength="120" aria-describedby="adNameError">
+                <p class="field-error" id="adNameError" hidden></p>
+              </div>
+              <div class="field">
+                <label for="adPhone">Số điện thoại</label>
+                <input type="tel" id="adPhone" autocomplete="tel" inputmode="tel" maxlength="20" aria-describedby="adPhoneError">
+                <p class="field-error" id="adPhoneError" hidden></p>
+              </div>
+              <div class="field">
+                <label for="adCity">Tỉnh / Thành phố</label>
+                <input type="text" id="adCity" autocomplete="address-level1" maxlength="80" aria-describedby="adCityError">
+                <p class="field-error" id="adCityError" hidden></p>
+              </div>
+              <div class="field">
+                <label for="adDistrict">Quận / Huyện</label>
+                <input type="text" id="adDistrict" autocomplete="address-level2" maxlength="80" aria-describedby="adDistrictError">
+                <p class="field-error" id="adDistrictError" hidden></p>
+              </div>
+              <div class="field field-wide">
+                <label for="adStreet">Địa chỉ</label>
+                <input type="text" id="adStreet" autocomplete="street-address" maxlength="200" placeholder="Số nhà, tên đường, phường/xã" aria-describedby="adStreetError">
+                <p class="field-error" id="adStreetError" hidden></p>
+              </div>
+              <label class="check-row field-wide"><input type="checkbox" id="adDefault"> Đặt làm địa chỉ mặc định</label>
+            </div>
+            <div class="alert alert-error" id="addressFormError" role="alert" hidden></div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="addressSaveBtn">Lưu địa chỉ</button>
+              <button type="button" class="btn btn-outline" id="addressCancelBtn">Hủy</button>
+            </div>
+          </form>
+
+          <ul class="address-list" id="addressList"></ul>
+        </section>
+
+        <!-- Thông tin cá nhân -->
+        <section class="account-panel" id="panel-profile" aria-labelledby="profileTitle" hidden>
+          <h2 id="profileTitle">Thông tin cá nhân</h2>
+          <form id="profileForm" class="form-narrow" novalidate>
             <div class="field">
-              <label for="pfName">Họ tên *</label>
-              <input type="text" id="pfName" required maxlength="120">
+              <label for="pfEmail">Email đăng nhập</label>
+              <input type="email" id="pfEmail" readonly aria-describedby="pfEmailHint">
+              <small id="pfEmailHint">Email dùng để đăng nhập, không đổi được.</small>
             </div>
             <div class="field">
-              <label for="pfPhone">Số điện thoại</label>
-              <input type="tel" id="pfPhone" maxlength="20">
+              <label for="pfName">Họ tên</label>
+              <input type="text" id="pfName" autocomplete="name" maxlength="120" aria-describedby="pfNameError">
+              <p class="field-error" id="pfNameError" hidden></p>
             </div>
             <div class="field">
-              <label for="pfAddress">Địa chỉ giao hàng mặc định</label>
-              <input type="text" id="pfAddress" maxlength="255">
+              <label for="pfPhone">Số điện thoại <span class="optional">(không bắt buộc)</span></label>
+              <input type="tel" id="pfPhone" autocomplete="tel" inputmode="tel" maxlength="20" aria-describedby="pfPhoneError">
+              <p class="field-error" id="pfPhoneError" hidden></p>
             </div>
-            <p id="profileMsg" role="status" hidden></p>
-            <button type="submit" class="btn-solid">Lưu thay đổi</button>
+            <div class="alert" id="profileMsg" role="status" hidden></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Lưu thay đổi</button></div>
           </form>
         </section>
 
-        <section class="account-panel" id="panel-password" hidden>
-          <h2>Đổi mật khẩu</h2>
-          <form id="passwordForm" class="form-stack" novalidate>
+        <!-- Đổi mật khẩu -->
+        <section class="account-panel" id="panel-password" aria-labelledby="passwordTitle" hidden>
+          <h2 id="passwordTitle">Đổi mật khẩu</h2>
+          <form id="passwordForm" class="form-narrow" novalidate>
             <div class="field">
               <label for="pwCurrent">Mật khẩu hiện tại</label>
-              <input type="password" id="pwCurrent" autocomplete="current-password" required>
+              <input type="password" id="pwCurrent" autocomplete="current-password" aria-describedby="pwCurrentError">
+              <p class="field-error" id="pwCurrentError" hidden></p>
             </div>
             <div class="field">
               <label for="pwNew">Mật khẩu mới</label>
-              <input type="password" id="pwNew" autocomplete="new-password" required minlength="8">
-              <small>Ít nhất 8 ký tự, có cả chữ và số.</small>
+              <input type="password" id="pwNew" autocomplete="new-password" aria-describedby="pwNewHint pwNewError">
+              <small id="pwNewHint">Ít nhất 8 ký tự, có cả chữ và số.</small>
+              <p class="field-error" id="pwNewError" hidden></p>
             </div>
             <div class="field">
               <label for="pwNew2">Nhập lại mật khẩu mới</label>
-              <input type="password" id="pwNew2" autocomplete="new-password" required>
+              <input type="password" id="pwNew2" autocomplete="new-password" aria-describedby="pwNew2Error">
+              <p class="field-error" id="pwNew2Error" hidden></p>
             </div>
-            <p id="passwordMsg" role="status" hidden></p>
-            <button type="submit" class="btn-solid">Đổi mật khẩu</button>
+            <div class="alert" id="passwordMsg" role="status" hidden></div>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">Đổi mật khẩu</button></div>
           </form>
         </section>
       </div>
@@ -88,6 +147,7 @@
   <div id="app-footer"></div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/products.js"></script>
   <script src="/js/store.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/components.js"></script>

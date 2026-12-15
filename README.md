@@ -73,11 +73,11 @@ doca-pet/
 │   ├── src/
 │   │   ├── server.js, app.js, config.js, db.js
 │   │   ├── middleware/         # auth.js (đăng nhập, phân quyền), security.js
-│   │   ├── routes/             # shop.js, auth.js, orders.js, admin.js
+│   │   ├── routes/             # shop.js, auth.js, addresses.js, orders.js, admin.js
 │   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js
 │   │   └── utils/              # password.js, validate.js, http-error.js
 │   ├── database/
-│   │   ├── schema.sql          # 10 bảng
+│   │   ├── schema.sql          # 11 bảng
 │   │   ├── init.js
 │   │   └── seed/               # catalog-data.js (100 món), accessories.js (6 mẫu), seed.js
 │   └── tests/                  # unit/, api/

@@ -65,10 +65,11 @@ test('TC-03 /api/config trả quy tắc giá và thông tin cửa hàng, không 
   assert.doesNotMatch(raw, /secret|password|jwt/i);
 });
 
-test('TC-04 nâng cấp CSDL cũ: thêm cột còn thiếu, chạy lại không đổi gì', async () => {
+test('TC-04 nâng cấp CSDL cũ: thêm bảng, cột còn thiếu, chạy lại không đổi gì', async () => {
   const { migrate } = require('../../database/migrate');
   await db.query('ALTER TABLE product_variants DROP COLUMN compare_at_price');
-  assert.deepEqual(await migrate(db.query), ['product_variants.compare_at_price']);
+  await db.query('DROP TABLE user_addresses');
+  assert.deepEqual(await migrate(db.query), ['user_addresses', 'product_variants.compare_at_price']);
   assert.deepEqual(await migrate(db.query), []);
   await request(app).get('/api/products/dp-001').expect(200);
 });
@@ -175,6 +176,69 @@ test('TC-42 khách đăng nhập thấy đơn của mình trong lịch sử', as
   const mine = await b.get('/api/orders/me').expect(200);
   assert.equal(mine.body.length, 1);
   await request(app).get('/api/orders/me').expect(401);
+});
+
+test('TC-43 sổ địa chỉ: địa chỉ đầu tiên là mặc định, đổi mặc định, xóa mặc định thì địa chỉ khác lên thay', async () => {
+  await request(app).get('/api/account/addresses').expect(401);
+  const b = browser();
+  await b.post('/api/auth/register').send({ fullName: 'Sổ Địa Chỉ', email: 'sodiachi@example.com', password: 'matkhau123' }).expect(201);
+  const home = { recipientName: 'Sổ Địa Chỉ', phone: '0908 111 222', street: '5 Nguyễn Huệ', district: 'Quận 1', city: 'TP. Hồ Chí Minh' };
+  let list = (await b.post('/api/account/addresses').send(home).expect(201)).body;
+  assert.equal(list.length, 1);
+  assert.equal(list[0].isDefault, true);
+  assert.equal(list[0].phone, '0908111222');
+
+  list = (await b.post('/api/account/addresses').send({ ...home, street: '9 Pasteur, công ty' }).expect(201)).body;
+  assert.equal(list.length, 2);
+  assert.equal(list.filter((a) => a.isDefault).length, 1);
+  const office = list.find((a) => a.street.startsWith('9 Pasteur'));
+  assert.equal(office.isDefault, false);
+
+  list = (await b.post(`/api/account/addresses/${office.id}/default`).expect(200)).body;
+  assert.equal(list[0].id, office.id, 'địa chỉ mặc định đứng đầu danh sách');
+  assert.equal(list.filter((a) => a.isDefault).length, 1);
+
+  list = (await b.put(`/api/account/addresses/${office.id}`).send({ ...home, street: '10 Pasteur' }).expect(200)).body;
+  assert.equal(list.find((a) => a.id === office.id).street, '10 Pasteur');
+  assert.equal(list.find((a) => a.id === office.id).isDefault, true, 'sửa không làm mất mặc định');
+
+  list = (await b.delete(`/api/account/addresses/${office.id}`).expect(200)).body;
+  assert.equal(list.length, 1);
+  assert.equal(list[0].isDefault, true);
+});
+
+test('TC-44 sổ địa chỉ: kiểm tra dữ liệu, tối đa 10 địa chỉ, không sửa/xóa được địa chỉ của người khác', async () => {
+  const owner = browser();
+  await owner.post('/api/auth/register').send({ fullName: 'Chủ Địa Chỉ', email: 'chudiachi@example.com', password: 'matkhau123' }).expect(201);
+  const base = { recipientName: 'Chủ Địa Chỉ', phone: '0908333444', street: '1 Hai Bà Trưng', district: 'Quận 3', city: 'TP. Hồ Chí Minh' };
+  await owner.post('/api/account/addresses').send({ ...base, phone: '12345' }).expect(400);
+  await owner.post('/api/account/addresses').send({ ...base, district: '' }).expect(400);
+  await owner.post('/api/account/addresses').send({ ...base, street: 'abc' }).expect(400);
+  let list;
+  for (let i = 0; i < 10; i += 1) {
+    list = (await owner.post('/api/account/addresses').send({ ...base, street: `${i + 1} Hai Bà Trưng` }).expect(201)).body;
+  }
+  assert.equal(list.length, 10);
+  const full = await owner.post('/api/account/addresses').send(base).expect(409);
+  assert.match(full.body.error, /tối đa 10/);
+
+  const other = browser();
+  await other.post('/api/auth/register').send({ fullName: 'Người Khác', email: 'nguoikhac@example.com', password: 'matkhau123' }).expect(201);
+  const id = list[0].id;
+  await other.put(`/api/account/addresses/${id}`).send(base).expect(404);
+  await other.post(`/api/account/addresses/${id}/default`).expect(404);
+  await other.delete(`/api/account/addresses/${id}`).expect(404);
+  assert.equal((await other.get('/api/account/addresses').expect(200)).body.length, 0);
+  assert.equal((await owner.get('/api/account/addresses').expect(200)).body.length, 10);
+});
+
+test('TC-45 sửa hồ sơ không gửi địa chỉ thì giữ nguyên địa chỉ cũ', async () => {
+  const b = browser();
+  await b.post('/api/auth/register').send({ fullName: 'Hồ Sơ Cũ', email: 'hosocu@example.com', password: 'matkhau123' }).expect(201);
+  await b.put('/api/auth/me').send({ fullName: 'Hồ Sơ Cũ', phone: '', address: '7 Lý Tự Trọng' }).expect(200);
+  const res = await b.put('/api/auth/me').send({ fullName: 'Hồ Sơ Mới', phone: '0908555666' }).expect(200);
+  assert.equal(res.body.user.fullName, 'Hồ Sơ Mới');
+  assert.equal(res.body.user.address, '7 Lý Tự Trọng');
 });
 
 test('TC-50 phân quyền: khách vãng lai 401, khách hàng 403 ở API quản trị', async () => {

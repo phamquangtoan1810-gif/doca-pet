@@ -79,8 +79,13 @@ router.put('/me', requireLogin, asyncHandler(async (req, res) => {
   const fullName = v.requireText(req.body.fullName, 'Họ tên', { min: 2, max: 120 });
   const phone = req.body.phone ? v.normalizePhone(req.body.phone) : null;
   if (phone && !v.isValidPhone(phone)) throw new HttpError(400, 'Số điện thoại không hợp lệ.');
-  const address = v.optionalText(req.body.address, 'Địa chỉ', { max: 255 });
-  await db.query('UPDATE users SET full_name = ?, phone = ?, address = ? WHERE id = ?', [fullName, phone, address, req.user.id]);
+  // Địa chỉ giao hàng nay nằm trong sổ địa chỉ; chỉ sửa cột cũ khi trình duyệt gửi kèm
+  if ('address' in req.body) {
+    const address = v.optionalText(req.body.address, 'Địa chỉ', { max: 255 });
+    await db.query('UPDATE users SET full_name = ?, phone = ?, address = ? WHERE id = ?', [fullName, phone, address, req.user.id]);
+  } else {
+    await db.query('UPDATE users SET full_name = ?, phone = ? WHERE id = ?', [fullName, phone, req.user.id]);
+  }
   const [user] = await db.query('SELECT * FROM users WHERE id = ?', [req.user.id]);
   res.json({ user: publicUser(user) });
 }));

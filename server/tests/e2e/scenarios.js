@@ -370,6 +370,76 @@ async function customerAccount({ b, check, shot }) {
     await shot('09-tai-khoan');
     return email;
   });
+  await check('Sổ địa chỉ: báo lỗi từng ô, thêm hai địa chỉ, đổi mặc định', async () => {
+    await b.evaluate('location.hash = "#so-dia-chi"');
+    await b.waitFor('!document.getElementById("panel-addresses").hidden && document.getElementById("panel-orders").hidden');
+    await b.waitFor('/Chưa có địa chỉ/.test(document.getElementById("addressList").textContent)');
+    await b.evaluate(`(() => {
+      document.getElementById("addAddressBtn").click();
+      document.getElementById("adPhone").value = "123";
+      document.querySelector("#addressForm button[type=submit]").click();
+    })()`);
+    await b.waitFor('!document.getElementById("adPhoneError").hidden && !document.getElementById("adStreetError").hidden');
+    const fill = (street, district) => `(() => {
+      document.getElementById("adPhone").value = "0901234567";
+      document.getElementById("adCity").value = "TP. Hồ Chí Minh";
+      document.getElementById("adDistrict").value = "${district}";
+      document.getElementById("adStreet").value = "${street}";
+      document.querySelector("#addressForm button[type=submit]").click();
+    })()`;
+    await b.evaluate(fill('12 Đường Nhà', 'Quận 3'));
+    await b.waitFor('document.querySelectorAll("#addressList .address-card").length === 1 && document.getElementById("addressForm").hidden');
+    await b.evaluate('document.getElementById("addAddressBtn").click()');
+    await b.evaluate(fill('99 Đường Công Ty', 'Quận 1'));
+    await b.waitFor('document.querySelectorAll("#addressList .address-card").length === 2');
+    const first = await b.evaluate('document.querySelector("#addressList .is-default").textContent');
+    if (!/12 Đường Nhà/.test(first)) throw new Error('địa chỉ đầu tiên không là mặc định: ' + first);
+    await b.evaluate('document.querySelector("#addressList [data-act=default]").click()');
+    await b.waitFor('/99 Đường Công Ty/.test(document.querySelector("#addressList .is-default").textContent)');
+    await shot('32-so-dia-chi');
+    return '2 địa chỉ, mặc định chuyển sang "99 Đường Công Ty"';
+  });
+  await check('Thanh toán khi đã đăng nhập: điền sẵn địa chỉ mặc định, chọn được địa chỉ khác', async () => {
+    await b.go('/product.html?id=dp-001', 'chi tiết - khách có tài khoản');
+    await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
+    await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
+    await b.waitFor('document.querySelectorAll("#cartDrawer .cart-line").length > 0');
+    await b.go('/checkout.html', 'thanh toán - có sổ địa chỉ');
+    await b.waitFor('!document.getElementById("savedAddressField").hidden');
+    const filled = await b.evaluate('document.getElementById("custAddress").value + " / " + document.getElementById("custDistrict").value');
+    if (filled !== '99 Đường Công Ty / Quận 1') throw new Error('điền sẵn: ' + filled);
+    if (!await b.evaluate('document.getElementById("saveAddressRow").hidden')) throw new Error('ô "Lưu địa chỉ" hiện khi đang dùng địa chỉ đã lưu');
+    await b.evaluate('(() => { const s = document.getElementById("savedAddress"); s.value = [...s.options].find((o) => /12 Đường Nhà/.test(o.text)).value; s.dispatchEvent(new Event("change")) })()');
+    if (await b.evaluate('document.getElementById("custAddress").value') !== '12 Đường Nhà') throw new Error('chọn địa chỉ khác không điền lại');
+    await b.evaluate('(() => { const s = document.getElementById("savedAddress"); s.value = ""; s.dispatchEvent(new Event("change")) })()');
+    if (await b.evaluate('document.getElementById("custAddress").value !== "" || document.getElementById("saveAddressRow").hidden')) throw new Error('"Nhập địa chỉ khác" không xóa ô địa chỉ hoặc không hiện ô lưu');
+    await b.evaluate('(() => { const s = document.getElementById("savedAddress"); s.value = s.options[0].value; s.dispatchEvent(new Event("change")) })()');
+    await shot('33-thanh-toan-so-dia-chi');
+    b.label = 'gửi đơn có tài khoản';
+    await b.evaluate('document.getElementById("placeOrderBtn").click()');
+    await b.waitFor('location.pathname.endsWith("tracking.html") && document.getElementById("orderResultCard").style.display === "block"', 10000);
+    return 'điền sẵn ' + filled;
+  });
+  await check('Tài khoản: đơn vừa đặt có trong danh sách, "Mua lại" bỏ món vào giỏ', async () => {
+    await b.go('/account.html#don-hang', 'tài khoản - đơn hàng');
+    await b.waitFor('document.querySelectorAll("#ordersBox .order-row").length === 1');
+    await b.evaluate('document.querySelector("#ordersBox [data-reorder]").click()');
+    await b.waitFor('document.querySelectorAll("#cartDrawer .cart-line").length === 1 && document.getElementById("cartDrawer").classList.contains("is-open")');
+    await shot('34-tai-khoan-mua-lai');
+    await b.evaluate('localStorage.removeItem("docapet_cart_v2")');
+    return await b.evaluate('document.querySelector("#ordersBox .order-code").textContent');
+  });
+  await check('Điện thoại: trang tài khoản dạng tab ngang, không tràn', async () => {
+    await b.viewport(390, 844, true);
+    // Thêm ?m=1 để trình duyệt tải lại trang (chỉ đổi #hash thì không tải lại)
+    await b.go('/account.html?m=1#so-dia-chi', 'tài khoản - điện thoại');
+    await b.waitFor('document.querySelectorAll("#addressList .address-card").length === 2');
+    const r = await b.evaluate('({ sw: document.documentElement.scrollWidth, dir: getComputedStyle(document.querySelector(".account-nav")).flexDirection })');
+    await shot('35-mobile-tai-khoan');
+    await b.viewport(1440, 900);
+    if (r.sw > 392 || r.dir !== 'row') throw new Error(JSON.stringify(r));
+    return 'scrollWidth ' + r.sw;
+  });
   await check('Khách hàng vào /admin/ bị chặn', async () => {
     await b.go('/admin/', 'admin bằng khách');
     await b.waitFor('/không có quyền/.test(document.getElementById("admLoading").textContent)');

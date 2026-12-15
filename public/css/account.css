@@ -90,39 +90,7 @@
 
 .auth-switch a { color: var(--accent-clay); font-weight: 600; }
 
-/* ---------- Trang tài khoản ---------- */
-.account-layout {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: 28px;
-  align-items: start;
-}
-
-.account-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  position: sticky;
-  top: 90px;
-}
-
-.account-nav button {
-  font: inherit;
-  text-align: left;
-  padding: 10px 12px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  cursor: pointer;
-  color: var(--ink-muted);
-}
-
-.account-nav button.is-active {
-  background: var(--accent-sage-soft);
-  color: var(--accent-sage);
-  font-weight: 600;
-}
-
+/* ---------- Khung nội dung (trang Liên hệ) ---------- */
 .account-panel {
   background: var(--bg-paper);
   border: 1px solid var(--border);
@@ -137,40 +105,6 @@
 }
 
 .account-panel .form-stack { max-width: 460px; }
-
-.order-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.92rem;
-}
-
-.order-table th,
-.order-table td {
-  text-align: left;
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--border);
-}
-
-.order-table th {
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ink-faint);
-}
-
-.status-chip {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  background: var(--accent-sage-soft);
-  color: var(--accent-sage);
-}
-
-.status-chip.is-cancelled {
-  background: var(--accent-clay-soft);
-  color: var(--accent-clay-hover);
-}
 
 /* ---------- Liên hệ ---------- */
 .contact-layout {
@@ -196,8 +130,5 @@
 .notfound p { color: var(--ink-muted); margin-bottom: 22px; }
 
 @media (max-width: 760px) {
-  .account-layout,
   .contact-layout { grid-template-columns: 1fr; }
-  .account-nav { position: static; flex-direction: row; flex-wrap: wrap; }
-  .order-table .hide-sm { display: none; }
 }

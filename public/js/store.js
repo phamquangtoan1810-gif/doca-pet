@@ -413,9 +413,10 @@
     });
   }
 
-  function reorderToCart(orderId) {
-    var target = null;
-    getOrders().forEach(function (o) { if (o.orderId === orderId) target = o; });
+  // order: mã đơn (tìm trong đơn lưu trên máy) hoặc chính đơn lấy từ máy chủ
+  function reorderToCart(order) {
+    var target = order && typeof order === 'object' ? order : null;
+    if (!target) getOrders().forEach(function (o) { if (o.orderId === order) target = o; });
     if (!target) return { ok: false, message: 'Không tìm thấy đơn.' };
 
     var catalog = global.DocaCatalog;

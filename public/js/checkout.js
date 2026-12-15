@@ -214,21 +214,77 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       // Trang theo dõi cần mã đơn + SĐT để tải đơn từ máy chủ
       const ord = result.order;
-      window.location.href = `tracking.html?code=${encodeURIComponent(ord.orderId)}&phone=${encodeURIComponent(ord.customer.phone)}&new=1`;
+      const go = () => {
+        window.location.href = `tracking.html?code=${encodeURIComponent(ord.orderId)}&phone=${encodeURIComponent(ord.customer.phone)}&new=1`;
+      };
+      // Đơn đã tạo xong; lưu địa chỉ lỗi (vd sổ đầy) thì bỏ qua, không chặn khách
+      if (!$('saveAddressRow').hidden && $('saveAddress').checked) {
+        DocaApi.post('/api/account/addresses', {
+          recipientName: $('custName').value.trim(),
+          phone: $('custPhone').value.trim(),
+          city: $('custCity').value.trim(),
+          district: $('custDistrict').value.trim(),
+          street: $('custAddress').value.trim()
+        }).then(go, go);
+      } else {
+        go();
+      }
     });
   });
 
   // ==================== KHỞI TẠO ====================
-  // Điền sẵn thông tin nếu khách đã đăng nhập (chỉ điền ô còn trống)
+  // ==================== SỔ ĐỊA CHỈ (khách đã đăng nhập) ====================
+  const MAX_ADDRESSES = 10;
+  let savedAddresses = [];
+  const savedSelect = $('savedAddress');
+
+  function fillFromAddress(a) {
+    $('custName').value = a.recipientName;
+    $('custPhone').value = a.phone;
+    $('custCity').value = a.city;
+    $('custDistrict').value = a.district;
+    $('custAddress').value = a.street;
+    RULES.forEach(([id]) => setFieldError(id, ''));
+  }
+
+  function onSavedAddressChange() {
+    const chosen = savedAddresses.find((a) => String(a.id) === savedSelect.value);
+    if (chosen) {
+      fillFromAddress(chosen);
+    } else {
+      ['custDistrict', 'custAddress'].forEach((id) => { $(id).value = ''; });
+      $('custDistrict').focus();
+    }
+    // Địa chỉ mới nhập tay: cho lưu vào sổ nếu sổ chưa đầy
+    $('saveAddressRow').hidden = Boolean(chosen) || savedAddresses.length >= MAX_ADDRESSES;
+  }
+  savedSelect.addEventListener('change', onSavedAddressChange);
+
   DocaAuth.ready.then((user) => {
     if (!user) return;
+    // Chỉ điền ô còn trống
     const fill = (id, value) => {
       const el = $(id);
       if (el && !el.value && value) el.value = value;
     };
-    fill('custName', user.fullName);
-    fill('custPhone', user.phone);
-    fill('custAddress', user.address);
+    DocaApi.get('/api/account/addresses').then((list) => {
+      savedAddresses = list;
+      if (!list.length) {
+        fill('custName', user.fullName);
+        fill('custPhone', user.phone);
+        fill('custAddress', user.address);
+        $('saveAddressRow').hidden = false;
+        return;
+      }
+      savedSelect.innerHTML = list.map((a) =>
+        `<option value="${a.id}"${a.isDefault ? ' selected' : ''}>${escapeHtml(`${a.recipientName} · ${a.street}, ${a.district}, ${a.city}`)}${a.isDefault ? ' (mặc định)' : ''}</option>`
+      ).join('') + '<option value="">Nhập địa chỉ khác</option>';
+      $('savedAddressField').hidden = false;
+      onSavedAddressChange();
+    }, () => {
+      fill('custName', user.fullName);
+      fill('custPhone', user.phone);
+    });
   });
 
   // Giỏ đổi ở tab khác: vẽ lại

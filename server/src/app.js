@@ -33,6 +33,7 @@ function createApp() {
   api.use(loadUser);
   api.use('/', require('./routes/shop'));
   api.use('/auth', require('./routes/auth'));
+  api.use('/account/addresses', require('./routes/addresses'));
   api.use('/orders', require('./routes/orders'));
   api.use('/admin', require('./routes/admin'));
   api.get('/health', (req, res) => res.json({ ok: true }));
