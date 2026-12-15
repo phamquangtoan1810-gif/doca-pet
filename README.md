@@ -113,6 +113,13 @@ Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ
 
 Địa chỉ, hotline, email, giờ mở cửa ở footer và trang Liên hệ lấy từ các biến `SHOP_*` trong `.env` (xem `.env.example`). Để trống mục nào thì trang ghi "Đang cập nhật", không hiện số mẫu.
 
+## SEO và bộ nhớ đệm
+
+- Trang sản phẩm (`/product.html?id=…`) do máy chủ chèn sẵn tiêu đề, mô tả, link chuẩn (canonical), Open Graph và JSON-LD `Product` (giá, còn hàng; không có điểm đánh giá). Mã sai trả 404; hàng mẫu có `noindex`.
+- `/sitemap.xml` tạo từ CSDL (trang công khai, danh mục, sản phẩm đang bán, trừ hàng mẫu); `/robots.txt` chặn trang quản trị, tài khoản, thanh toán, tra cứu đơn.
+- Khi chạy thật, điền `SITE_URL` trong `.env` (ví dụ `https://ten-mien.vn`) để link trong sitemap và Open Graph đúng tên miền.
+- HTML, CSS, JS: `Cache-Control: no-cache` (trình duyệt hỏi lại, file không đổi thì nhận 304). Ảnh, video trong `public/assets/`: giữ 7 ngày; thay ảnh thì nên đổi tên file.
+
 ## Thanh toán VietQR
 
 Điền `BANK_ID`, `BANK_ACCOUNT_NO`, `BANK_ACCOUNT_NAME` trong `.env` thì trang theo dõi đơn hiện mã QR (ảnh tạo bởi img.vietqr.io) với số tiền và nội dung là mã đơn. Để trống thì không hiện QR. Việc xác nhận đã nhận tiền làm thủ công ở trang quản trị.

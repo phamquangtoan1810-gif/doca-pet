@@ -29,6 +29,9 @@ module.exports = {
   isProduction: env === 'production',
   isTest,
   port: Number(process.env.PORT) || 3000,
+  // Địa chỉ website khi chạy thật (vd https://docapet.vn), dùng cho canonical, sitemap, Open Graph.
+  // Bỏ trống thì lấy theo địa chỉ trình duyệt đang gọi.
+  siteUrl: String(process.env.SITE_URL || '').trim().replace(/\/+$/, ''),
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,

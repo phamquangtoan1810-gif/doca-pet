@@ -19,6 +19,21 @@ const { HttpError } = require('./utils/http-error');
 
 const PUBLIC_DIR = path.join(__dirname, '..', '..', 'public');
 
+/**
+ * Bộ nhớ đệm cho file tĩnh. Tên file CSS/JS không đổi theo phiên bản, nên trình duyệt phải hỏi lại
+ * máy chủ mỗi lần (no-cache + ETag: file không đổi thì máy chủ trả 304 rất nhẹ) để không dùng bản cũ
+ * sau khi cập nhật. Ảnh, video trong assets/ ít thay đổi nên giữ 7 ngày.
+ */
+const ASSET_MAX_AGE = 7 * 24 * 60 * 60;
+function staticCacheHeaders(res, filePath) {
+  const rel = path.relative(PUBLIC_DIR, filePath).split(path.sep).join('/');
+  if (rel.startsWith('assets/')) {
+    res.setHeader('Cache-Control', `public, max-age=${ASSET_MAX_AGE}`);
+  } else {
+    res.setHeader('Cache-Control', 'no-cache');
+  }
+}
+
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
@@ -41,8 +56,9 @@ function createApp() {
   api.use((req, res, next) => next(new HttpError(404, 'Không tìm thấy API này.')));
   app.use('/api', api);
 
-  // ----- Trang web tĩnh -----
-  app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
+  // ----- Trang do máy chủ tạo (SEO) rồi tới trang web tĩnh -----
+  app.use(require('./routes/pages'));
+  app.use(express.static(PUBLIC_DIR, { extensions: ['html'], setHeaders: staticCacheHeaders }));
   app.use((req, res) => res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html')));
 
   // ----- Xử lý lỗi tập trung -----

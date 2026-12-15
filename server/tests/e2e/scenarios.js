@@ -190,6 +190,17 @@ async function catalogPages({ b, check, shot }) {
     await shot('08-chi-tiet');
     return b.evaluate('document.getElementById("detailTitle").textContent + " · " + document.getElementById("stockNote").textContent');
   });
+  await check('Trang chi tiết: máy chủ chèn sẵn canonical, Open Graph, JSON-LD Product (một bản)', async () => {
+    const r = await b.evaluate(`(() => {
+      const ld = [...document.querySelectorAll('script[type="application/ld+json"]')];
+      const data = ld.length ? JSON.parse(ld[0].textContent) : {};
+      return { ld: ld.length, type: data["@type"], name: data.name, h1: document.getElementById("detailTitle").textContent,
+               canonical: (document.querySelector('link[rel=canonical]') || {}).href || "",
+               og: !!document.querySelector('meta[property="og:title"]'), title: document.title };
+    })()`);
+    if (r.ld !== 1 || r.type !== 'Product' || r.name !== r.h1 || !r.canonical.endsWith('/product.html?id=dp-001') || !r.og) throw new Error(JSON.stringify(r));
+    return r.title;
+  });
   await check('Trang chi tiết không còn đánh giá giả, huy hiệu cố định, hotline mẫu', async () => {
     const text = await b.evaluate('document.body.innerText');
     for (const bad of ['128 đánh giá', 'FEDIAF', 'Auto-ship', '0909 123 456', 'Thường được mua kèm']) {
@@ -206,6 +217,8 @@ async function catalogPages({ b, check, shot }) {
     return sku + ', phím mũi tên chuyển sang ' + await b.evaluate('document.querySelector("#weightOptions [aria-checked=true] span").textContent');
   });
   await check('Trang chi tiết mã sai báo không tìm thấy', async () => {
+    // Máy chủ trả mã 404 cho mã sản phẩm không có (để công cụ tìm kiếm không lập chỉ mục)
+    b.expectedFailures.push(/\/product\.html\?id=dp-999/);
     await b.go('/product.html?id=dp-999', 'chi tiết sai');
     await b.waitFor('!!document.querySelector(".detail-message")');
     return 'có thông báo';

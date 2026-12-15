@@ -89,7 +89,19 @@ Trình duyệt **không gửi giá**. Nếu có gửi trường `price` thì má
 
 Giới hạn: tối đa 50 dòng, mỗi dòng tối đa 99 sản phẩm. `paymentMethod`: `cod` | `vietqr` | `bank`. `shippingMethod`: `standard` | `express`.
 
-## 4. Quản trị (`/admin/*`)
+## 4. Trang do máy chủ tạo (SEO)
+
+Các đường dẫn này nằm ngoài `/api`.
+
+| Phương thức | Đường dẫn | Mô tả |
+|---|---|---|
+| GET | `/product.html?id=<mã>` (hoặc `/product?id=`) | Trả `product.html` đã chèn `<title>`, meta description, canonical, Open Graph, JSON-LD `Product`. Không có mã / mã sai: 404 kèm `noindex`. Hàng mẫu: `noindex` |
+| GET | `/sitemap.xml` | Trang công khai, trang danh mục, sản phẩm đang bán (trừ hàng mẫu), `lastmod` theo lần sửa sản phẩm |
+| GET | `/robots.txt` | Chặn `/admin/`, `/api/`, trang tài khoản, thanh toán, đăng nhập, tra cứu đơn; chỉ tới sitemap |
+
+Địa chỉ gốc lấy từ `SITE_URL` trong `.env`; để trống thì lấy theo yêu cầu hiện tại.
+
+## 5. Quản trị (`/admin/*`)
 
 Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`. Cột "Quyền" ghi `admin` là chỉ quản trị viên được dùng.
 
