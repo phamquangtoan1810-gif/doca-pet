@@ -465,6 +465,23 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     await shot('11-admin-tong-quan');
     return 'thẻ số liệu: ' + await b.evaluate('document.querySelectorAll(".adm-card").length');
   });
+  await check('Quản trị: nút Đăng xuất một dòng, logo bát, màu theo token chung', async () => {
+    const r = await b.evaluate(`(() => {
+      const btn = document.getElementById("admLogout");
+      const lh = parseFloat(getComputedStyle(btn).lineHeight) || 21;
+      const brand = document.querySelector(".adm-brand");
+      const brandColor = getComputedStyle(document.documentElement).getPropertyValue("--c-brand").trim();
+      const probe = document.createElement("button");
+      probe.className = "btn primary"; document.body.appendChild(probe);
+      const primaryBg = getComputedStyle(probe).backgroundColor; probe.remove();
+      const tmp = document.createElement("i"); tmp.style.color = brandColor; document.body.appendChild(tmp);
+      const brandRgb = getComputedStyle(tmp).color; tmp.remove();
+      return { logoutH: btn.getBoundingClientRect().height, lh, svg: !!brand.querySelector("svg"),
+               emoji: /[\u{1F300}-\u{1FAFF}]/u.test(brand.textContent), primaryBg, brandRgb };
+    })()`);
+    if (r.logoutH > 40 || !r.svg || r.emoji || r.primaryBg !== r.brandRgb) throw new Error(JSON.stringify(r));
+    return 'Đăng xuất cao ' + Math.round(r.logoutH) + 'px, nút chính ' + r.primaryBg;
+  });
   await check('Quản trị: mở chi tiết đơn và xác nhận đơn', async () => {
     await b.evaluate('location.hash = "#orders"');
     const code = await b.evaluate(`(async () => {
@@ -492,12 +509,14 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     await b.waitFor('!!document.querySelector("#admDialogBody [data-save-variant]")');
     const sel = '#admDialogBody tr[data-variant] [data-f=price]';
     const before = await b.evaluate(`document.querySelector("${sel}").value`);
-    const setPrice = (v) => b.evaluate(`(() => { const i = document.querySelector("${sel}"); i.value = "${v}"; document.querySelector("#admDialogBody [data-save-variant]").click(); })()`);
+    // Đánh dấu dòng cũ rồi chờ hộp thoại vẽ lại (dòng mới không có dấu) để chắc máy chủ đã lưu xong
+    const setPrice = async (v) => {
+      await b.evaluate(`(() => { const i = document.querySelector("${sel}"); i.closest("tr").dataset.stale = "1"; i.value = "${v}"; document.querySelector("#admDialogBody [data-save-variant]").click(); })()`);
+      await b.waitFor(`(() => { const i = document.querySelector("${sel}"); return i && !i.closest("tr").dataset.stale && i.value === "${v}"; })()`);
+    };
     await setPrice(Number(before) + 1000);
-    await b.waitFor(`document.querySelector("${sel}") && document.querySelector("${sel}").value === "${Number(before) + 1000}"`);
     await shot('14-admin-sua-gia');
     await setPrice(before);
-    await b.waitFor(`document.querySelector("${sel}") && document.querySelector("${sel}").value === "${before}"`);
     return `giá ${before} → ${Number(before) + 1000} → ${before}`;
   });
   await check('Quản trị: nhập giá gốc → trang bán hiện giá gạch ngang, trang chủ hiện "Đang giảm giá"', async () => {
@@ -512,8 +531,8 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     await b.evaluate(`(() => { const tr = document.querySelector("${row}"); tr.querySelector("[data-f=compareAtPrice]").value = "${info.price}"; tr.querySelector("[data-save-variant]").click(); })()`);
     await b.waitFor('!document.getElementById("admFlash").hidden && document.getElementById("admFlash").classList.contains("err")');
     const cmp = info.price + 20000;
-    await b.evaluate(`(() => { const tr = document.querySelector("${row}"); tr.querySelector("[data-f=compareAtPrice]").value = "${cmp}"; tr.querySelector("[data-save-variant]").click(); })()`);
-    await b.waitFor(`document.querySelector("${row} [data-f=compareAtPrice]") && document.querySelector("${row} [data-f=compareAtPrice]").value === "${cmp}" && document.getElementById("admFlash").classList.contains("ok")`);
+    await b.evaluate(`(() => { const tr = document.querySelector("${row}"); tr.dataset.stale = "1"; tr.querySelector("[data-f=compareAtPrice]").value = "${cmp}"; tr.querySelector("[data-save-variant]").click(); })()`);
+    await b.waitFor(`(() => { const tr = document.querySelector("${row}"); return tr && !tr.dataset.stale && tr.querySelector("[data-f=compareAtPrice]").value === "${cmp}"; })()`);
 
     await b.go('/product.html?id=' + info.code, 'chi tiết đang giảm');
     await b.waitFor('document.getElementById("priceBox").classList.contains("is-sale") && !document.getElementById("detailSaleBadge").hidden');
@@ -595,6 +614,11 @@ async function mobile({ b, check, shot, sleep }) {
         await b.evaluate('document.getElementById("summaryToggle").click()');
         await b.waitFor('getComputedStyle(document.getElementById("summaryBody")).display !== "none"');
         await shot('31-mobile-thanh-toan-mo-tom-tat');
+      }
+      // Quản trị trên điện thoại: menu một hàng cuộn ngang, không chiếm nửa màn hình
+      if (url.startsWith('/admin/')) {
+        const nav = await b.evaluate('(() => { const n = document.getElementById("admNav"); const tops = new Set([...n.querySelectorAll("a")].map((a) => Math.round(a.getBoundingClientRect().top))); return { rows: tops.size, side: Math.round(document.querySelector(".adm-side").getBoundingClientRect().height) }; })()');
+        if (nav.rows !== 1 || nav.side > 150) throw new Error('menu quản trị: ' + JSON.stringify(nav));
       }
       if (sw > 392) throw new Error('scrollWidth = ' + sw);
       return 'scrollWidth ' + sw;

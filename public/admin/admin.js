@@ -322,7 +322,7 @@
         <button type="button" class="btn" id="savePay">Lưu</button>
       </div>
 
-      <h3 style="font-size:15px">Lịch sử xử lý</h3>
+      <h3 class="adm-subhead">Lịch sử xử lý</h3>
       <ul class="adm-timeline">
         ${o.history.map((h) => `<li>${esc(h.label)} <small>${esc(dateTime(h.at))}</small>${h.note ? `<br><small>${esc(h.note)}</small>` : ''}</li>`).join('')}
       </ul>`);
@@ -483,7 +483,7 @@
 
   function variantsEditor(p) {
     return `
-      <h3 style="font-size:15px;margin-top:22px">Quy cách & giá bán</h3>
+      <h3 class="adm-subhead" style="margin-top:22px">Quy cách & giá bán</h3>
       <p class="muted" style="margin-top:-4px">Đổi giá chỉ áp dụng cho đơn mới; đơn cũ giữ nguyên giá lúc đặt. Giá gốc: giá trước khi giảm, hiện gạch ngang trên trang bán; để trống nếu không giảm. Tồn kho sửa ở mục Kho hàng để có nhật ký.</p>
       ${table(['Quy cách', 'Khối lượng (g)', 'Giá bán (đ)', 'Giá gốc (đ)', ['Tồn', 'num'], 'Đang bán', ''],
         p.variants.map((v) => `
@@ -634,7 +634,7 @@
             <td class="nowrap">${esc(dateTime(l.at))}</td>
             <td>${esc(l.productCode)} · ${esc(l.productName)}</td>
             <td>${esc(l.label)}</td>
-            <td class="num" style="color:${l.change > 0 ? 'var(--sage)' : 'var(--clay)'}">${l.change > 0 ? '+' : ''}${l.change}</td>
+            <td class="num ${l.change > 0 ? 'adm-up' : 'adm-down'}">${l.change > 0 ? '+' : ''}${l.change}</td>
             <td class="num">${l.stockAfter}</td>
             <td>${esc(REASON_LABELS[l.reason] || l.reason)}</td>
             <td>${esc(l.orderCode || '')}</td>
