@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS product_variants (
   label      VARCHAR(60)  NOT NULL,                -- vd "300g", "1kg (20 gói)", "Chai 300ml"
   grams      INT UNSIGNED NULL,
   price      INT UNSIGNED NOT NULL,
+  compare_at_price INT UNSIGNED NULL,               -- giá gốc hiện gạch ngang khi giảm giá; NULL = không giảm
   stock      INT          NOT NULL DEFAULT 0,
   sort_order INT          NOT NULL DEFAULT 0,
   is_active  TINYINT(1)   NOT NULL DEFAULT 1,

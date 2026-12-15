@@ -156,6 +156,13 @@ async function catalogPages({ b, check, shot }) {
     await b.waitFor('!!document.querySelector("#app-footer .shop-contact")');
     return 'footer: ' + await b.evaluate('document.querySelector("#app-footer .shop-contact").innerText.replace(/\\s+/g, " ")');
   });
+  await check('Trang chi tiết: hiện mã SKU, chọn quy cách bằng phím mũi tên', async () => {
+    const sku = await b.evaluate('document.getElementById("detailSku").textContent');
+    if (!/^Mã sản phẩm: \S+/.test(sku)) throw new Error('SKU: ' + sku);
+    await b.evaluate('document.querySelector("#weightOptions [aria-checked=true]").focus(); document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }))');
+    await b.waitFor('document.querySelector("#weightOptions [aria-checked=true]").dataset.index === "1" && document.activeElement.dataset.index === "1"');
+    return sku + ', phím mũi tên chuyển sang ' + await b.evaluate('document.querySelector("#weightOptions [aria-checked=true] span").textContent');
+  });
   await check('Trang chi tiết mã sai báo không tìm thấy', async () => {
     await b.go('/product.html?id=dp-999', 'chi tiết sai');
     await b.waitFor('!!document.querySelector(".detail-message")');
@@ -381,6 +388,37 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     await b.waitFor(`document.querySelector("${sel}") && document.querySelector("${sel}").value === "${before}"`);
     return `giá ${before} → ${Number(before) + 1000} → ${before}`;
   });
+  await check('Quản trị: nhập giá gốc → trang bán hiện giá gạch ngang, trang chủ hiện "Đang giảm giá"', async () => {
+    const row = '#admDialogBody tr[data-variant]';
+    const info = await b.evaluate(`(async () => {
+      const tr = document.querySelector("${row}");
+      const list = await DocaApi.get("/api/admin/products");
+      const p = list.find((x) => x.variants.some((v) => String(v.id) === tr.dataset.variant));
+      return { variantId: tr.dataset.variant, code: p.id, price: Number(tr.querySelector("[data-f=price]").value) };
+    })()`);
+    // Giá gốc không lớn hơn giá bán: bị từ chối
+    await b.evaluate(`(() => { const tr = document.querySelector("${row}"); tr.querySelector("[data-f=compareAtPrice]").value = "${info.price}"; tr.querySelector("[data-save-variant]").click(); })()`);
+    await b.waitFor('!document.getElementById("admFlash").hidden && document.getElementById("admFlash").classList.contains("err")');
+    const cmp = info.price + 20000;
+    await b.evaluate(`(() => { const tr = document.querySelector("${row}"); tr.querySelector("[data-f=compareAtPrice]").value = "${cmp}"; tr.querySelector("[data-save-variant]").click(); })()`);
+    await b.waitFor(`document.querySelector("${row} [data-f=compareAtPrice]") && document.querySelector("${row} [data-f=compareAtPrice]").value === "${cmp}" && document.getElementById("admFlash").classList.contains("ok")`);
+
+    await b.go('/product.html?id=' + info.code, 'chi tiết đang giảm');
+    await b.waitFor('document.getElementById("priceBox").classList.contains("is-sale") && !document.getElementById("detailSaleBadge").hidden');
+    const was = await b.evaluate('document.getElementById("detailComparePrice").textContent');
+    const badge = await b.evaluate('document.getElementById("detailSaleBadge").textContent');
+    await shot('15-chi-tiet-giam-gia');
+    await b.go('/index.html', 'trang chủ giảm giá');
+    await b.waitFor('!document.getElementById("homeSaleSection").hidden && !!document.querySelector("#homeSale .p-card .badge-sale")');
+
+    // Trả lại như cũ để các kiểm thử khác không bị ảnh hưởng
+    await b.evaluate(`(async () => {
+      const list = await DocaApi.get("/api/admin/products");
+      const v = list.flatMap((p) => p.variants).find((x) => String(x.id) === "${info.variantId}");
+      await DocaApi.put("/api/admin/variants/${info.variantId}", { label: v.label, grams: v.grams, price: v.price, compareAtPrice: "", isActive: v.isActive });
+    })()`);
+    return `${info.code}: gạch ngang ${was}, nhãn ${badge}; mã giá gốc ≤ giá bán bị từ chối`;
+  });
   for (const [hash, sel, name] of [
     ['inventory', '#invTable [data-stock]', 'Kho hàng'],
     ['customers', '#custTable tr', 'Khách hàng'],
@@ -421,6 +459,14 @@ async function mobile({ b, check, shot, sleep }) {
       await sleep(300);
       await shot(name);
       const sw = await b.evaluate('document.documentElement.scrollWidth');
+      // Trang chi tiết: cuộn qua nút chính thì hiện thanh mua cố định
+      if (url.startsWith('/product.html')) {
+        await b.evaluate('window.scrollTo(0, document.getElementById("addRow").getBoundingClientRect().bottom + window.scrollY + 200)');
+        await b.waitFor('!document.getElementById("buyBar").hidden && getComputedStyle(document.getElementById("buyBar")).position === "fixed"');
+        await shot('28-mobile-thanh-mua');
+        await b.evaluate('window.scrollTo(0, 0)');
+        await b.waitFor('document.getElementById("buyBar").hidden');
+      }
       // Có món trong giỏ để trang thanh toán ở bước sau hiện đủ nội dung
       if (url.startsWith('/product.html')) {
         await b.evaluate('document.getElementById("addToCartDetailBtn").click()');

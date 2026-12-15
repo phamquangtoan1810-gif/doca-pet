@@ -42,6 +42,8 @@ function toProductDto(row, variants) {
     } : null,
     variants: variants.map((v) => ({
       id: v.id, label: v.label, grams: v.grams, price: v.price, stock: v.stock,
+      // Chỉ trả giá so sánh khi thật sự cao hơn giá bán
+      compareAtPrice: v.compare_at_price && v.compare_at_price > v.price ? v.compare_at_price : null,
       isActive: v.is_active === undefined ? true : Boolean(v.is_active)
     })),
     storageBadge: row.storage_badge || '',
@@ -71,7 +73,7 @@ async function listProducts({ includeInactive = false } = {}) {
 
   const variantWhere = includeInactive ? '' : 'AND is_active = 1';
   const variants = await db.query(
-    `SELECT id, product_id, label, grams, price, stock, is_active FROM product_variants
+    `SELECT id, product_id, label, grams, price, compare_at_price, stock, is_active FROM product_variants
      WHERE product_id IN (?) ${variantWhere} ORDER BY product_id, sort_order, id`,
     [rows.map((r) => r.id)]
   );
@@ -90,7 +92,7 @@ async function getProductByCode(code) {
   const rows = await db.query(`${PRODUCT_SELECT} WHERE p.code = ? AND p.is_active = 1 AND c.is_active = 1`, [code]);
   if (!rows.length) return null;
   const variants = await db.query(
-    'SELECT id, label, grams, price, stock FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY sort_order, id',
+    'SELECT id, label, grams, price, compare_at_price, stock FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY sort_order, id',
     [rows[0].id]
   );
   return toProductDto(rows[0], variants);

@@ -8,6 +8,7 @@
 const config = require('./config');
 const db = require('./db');
 const { createApp } = require('./app');
+const { migrate } = require('../database/migrate');
 
 async function start() {
   try {
@@ -16,6 +17,15 @@ async function start() {
     console.error(`Không kết nối được MySQL (${config.db.user}@${config.db.host}:${config.db.port}/${config.db.database}).`);
     console.error(`Chi tiết: ${err.message}`);
     console.error('Kiểm tra: MySQL đã chạy chưa, thông tin trong .env đúng chưa, đã chạy "npm run db:init" chưa.');
+    process.exit(1);
+  }
+
+  // CSDL tạo từ phiên bản cũ: thêm cột còn thiếu (không đụng dữ liệu)
+  try {
+    const added = await migrate(db.query);
+    if (added.length) console.log('Đã nâng cấp CSDL, thêm cột: ' + added.join(', '));
+  } catch (err) {
+    console.error('Không nâng cấp được cấu trúc CSDL: ' + err.message);
     process.exit(1);
   }
 

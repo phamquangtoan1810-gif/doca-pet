@@ -379,7 +379,7 @@
             <td class="nowrap">${esc(p.id)}<br><small class="muted">${esc(p.sku)}</small></td>
             <td>${esc(p.name)} ${p.isSample ? badge('', 'Hàng mẫu') : ''} ${p.featured ? badge('on', 'Nổi bật') : ''}</td>
             <td>${esc(p.categoryLabel)}</td>
-            <td>${p.variants.map((v) => `<span class="nowrap${v.isActive ? '' : ' muted'}">${esc(v.label)}: ${vnd(v.price)}</span>`).join('<br>')}</td>
+            <td>${p.variants.map((v) => `<span class="nowrap${v.isActive ? '' : ' muted'}">${esc(v.label)}: ${vnd(v.price)}${v.compareAtPrice ? ` <s class="muted">${vnd(v.compareAtPrice)}</s>` : ''}</span>`).join('<br>')}</td>
             <td class="num">${stock}</td>
             <td>${p.isActive ? badge('on', 'Đang bán') : badge('off', 'Đang ẩn')}</td>
             <td class="nowrap">
@@ -427,7 +427,7 @@
           <div class="full">
             <strong style="font-size:13px">Quy cách & giá *</strong> <small>(ít nhất một dòng)</small>
             <table class="adm-table" id="newVariants">
-              <thead><tr><th>Quy cách</th><th>Khối lượng (g)</th><th>Giá bán (đ)</th><th>Tồn kho ban đầu</th></tr></thead>
+              <thead><tr><th>Quy cách</th><th>Khối lượng (g)</th><th>Giá bán (đ)</th><th title="Giá trước khi giảm, hiện gạch ngang. Để trống nếu không giảm">Giá gốc (đ)</th><th>Tồn kho ban đầu</th></tr></thead>
               <tbody>${variantInputRow()}</tbody>
             </table>
             <button type="button" class="btn sm" id="addVariantRow" style="margin-top:6px">+ Thêm quy cách</button>
@@ -460,6 +460,7 @@
           label: $('[data-f="label"]', tr).value.trim(),
           grams: $('[data-f="grams"]', tr).value,
           price: $('[data-f="price"]', tr).value,
+          compareAtPrice: $('[data-f="compareAtPrice"]', tr).value,
           stock: $('[data-f="stock"]', tr).value
         })).filter((v) => v.label || v.price);
         busy(btn, api.post('/api/admin/products', data), errEl)
@@ -475,6 +476,7 @@
       <td><input data-f="label" maxlength="60" placeholder="vd: 300g" style="width:100%"></td>
       <td><input data-f="grams" type="number" min="1" class="small"></td>
       <td><input data-f="price" type="number" min="1000" step="1000" style="width:120px"></td>
+      <td><input data-f="compareAtPrice" type="number" min="1000" step="1000" style="width:120px" placeholder="Không giảm"></td>
       <td><input data-f="stock" type="number" min="0" value="0" class="small"></td>
     </tr>`;
   }
@@ -482,13 +484,14 @@
   function variantsEditor(p) {
     return `
       <h3 style="font-size:15px;margin-top:22px">Quy cách & giá bán</h3>
-      <p class="muted" style="margin-top:-4px">Đổi giá chỉ áp dụng cho đơn mới; đơn cũ giữ nguyên giá lúc đặt. Tồn kho sửa ở mục Kho hàng để có nhật ký.</p>
-      ${table(['Quy cách', 'Khối lượng (g)', 'Giá bán (đ)', ['Tồn', 'num'], 'Đang bán', ''],
+      <p class="muted" style="margin-top:-4px">Đổi giá chỉ áp dụng cho đơn mới; đơn cũ giữ nguyên giá lúc đặt. Giá gốc: giá trước khi giảm, hiện gạch ngang trên trang bán; để trống nếu không giảm. Tồn kho sửa ở mục Kho hàng để có nhật ký.</p>
+      ${table(['Quy cách', 'Khối lượng (g)', 'Giá bán (đ)', 'Giá gốc (đ)', ['Tồn', 'num'], 'Đang bán', ''],
         p.variants.map((v) => `
           <tr data-variant="${v.id}">
             <td><input data-f="label" value="${esc(v.label)}" maxlength="60" style="width:110px"></td>
             <td><input data-f="grams" type="number" min="1" value="${v.grams == null ? '' : v.grams}" class="small"></td>
             <td><input data-f="price" type="number" min="1000" step="1000" value="${v.price}" style="width:120px"></td>
+            <td><input data-f="compareAtPrice" type="number" min="1000" step="1000" value="${v.compareAtPrice || ''}" style="width:120px" placeholder="Không giảm"></td>
             <td class="num">${v.stock}</td>
             <td><input data-f="isActive" type="checkbox"${v.isActive ? ' checked' : ''}></td>
             <td><button type="button" class="btn sm" data-save-variant>Lưu</button></td>
@@ -497,6 +500,7 @@
           <td><input data-f="label" maxlength="60" placeholder="Quy cách mới" style="width:110px"></td>
           <td><input data-f="grams" type="number" min="1" class="small"></td>
           <td><input data-f="price" type="number" min="1000" step="1000" style="width:120px"></td>
+          <td><input data-f="compareAtPrice" type="number" min="1000" step="1000" style="width:120px" placeholder="Không giảm"></td>
           <td><input data-f="stock" type="number" min="0" value="0" class="small" title="Tồn kho ban đầu"></td>
           <td></td>
           <td><button type="button" class="btn sm primary" data-add-variant>Thêm</button></td>
@@ -510,6 +514,7 @@
         label: $('[data-f="label"]', tr).value.trim(),
         grams: $('[data-f="grams"]', tr).value,
         price: $('[data-f="price"]', tr).value,
+        compareAtPrice: $('[data-f="compareAtPrice"]', tr).value,
         isActive: $('[data-f="isActive"]', tr).checked
       };
       busy(btn, api.put('/api/admin/variants/' + tr.dataset.variant, body))
@@ -522,6 +527,7 @@
         label: $('[data-f="label"]', tr).value.trim(),
         grams: $('[data-f="grams"]', tr).value,
         price: $('[data-f="price"]', tr).value,
+        compareAtPrice: $('[data-f="compareAtPrice"]', tr).value,
         stock: $('[data-f="stock"]', tr).value
       };
       busy(addBtn, api.post(`/api/admin/products/${p.dbId}/variants`, body))

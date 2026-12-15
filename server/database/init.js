@@ -7,6 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { migrate } = require('./migrate');
 const mysql = require('mysql2/promise');
 const config = require('../src/config');
 
@@ -35,6 +36,7 @@ async function initDatabase({ reset = false } = {}) {
     await conn.query(`USE \`${dbName}\``);
     const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
     await conn.query(schema);
+    await migrate(async (sql, params) => (await conn.query(sql, params))[0]);
   } finally {
     await conn.end();
   }

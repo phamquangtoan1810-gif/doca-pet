@@ -23,7 +23,7 @@ Kiểm thử bằng Postman: tạo request `POST /api/auth/login` trước, Post
 | GET | `/config` | Ngưỡng miễn ship, phí ship, mức giảm giao định kỳ, tài khoản nhận chuyển khoản (nếu đã cấu hình), thông tin cửa hàng `shop` (tên, địa chỉ, hotline, email, giờ mở cửa; chuỗi rỗng nếu chưa cấu hình) |
 | GET | `/categories` | Danh mục đang hiển thị |
 | GET | `/products` | `{ labels, categories, products }` — toàn bộ sản phẩm đang bán, kèm quy cách, giá, tồn kho |
-| GET | `/products/:code` | Một sản phẩm theo mã, vd `dp-001` |
+| GET | `/products/:code` | Một sản phẩm theo mã, vd `dp-001`. Mỗi quy cách có `compareAtPrice` (giá gốc khi đang giảm, không giảm thì `null`) |
 | POST | `/vouchers/check` | Kiểm tra mã giảm giá |
 | POST | `/contact` | Gửi tin nhắn liên hệ (tối đa 5 lần / 10 phút / IP) |
 | GET | `/health` | Kiểm tra máy chủ còn chạy |
@@ -88,8 +88,8 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | POST | `/admin/products` | staff | Thêm sản phẩm kèm ít nhất một quy cách. Trả `{ code }` |
 | PUT | `/admin/products/:id` | staff | Sửa thông tin (không gồm giá) |
 | PATCH | `/admin/products/:id/active` | staff | `{ isActive }` ẩn / mở bán |
-| POST | `/admin/products/:id/variants` | staff | Thêm quy cách `{ label, grams, price, stock }` |
-| PUT | `/admin/variants/:id` | staff | Sửa quy cách, giá, bật/tắt bán |
+| POST | `/admin/products/:id/variants` | staff | Thêm quy cách `{ label, grams, price, compareAtPrice?, stock }` |
+| PUT | `/admin/variants/:id` | staff | Sửa quy cách, giá, giá gốc `compareAtPrice` (phải lớn hơn `price`; chuỗi rỗng = bỏ giảm giá), bật/tắt bán |
 | POST | `/admin/variants/:id/stock` | staff | `{ change, reason: import|adjust, note }`. Không cho kho âm |
 | GET | `/admin/inventory` | staff | Tồn kho từng quy cách, ít hàng lên trước |
 | GET | `/admin/inventory/logs` | staff | 200 lần thay đổi kho gần nhất |
