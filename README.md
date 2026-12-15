@@ -65,8 +65,9 @@ doca-pet/
 │       ├── products.js         # tải sản phẩm từ /api/products → DocaCatalog (chờ DocaCatalog.ready)
 │       ├── store.js            # giỏ hàng (localStorage), mã giảm giá, đặt / tra / hủy đơn → DocaStore
 │       ├── auth.js             # trạng thái đăng nhập → DocaAuth
-│       ├── components.js       # header / footer dùng chung → DocaComponents
-│       └── app.js, portions.js, collections.js, product.js, checkout.js,
+│       ├── components.js       # header, footer, ngăn kéo giỏ, thẻ sản phẩm dùng chung → DocaComponents
+│       ├── home.js             # trang chủ (danh mục, gợi ý của bếp, chính sách tóm tắt)
+│       └── portions.js, khau-phan.js, collections.js, product.js, checkout.js,
 │           tracking.js, account.js, auth-pages.js, contact.js, hero-video.js
 ├── server/
 │   ├── src/

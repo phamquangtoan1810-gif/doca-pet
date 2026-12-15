@@ -1,0 +1,250 @@
+/* ==========================================================================
+   DOCA PET — Trang chủ. Nạp sau tokens.css, base.css, layout.css.
+   ========================================================================== */
+
+/* ---------- 1. Hero video (tối đa 480px để thấy sản phẩm ngay bên dưới) ---------- */
+.hero-video {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: min(480px, 70vh);
+  max-height: 480px;
+  overflow: hidden;
+  background: var(--c-ink);
+  color: #fff;
+}
+.hero-media { position: absolute; inset: 0; z-index: -1; }
+.hero-media-still,
+.hero-media-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hero-media-still { transform-origin: 60% 50%; animation: hero-slow-zoom 24s ease-in-out infinite alternate; }
+.hero-media-video { object-position: 72% 50%; opacity: 0; transition: opacity 0.9s ease; }
+.hero-video.is-playing .hero-media-video { opacity: 1; }
+.hero-media-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(18, 22, 19, 0.82) 0%, rgba(18, 22, 19, 0.55) 45%, rgba(18, 22, 19, 0.15) 80%),
+    linear-gradient(0deg, rgba(18, 22, 19, 0.5) 0%, rgba(18, 22, 19, 0) 40%);
+}
+.hero-video-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: var(--sp-7);
+  padding-bottom: var(--sp-7);
+}
+.hero-video-copy { max-width: 600px; }
+.hero-video-copy h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+  color: #fff;
+  margin-bottom: var(--sp-4);
+}
+.hero-lead {
+  font-size: 1.0625rem;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 52ch;
+  margin-bottom: var(--sp-6);
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.btn-lg { min-height: 48px; padding: 12px 28px; font-size: 1rem; }
+.btn-glass {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: #fff;
+}
+.btn-glass:hover { background: rgba(255, 255, 255, 0.22); border-color: #fff; color: #fff; }
+.btn-glass:focus-visible,
+.hero-video-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.hero-video-toggle {
+  position: absolute;
+  right: var(--gutter);
+  bottom: var(--sp-4);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: var(--radius-pill);
+  background: rgba(18, 22, 19, 0.4);
+  color: #fff;
+  font-size: var(--fs-tiny);
+  cursor: pointer;
+}
+.hero-video-toggle:hover { background: rgba(18, 22, 19, 0.65); }
+.hero-video-toggle[hidden] { display: none; }
+.hero-video-toggle-icon {
+  width: 10px;
+  height: 12px;
+  border-left: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+}
+.hero-video-toggle[aria-pressed="true"] .hero-video-toggle-icon {
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 10px solid currentColor;
+  border-right: 0;
+}
+@keyframes hero-slow-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+/* ---------- Khung chung cho các khu vực ---------- */
+.home-section { padding: var(--sp-8) 0; }
+.home-section-alt { background: var(--c-surface-alt); }
+.home-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+.home-head h2 { font-size: var(--fs-h2); }
+
+/* ---------- 2. Danh mục ---------- */
+.pet-shortcuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+.pet-shortcut {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6);
+  border-radius: var(--radius);
+  background: var(--c-brand);
+  color: #fff;
+  text-decoration: none;
+}
+.pet-shortcut:hover { background: var(--c-brand-hover); }
+.pet-shortcut-label { font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; }
+.pet-shortcut-count { font-size: var(--fs-small); color: rgba(255, 255, 255, 0.85); }
+
+.cat-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.cat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 72px;
+  justify-content: center;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  text-decoration: none;
+}
+.cat-tile:hover { border-color: var(--c-brand); }
+.cat-tile-name { font-weight: 600; }
+.cat-tile-count { font-size: var(--fs-tiny); color: var(--c-ink-muted); }
+.cat-tile-skeleton { height: 72px; border-radius: var(--radius); }
+
+/* ---------- 5. Cách DOCA PET làm ---------- */
+.how-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-6);
+  counter-reset: how;
+}
+.how-list li { counter-increment: how; border-top: 2px solid var(--c-brand); padding-top: var(--sp-4); }
+.how-list li::before {
+  content: counter(how, decimal-leading-zero);
+  display: block;
+  font-size: var(--fs-tiny);
+  font-weight: 600;
+  color: var(--c-brand);
+  margin-bottom: var(--sp-2);
+}
+.how-list h3 { font-size: 1.125rem; margin-bottom: var(--sp-2); }
+.how-list p { color: var(--c-ink-muted); }
+
+/* ---------- 6. Hướng dẫn ---------- */
+.guide-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.guide-links a {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  height: 100%;
+  padding: var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  text-decoration: none;
+}
+.guide-links a:hover { border-color: var(--c-brand); }
+.guide-links strong { font-size: 1.0625rem; }
+.guide-links strong::after { content: " →"; color: var(--c-brand); }
+.guide-links span { font-size: var(--fs-small); color: var(--c-ink-muted); }
+
+/* ---------- 7. Chính sách tóm tắt ---------- */
+.home-section-alt:last-child { padding: var(--sp-6) 0; }
+.policy-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-5);
+}
+.policy-strip li { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); }
+.policy-strip strong { font-size: var(--fs-body); }
+.policy-strip span { color: var(--c-ink-muted); }
+.policy-strip .text-link { align-self: flex-start; }
+
+/* ---------- Máy tính bảng / điện thoại ---------- */
+@media (max-width: 960px) {
+  .cat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .how-list,
+  .guide-links,
+  .policy-strip { grid-template-columns: 1fr; gap: var(--sp-4); }
+}
+@media (max-width: 640px) {
+  .hero-video { min-height: 440px; max-height: none; }
+  .hero-media-shade {
+    background: linear-gradient(0deg, rgba(18, 22, 19, 0.85) 0%, rgba(18, 22, 19, 0.55) 60%, rgba(18, 22, 19, 0.4) 100%);
+  }
+  .hero-actions .btn { flex: 1 1 100%; }
+  .hero-video-toggle { position: static; align-self: flex-start; margin-top: var(--sp-5); }
+  .home-section { padding: var(--sp-7) 0; }
+  .pet-shortcuts { grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+  .pet-shortcut { flex-direction: column; padding: var(--sp-4); }
+  .pet-shortcut-label { font-size: 1.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-media-still { animation: none; }
+  .hero-media-video { transition: none; }
+}
+
+/* Dải chính sách nằm sát footer, không chừa khoảng trống */
+#main + #app-footer .doca-footer { margin-top: 0; }

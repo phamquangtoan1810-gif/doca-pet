@@ -1,0 +1,167 @@
+/* ==========================================================================
+   DOCA PET — Trang hướng dẫn: khau-phan.html, huong-dan.html. Nạp sau layout.css.
+   ========================================================================== */
+
+.guide-page { padding-top: var(--sp-5); padding-bottom: var(--sp-8); }
+.crumbs { font-size: var(--fs-small); color: var(--c-ink-muted); margin-bottom: var(--sp-4); }
+.crumbs a { color: var(--c-ink-muted); }
+.crumbs a:hover { color: var(--c-brand); }
+
+.guide-intro { max-width: 72ch; margin-bottom: var(--sp-7); }
+.guide-intro h1 { font-size: var(--fs-h1); margin-bottom: var(--sp-3); }
+.guide-intro p { color: var(--c-ink-muted); }
+.guide-toc {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-5);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--radius-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--c-brand); color: var(--c-brand); }
+
+/* ---------- Tính khẩu phần ---------- */
+.portion-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+.portion-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+.portion-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.portion-form legend { padding: 0; margin-bottom: 6px; }
+.preset-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-1); }
+
+.segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--radius);
+  overflow: hidden;
+  width: 100%;
+}
+.segmented label { position: relative; cursor: pointer; }
+.segmented input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.segmented span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-h);
+  font-weight: 500;
+}
+.segmented label + label span { border-left: 1px solid var(--c-border-control); }
+.segmented input:checked + span { background: var(--c-brand); color: #fff; }
+.segmented input:focus-visible + span { outline: 2px solid var(--c-brand); outline-offset: -4px; }
+
+.portion-result {
+  position: sticky;
+  top: 132px;
+  padding: var(--sp-5);
+  border-radius: var(--radius);
+  background: var(--c-brand-soft);
+  scroll-margin-top: 140px;
+}
+.portion-for { font-size: var(--fs-small); color: var(--c-ink-muted); }
+.portion-result h2 { font-size: var(--fs-h3); margin: 4px 0 var(--sp-4); }
+.portion-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: 0 0 var(--sp-4);
+}
+.portion-stats > div {
+  padding: var(--sp-3);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+.portion-stats dt { font-size: var(--fs-tiny); color: var(--c-ink-muted); }
+.portion-stats dd { margin: 4px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.portion-stats strong {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--c-brand);
+  font-variant-numeric: tabular-nums;
+}
+.portion-stats span { font-size: var(--fs-tiny); color: var(--c-ink-muted); }
+.portion-tips { margin: var(--sp-3) 0 0; padding-left: 1.2em; display: grid; gap: var(--sp-2); font-size: var(--fs-small); }
+
+.portion-recs { margin-top: var(--sp-8); }
+.portion-recs h2 { font-size: var(--fs-h2); }
+.portion-recs .field-hint { margin: 4px 0 var(--sp-4); }
+
+/* ---------- Đổi bữa và bảo quản ---------- */
+.guide-block { margin-bottom: var(--sp-8); scroll-margin-top: 140px; }
+.guide-block h2 { font-size: var(--fs-h2); margin-bottom: var(--sp-3); }
+.guide-block > p { max-width: 72ch; color: var(--c-ink-muted); margin-bottom: var(--sp-4); }
+
+.timeline {
+  list-style: none;
+  margin: 0 0 var(--sp-4);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.timeline li {
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-top: 3px solid var(--c-brand);
+  border-radius: var(--radius);
+  background: var(--c-surface);
+}
+.timeline-day { display: block; font-size: var(--fs-tiny); font-weight: 600; color: var(--c-brand); margin-bottom: 4px; }
+.timeline strong { display: block; margin-bottom: var(--sp-2); }
+.timeline p { font-size: var(--fs-small); color: var(--c-ink-muted); }
+.guide-next { font-weight: 500; }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--c-border); border-radius: var(--radius); background: var(--c-surface); }
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); min-width: 640px; }
+.data-table th,
+.data-table td { padding: var(--sp-3) var(--sp-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--c-border); }
+.data-table thead th { background: var(--c-surface-alt); font-weight: 600; }
+.data-table tbody th { font-weight: 600; }
+.data-table tr:last-child > * { border-bottom: 0; }
+.guide-block .field-hint { margin-top: var(--sp-2); }
+
+.guide-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-6); }
+.guide-two-col h2 { font-size: var(--fs-h3); }
+.ruled { list-style: none; margin: 0; padding: 0; }
+.ruled li { padding: var(--sp-3) 0; border-bottom: 1px solid var(--c-border); }
+
+@media (max-width: 960px) {
+  .portion-layout { grid-template-columns: 1fr; }
+  .portion-result { position: static; }
+  .timeline { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .portion-stats { grid-template-columns: 1fr; }
+  .timeline,
+  .guide-two-col { grid-template-columns: 1fr; }
+  .portion-form { padding: var(--sp-4); }
+}

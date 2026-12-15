@@ -22,6 +22,8 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | "100% Thịt tươi chuẩn VietGAP", "0% chất bảo quản & bột độn", "< 24h từ bếp đến khay ăn" | Trang Giới thiệu | Số liệu và chứng nhận chưa có căn cứ |
 | "rau củ hữu cơ", "nhà cung cấp đạt chuẩn an toàn thực phẩm", "công thức thú y", "tiêu chuẩn FEDIAF" | Trang Giới thiệu | Như trên |
 | "Thường được mua kèm" | Trang chi tiết | Danh sách thực chất là sản phẩm cùng danh mục, không dựa trên dữ liệu mua hàng |
+| Dòng "Mẻ bếp sáng nay · Pate nấu chậm làm ấm 45°C" trên video đầu trang | Trang chủ | Viết như tin trực tiếp nhưng là chữ cố định |
+| "100 món rõ nguyên liệu", mã DOCA10 / BEPMOI in cố định ở đầu và chân trang chủ | Trang chủ | Số món và mã giảm giá thay đổi theo dữ liệu, không ghi cứng |
 | "Bán chạy nhất" | Sắp xếp ở trang danh sách | Sắp theo cờ gắn tay, không theo số bán. Đổi thành "Gợi ý của bếp" |
 | "Tự động giao mỗi 2 tuần • Hủy hoặc đổi vị bất cứ lúc nào" | Lựa chọn giao định kỳ | Hệ thống chưa tự giao định kỳ. Đổi thành "Cửa hàng sẽ gọi xác nhận lịch giao" |
 | Hotline "0909 123 456", địa chỉ "Quận Tân Phú" | Footer, trang Liên hệ | Trông như số mẫu. Thay bằng cấu hình `SHOP_*` trong `.env`; để trống thì hiện "Đang cập nhật" |
@@ -34,14 +36,14 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | 2 | Miễn phí giao cho đơn từ 500.000đ (tính sau khi trừ mã giảm giá) | Như trên | |
 | 3 | Giảm 10 % cho món đăng ký giao định kỳ | Như trên | |
 | 4 | Mã DOCA10 giảm 10 %, các mã giảm giá mẫu khác | Trang quản trị → Mã giảm giá | |
-| 5 | "Không độn bắp đậu nành, không xịt mùi nhân tạo — mỗi hộp đều ghi rõ hạn bảo quản" | Trang chủ, khu vực đầu trang | |
+| 5 | Khu "Cách DOCA PET làm": nấu theo mẻ nhỏ (hấp chậm, sấy lạnh, hút chân không, cấp đông); mỗi hộp ghi hạn ngăn mát và ngăn đông | Trang chủ | Câu cũ "Không độn bắp đậu nành, không xịt mùi nhân tạo" đã bỏ khi làm lại trang chủ |
 | 6 | "Tất cả món ăn… chế biến từ thịt tươi nguyên miếng và rau củ tự nhiên, không bột độn, không chất bảo quản" | Trang danh sách, đầu trang | |
 | 7 | Quy trình 4 bước: nhập nguyên liệu 5h sáng, hấp chậm, sấy lạnh, hút chân không và cấp đông | Trang Giới thiệu | |
 | 8 | Bảo quản: ngăn đông −18°C tối đa 60 ngày; ngăn mát 3–4 ngày sau khi rã đông / mở gói | Trang Giới thiệu, trang chi tiết | |
 | 9 | Đổi vị miễn phí trong 7 ngày (gói còn nguyên trong combo) | Trang Giới thiệu, mục chính sách | |
 | 10 | Hoàn tiền hoặc gửi bù khi gói hàng bị rách túi hoặc mất lạnh | Như trên | |
 | 11 | Tư vấn 1-1 cho bé dị ứng | Như trên | |
-| 12 | Hướng dẫn đổi bữa 5–7 ngày (25 % → 50 % → 75 % → 100 %) | Trang chủ, trang chi tiết, Góc dinh dưỡng | |
+| 12 | Hướng dẫn đổi bữa 5–7 ngày (25 % → 50 % → 75 % → 100 %) và bảng bảo quản từng dòng món | `huong-dan.html`, trang chủ, trang chi tiết, Góc dinh dưỡng | |
 | 13 | Số liệu dinh dưỡng (đạm, béo, xơ, ẩm, kcal) của từng món | Trang chi tiết; có dòng "đang được cửa hàng cập nhật" | Cần bảng số liệu thật |
 | 14 | Thành phần chính, mô tả ngắn của 100 món | Dữ liệu sản phẩm | |
 | 15 | 6 sản phẩm phụ kiện mã `MAU-…` | Dữ liệu mẫu, tên có chữ "(mẫu)" | Bỏ khi có hàng thật |

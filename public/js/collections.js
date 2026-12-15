@@ -26,7 +26,12 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  // Bỏ dấu để gõ "ca hoi" vẫn ra "cá hồi"
+  const normalize = (text) => String(text || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+
   const state = {
+    q: '',
     pet: 'all',
     categories: [],
     benefits: [],
@@ -43,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (params.get('category')) {
     state.categories = [params.get('category')];
   }
+  state.q = (params.get('q') || '').trim().slice(0, 80);
 
   // Dựng ô chọn "Dòng sản phẩm" theo danh mục trong CSDL
   function renderCategoryOptions() {
@@ -57,6 +63,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function applyFiltersAndRender() {
     let filtered = [...allProducts];
+
+    // 0. Từ khóa từ ô tìm kiếm ở header: tên, nguyên liệu, mô tả, danh mục, nhu cầu
+    const query = normalize(state.q);
+    if (query) {
+      filtered = filtered.filter(p => normalize([
+        p.name, p.mainIngredients, p.shortDesc, p.categoryLabel, (p.needLabels || []).join(' ')
+      ].join(' ')).includes(query));
+    }
 
     // 1. Lọc theo loài. Món "chung" hiện ở cả bộ lọc Chó lẫn Mèo
     const species = PET_TO_SPECIES[state.pet];
@@ -96,6 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const emptyEl = document.getElementById('emptyState');
 
     countEl.textContent = list.length;
+    renderSearchNote();
 
     if (list.length === 0) {
       grid.innerHTML = '';
@@ -138,6 +153,28 @@ document.addEventListener('DOMContentLoaded', () => {
         </article>
       `;
     }).join('');
+  }
+
+  // Dòng "Kết quả cho …" kèm nút bỏ tìm kiếm (giữ nguyên các bộ lọc khác)
+  function renderSearchNote() {
+    let note = document.getElementById('searchNote');
+    if (!state.q) { if (note) note.remove(); return; }
+    if (!note) {
+      note = document.createElement('p');
+      note.id = 'searchNote';
+      note.className = 'search-note';
+      document.querySelector('.collection-toolbar').before(note);
+    }
+    note.innerHTML = `Kết quả tìm cho <strong>“${escapeHtml(state.q)}”</strong> <button type="button" class="text-link" id="clearSearchBtn">Bỏ tìm kiếm</button>`;
+    document.getElementById('clearSearchBtn').onclick = () => {
+      state.q = '';
+      const url = new URL(location.href);
+      url.searchParams.delete('q');
+      history.replaceState(null, '', url);
+      const input = document.getElementById('headerSearchInput');
+      if (input) input.value = '';
+      applyFiltersAndRender();
+    };
   }
 
   // Lắng nghe sự kiện thay đổi bộ lọc

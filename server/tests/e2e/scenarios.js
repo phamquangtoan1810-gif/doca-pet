@@ -7,46 +7,83 @@
 
 const state = {};
 
-async function homepage({ b, check, shot, sleep }) {
+async function homepage({ b, check, shot }) {
   await b.go('/index.html', 'trang chủ');
-  await check('Trang chủ tải sản phẩm từ API', async () => {
-    await b.waitFor('document.querySelectorAll("#product-grid .product-card").length > 0');
-    return b.evaluate('document.getElementById("catalog-count-label").textContent');
+  await check('Trang chủ: danh mục lấy từ CSDL, gợi ý của bếp, một thẻ h1', async () => {
+    await b.waitFor('document.querySelectorAll("#homeCategories .cat-tile").length > 0 && document.querySelectorAll("#homePicks .p-card").length > 0');
+    const tiles = await b.evaluate('document.querySelectorAll("#homeCategories .cat-tile").length');
+    const picks = await b.evaluate('document.querySelectorAll("#homePicks .p-card").length');
+    const h1 = await b.evaluate('document.querySelectorAll("h1").length');
+    if (tiles !== 6 || picks > 8 || h1 !== 1) throw new Error(`danh mục ${tiles}, gợi ý ${picks}, h1 ${h1}`);
+    return `${tiles} danh mục, ${picks} món gợi ý`;
   });
-  await check('Nút lọc danh mục dựng từ CSDL (6 danh mục + Tất cả)', async () => {
-    const n = await b.evaluate('document.querySelectorAll(\'.filter-chips[data-filter-group="category"] .chip\').length');
-    if (n !== 7) throw new Error('có ' + n + ' nút');
-    return n + ' nút';
+  await check('Trang chủ: khu "Đang giảm giá" ẩn khi chưa món nào có giá so sánh', async () => {
+    if (!await b.evaluate('document.getElementById("homeSaleSection").hidden')) throw new Error('khu giảm giá vẫn hiện');
+    const ship = await b.evaluate('document.querySelector("[data-policy=shipping]").textContent');
+    return 'chính sách: ' + ship;
   });
-  await check('Tìm "ca hoi" không dấu ra kết quả', async () => {
-    await b.evaluate('(() => { const i = document.getElementById("global-search"); i.value = "ca hoi"; i.dispatchEvent(new Event("input")); })()');
-    await sleep(200);
-    const t = await b.evaluate('document.getElementById("catalog-count-label").textContent');
-    if (/\/ 0 /.test(t)) throw new Error(t);
-    return t;
+  await shot('01-trang-chu-1440', { fullPage: true });
+  await check('Tìm "ca hoi" không dấu ở header ra kết quả trên trang thực đơn', async () => {
+    await b.evaluate('document.getElementById("headerSearchInput").value = "ca hoi"; document.getElementById("headerSearch").requestSubmit()');
+    await b.waitFor('location.pathname.endsWith("collections.html") && !!document.getElementById("searchNote") && Number(document.getElementById("productCount").textContent) > 0');
+    const n = await b.evaluate('document.getElementById("productCount").textContent');
+    await b.evaluate('document.getElementById("clearSearchBtn").click()');
+    await b.waitFor('!document.getElementById("searchNote") && Number(document.getElementById("productCount").textContent) > ' + n);
+    return n + ' món khớp, bỏ tìm thì hiện lại toàn bộ';
   });
-  await b.evaluate('document.getElementById("clear-search-btn").click()');
-  await shot('01-trang-chu-1440');
+  await check('Đường dẫn cũ index.html#khau-phan chuyển sang trang mới', async () => {
+    await b.go('/index.html#khau-phan', 'hash cũ');
+    await b.waitFor('location.pathname === "/khau-phan.html"');
+    return 'chuyển tới /khau-phan.html';
+  });
+}
+
+async function portionsAndGuides({ b, check, shot }) {
+  await check('Tính khẩu phần: mèo 4 kg ra số gram và món gợi ý', async () => {
+    await b.go('/khau-phan.html', 'khẩu phần');
+    await b.evaluate(`(() => {
+      document.querySelector('input[name="species"][value="meo"]').click();
+      const w = document.getElementById("portionWeight"); w.value = "4"; w.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+    await b.waitFor('/4 kg/.test(document.getElementById("portionResult").textContent) && document.querySelectorAll("#portionRecs .p-card").length > 0');
+    await shot('10-khau-phan');
+    return await b.evaluate('document.querySelector(".portion-stats strong").textContent') + ' / ngày';
+  });
+  await check('Tính khẩu phần: cân nặng ngoài khoảng báo lỗi tại ô', async () => {
+    await b.evaluate('(() => { const w = document.getElementById("portionWeight"); w.value = "200"; w.dispatchEvent(new Event("input", { bubbles: true })); })()');
+    await b.waitFor('!document.getElementById("portionError").hidden && document.getElementById("portionWeight").getAttribute("aria-invalid") === "true"');
+    return await b.evaluate('document.getElementById("portionError").textContent');
+  });
+  await check('Trang hướng dẫn đổi bữa và bảo quản', async () => {
+    await b.go('/huong-dan.html#bao-quan', 'hướng dẫn');
+    await b.waitFor('document.querySelectorAll("#bao-quan tbody tr").length === 4 && document.querySelectorAll("#doi-bua .timeline li").length === 4');
+    return '4 mốc đổi bữa, 4 dòng bảo quản';
+  });
 }
 
 async function cartAndVoucher({ b, check, shot }) {
   b.expectedFailures.push(/\/api\/vouchers\/check/);
-  await check('Thêm vào giỏ, áp mã DOCA10 qua máy chủ', async () => {
+  await check('Thêm vào giỏ, áp mã DOCA10 ở trang thanh toán', async () => {
     await b.evaluate('localStorage.clear()');
-    await b.go('/index.html', 'trang chủ - giỏ');
-    await b.waitFor('document.querySelectorAll("#product-grid .product-card").length > 0');
-    await b.evaluate('document.querySelector(\'#product-grid [data-action="add-cart"]\').click()');
-    await b.evaluate('document.getElementById("open-cart-btn").click()');
-    await b.waitFor('!!document.getElementById("apply-promo-btn")');
-    await b.evaluate('document.getElementById("quick-doca10-btn").click()');
-    await b.waitFor('/DOCA10/.test(document.getElementById("cart-drawer-body").textContent) && !!document.querySelector(".promo-feedback")');
+    await b.go('/product.html?id=dp-001', 'chi tiết - giỏ');
+    await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
+    await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
+    await b.waitFor('document.querySelectorAll("#cartDrawer .cart-line").length === 1');
+    await b.go('/checkout.html', 'thanh toán - mã');
+    await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length > 0');
+    await b.evaluate('document.getElementById("promoCodeInput").value = "DOCA10"; document.getElementById("applyPromoBtn").click()');
+    await b.waitFor('/DOCA10/.test(document.getElementById("promoMessage").textContent)');
     await shot('03-gio-hang-ma-giam');
-    return b.evaluate('document.querySelector(".promo-feedback").textContent');
+    return b.evaluate('document.getElementById("promoMessage").textContent');
   });
   await check('Mã không tồn tại báo lỗi', async () => {
-    await b.evaluate('(() => { document.getElementById("promo-input").value = "SAIMA"; document.getElementById("apply-promo-btn").click(); })()');
-    await b.waitFor('!!document.querySelector(".promo-feedback.is-err")');
-    return b.evaluate('document.querySelector(".promo-feedback.is-err").textContent');
+    await b.evaluate('document.getElementById("promoCodeInput").value = "SAIMA"; document.getElementById("applyPromoBtn").click()');
+    await b.waitFor('/không tồn tại|ngừng/.test(document.getElementById("promoMessage").textContent)');
+    const msg = await b.evaluate('document.getElementById("promoMessage").textContent');
+    // Trả lại DOCA10 để bước đặt hàng sau có giỏ như cũ
+    await b.evaluate('document.getElementById("promoCodeInput").value = "DOCA10"; document.getElementById("applyPromoBtn").click()');
+    await b.waitFor('/DOCA10/.test(document.getElementById("promoMessage").textContent)');
+    return msg;
   });
 }
 
@@ -83,6 +120,14 @@ async function checkoutAndTracking({ b, check, shot }) {
     await b.waitFor('document.getElementById("resOrderStatus").textContent === "Đã hủy"');
     await shot('06-don-da-huy');
     return 'trạng thái: Đã hủy';
+  });
+  await check('Trang tra cứu liệt kê đơn đã đặt trên máy, "Mua lại" mở ngăn kéo giỏ', async () => {
+    await b.go('/tracking.html#don-tren-may', 'đơn trên máy');
+    await b.waitFor('document.querySelectorAll("#localOrdersList .local-order").length > 0');
+    const status = await b.evaluate('document.querySelector("#localOrdersList .local-order .badge").textContent');
+    await b.evaluate('document.querySelector("#localOrdersList [data-reorder]").click()');
+    await b.waitFor('document.getElementById("cartDrawer").classList.contains("is-open") && document.querySelectorAll("#cartDrawer .cart-line").length > 0');
+    return 'đơn đầu: ' + status;
   });
 }
 
@@ -289,7 +334,8 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
 async function mobile({ b, check, shot, sleep }) {
   await b.viewport(390, 844, true);
   for (const [url, name, ready] of [
-    ['/index.html', '20-mobile-trang-chu', '#product-grid .product-card'],
+    ['/index.html', '20-mobile-trang-chu', '#homePicks .p-card'],
+    ['/khau-phan.html', '26-mobile-khau-phan', '#portionRecs .p-card'],
     ['/collections.html', '21-mobile-thuc-don', '#collectionsGrid .doca-card'],
     ['/product.html?id=dp-002', '22-mobile-chi-tiet', '#weightOptions .variant-pill'],
     ['/checkout.html', '24-mobile-thanh-toan', 'form'],
@@ -313,4 +359,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, cartAndVoucher, checkoutAndTracking, catalogPages, sharedLayout, customerAccount, adminPanel, mobile];
+module.exports = [homepage, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, sharedLayout, customerAccount, adminPanel, mobile];

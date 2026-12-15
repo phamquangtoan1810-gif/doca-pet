@@ -346,3 +346,33 @@
 .tracking-form { max-width: 640px; flex-wrap: wrap; }
 .tracking-form input { min-width: 180px; }
 .tracking-form button { white-space: nowrap; padding: 12px 22px; }
+
+/* Đơn đã đặt trên máy này (trang tra cứu) */
+.local-orders { margin-top: var(--sp-7); scroll-margin-top: 140px; }
+.local-orders-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.local-orders-head h2 { font-size: var(--fs-h3); }
+#localOrdersActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.local-orders-warn { font-size: var(--fs-small); color: var(--c-warning); }
+.local-orders-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--c-border); }
+.local-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.local-order-meta { font-size: var(--fs-small); color: var(--c-ink-muted); margin-top: 2px; }
+.local-order-total { font-variant-numeric: tabular-nums; }
+.local-order-actions { display: flex; gap: var(--sp-2); }
+@media (max-width: 640px) {
+  .local-order { grid-template-columns: 1fr auto; }
+  .local-order-actions { grid-column: 1 / -1; }
+}
