@@ -3,7 +3,7 @@
 Website bán hàng cho **DOCA PET**: trang bán hàng cho khách, trang quản trị cho nhân viên, máy chủ Node.js + Express và cơ sở dữ liệu MySQL.
 
 - Khách xem và lọc 100 món ăn (cùng 6 phụ kiện mẫu), tính khẩu phần, đặt hàng không cần tài khoản, áp mã giảm giá, tra cứu và hủy đơn.
-- Nhân viên xử lý đơn theo trạng thái, sửa giá, nhập kho, xem khách hàng, tin nhắn liên hệ và thống kê doanh thu.
+- Nhân viên xử lý đơn theo trạng thái, sửa giá, nhập kho, xem khách hàng, tin nhắn liên hệ, thống kê doanh thu, báo cáo doanh thu theo khoảng ngày và xuất CSV.
 - Quản trị viên quản lý thêm danh mục, mã giảm giá, tài khoản và phân quyền.
 
 ## Chạy nhanh

@@ -21,8 +21,9 @@ Kiểm tra các hàm tính toán và kiểm tra dữ liệu, không cần CSDL.
 | pricing.test.js | Giá giao định kỳ giảm 10% làm tròn nghìn; phí ship 30.000đ / 25.000đ; miễn ship từ 500.000đ sau giảm giá; voucher làm tiền xuống dưới ngưỡng thì tính lại ship; voucher cố định cần đơn tối thiểu; voucher % có trần; voucher hết hạn / chưa tới ngày / hết lượt / bị tắt bị từ chối; giảm không vượt tạm tính; giỏ trống không tính ship | Đạt |
 | validate.test.js | SĐT Việt Nam; email; chuỗi bắt buộc; số nguyên; băm mật khẩu (đúng/sai, hai lần băm khác nhau); đọc dữ liệu đặt hàng (gộp dòng trùng, chuẩn hóa SĐT); dữ liệu sai bị từ chối; định dạng mã đơn | Đạt |
 | security.test.js | Giới hạn tần suất trả 429 sau số lần cho phép; header bảo mật có trên mọi phản hồi | Đạt |
+| reports.test.js | Khoảng ngày báo cáo đổi đúng sang mốc UTC theo giờ Việt Nam; ngày không có thật, ngày đảo ngược, khoảng quá 366 ngày bị từ chối; ô CSV bọc dấu phẩy/nháy kép/xuống dòng, chặn công thức, giữ số 0 đầu SĐT; file có BOM và CRLF | Đạt |
 
-Tổng: 19 / 19 đạt (chạy ngày 15/12/2026).
+Tổng: 23 / 23 đạt (chạy ngày 16/12/2026).
 
 ## 3. Kiểm thử API (`server/tests/api/api.test.js`)
 
@@ -59,14 +60,18 @@ Tổng: 19 / 19 đạt (chạy ngày 15/12/2026).
 | TC-72 | Mở `/sitemap.xml` | Có sản phẩm đang bán, danh mục; không có hàng mẫu và trang riêng tư | Đạt |
 | TC-73 | Mở `/robots.txt` | Chặn trang riêng tư, có dòng Sitemap | Đạt |
 | TC-74 | Tải CSS hai lần, tải ảnh trong assets | `no-cache` + 304 khi không đổi; ảnh giữ 7 ngày | Đạt |
+| TC-75 | Báo cáo doanh thu với 4 đơn mẫu quanh nửa đêm | Đơn 0h30 sáng tính vào đúng ngày theo giờ Việt Nam; đơn hủy không vào doanh thu; tiền hàng, giảm giá, phí giao, theo hình thức thanh toán, món bán chạy đúng từng đồng; tổng các ngày = tổng kỳ | Đạt |
+| TC-76 | Báo cáo với ngày sai, thiếu, đảo ngược, quá 366 ngày; khách và người chưa đăng nhập gọi | 400 kèm thông báo; 401 / 403; nhân viên xem được | Đạt |
+| TC-77 | Tải CSV theo ngày | `text/csv`, tên file theo kỳ, có BOM, đủ từng ngày kể cả ngày không có đơn, dòng Tổng khớp báo cáo | Đạt |
+| TC-78 | Tải CSV từng đơn, tên khách có `=HYPERLINK(...)` và dấu phẩy, nháy kép | Có cả đơn hủy; ô được bọc đúng; công thức bị vô hiệu bằng `'`; SĐT giữ số 0 đầu | Đạt |
 
-Tổng: 23 / 23 đạt (chạy ngày 15/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 42 kiểm thử trong khoảng 9 giây.
+Tổng: 38 / 38 đạt (chạy ngày 16/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 61 kiểm thử (23 đơn vị + 38 API) trong khoảng 12 giây.
 
 ## 4. Kiểm thử giao diện tự động (trình duyệt)
 
-Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy ngày 15/12/2026: **32 / 32 đạt, không có lỗi JavaScript**. Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
+Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy ngày 16/12/2026: **63 / 63 đạt, không có lỗi JavaScript**. Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
 
-Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; bốn trang ở khổ điện thoại 390px không bị tràn ngang.
+Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; báo cáo doanh thu tháng này khớp API, chọn ngày đảo ngược bị báo lỗi, hai nút tải CSV tạo đúng tên file và nội dung; các trang ở khổ điện thoại 390px (kể cả trang báo cáo) không bị tràn ngang.
 
 Ảnh chụp màn hình từ lần chạy này nằm trong `docs/images/` (dữ liệu trong ảnh là dữ liệu kiểm thử).
 

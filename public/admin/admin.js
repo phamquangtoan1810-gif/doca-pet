@@ -215,6 +215,147 @@
     if (e.target.closest('[data-low-only]')) inventoryState.lowOnly = true;
   });
 
+  // ==================== BÁO CÁO DOANH THU ====================
+  // Ngày theo giờ Việt Nam, khớp với cách máy chủ nhóm đơn
+  const DAY_MS = 86400000;
+  const vnDay = (offsetDays) => new Date(Date.now() + 7 * 3600000 + (offsetDays || 0) * DAY_MS).toISOString().slice(0, 10);
+  function monthRange(back) {
+    const today = vnDay();
+    const y = Number(today.slice(0, 4));
+    const m = Number(today.slice(5, 7)) - 1 - back;
+    const first = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+    const last = back ? new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10) : today;
+    return [first, last];
+  }
+  const REPORT_PRESETS = [
+    ['today', 'Hôm nay', () => [vnDay(), vnDay()]],
+    ['7d', '7 ngày qua', () => [vnDay(-6), vnDay()]],
+    ['30d', '30 ngày qua', () => [vnDay(-29), vnDay()]],
+    ['month', 'Tháng này', () => monthRange(0)],
+    ['lastMonth', 'Tháng trước', () => monthRange(1)]
+  ];
+  const reportState = { preset: 'month', from: '', to: '' };
+
+  function dayLabel(day) {
+    return day.slice(8, 10) + '/' + day.slice(5, 7) + '/' + day.slice(0, 4);
+  }
+
+  /** Tải file CSV (cookie đăng nhập đi kèm); lỗi thì báo trên thanh thông báo, không mở trang lỗi */
+  function downloadCsv(type, button) {
+    const query = '?from=' + encodeURIComponent(reportState.from) + '&to=' + encodeURIComponent(reportState.to) + '&type=' + type;
+    button.disabled = true;
+    fetch('/api/admin/reports/revenue.csv' + query, { credentials: 'same-origin' })
+      .then((res) => {
+        if (!res.ok) {
+          return res.json().catch(() => ({})).then((body) => {
+            const err = new Error(body.error || 'Không tải được file (mã ' + res.status + ').');
+            err.status = res.status;
+            throw err;
+          });
+        }
+        const match = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '');
+        return res.blob().then((blob) => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = match ? match[1] : 'bao-cao-doanh-thu.csv';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        });
+      }, () => { throw new Error('Không kết nối được máy chủ.'); })
+      .then(() => { button.disabled = false; }, (err) => {
+        button.disabled = false;
+        if (err.status === 401) { DocaAuth.redirectToLogin(); return; }
+        flash(false, err.message);
+      });
+  }
+
+  function renderReports() {
+    actions.innerHTML = '';
+    if (!reportState.from) {
+      const [from, to] = REPORT_PRESETS.find((p) => p[0] === reportState.preset)[2]();
+      Object.assign(reportState, { from, to });
+    }
+    content.innerHTML = `
+      <div class="adm-tabs" id="reportPresets">
+        ${REPORT_PRESETS.map(([key, label]) => `<button type="button" data-preset="${key}" class="${key === reportState.preset ? 'is-active' : ''}">${label}</button>`).join('')}
+      </div>
+      <form class="adm-filters adm-report-range" id="reportForm" novalidate>
+        <label>Từ ngày <input type="date" id="reportFrom" value="${esc(reportState.from)}" max="${vnDay()}" required></label>
+        <label>Đến ngày <input type="date" id="reportTo" value="${esc(reportState.to)}" max="${vnDay()}" required></label>
+        <button type="submit" class="btn">Xem</button>
+        <span class="adm-report-export">
+          <button type="button" class="btn" data-csv="daily">Tải CSV theo ngày</button>
+          <button type="button" class="btn" data-csv="orders">Tải CSV từng đơn</button>
+        </span>
+      </form>
+      <div id="reportBody"><div class="adm-empty">Đang tải...</div></div>`;
+
+    $('#reportPresets').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-preset]');
+      if (!b) return;
+      const [from, to] = REPORT_PRESETS.find((p) => p[0] === b.dataset.preset)[2]();
+      Object.assign(reportState, { preset: b.dataset.preset, from, to });
+      renderReports();
+    });
+    $('#reportForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const from = $('#reportFrom').value;
+      const to = $('#reportTo').value;
+      if (!from || !to) { flash(false, 'Chọn đủ ngày bắt đầu và ngày kết thúc.'); return; }
+      if (from > to) { flash(false, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.'); return; }
+      Object.assign(reportState, { preset: '', from, to });
+      renderReports();
+    });
+    content.onclick = (e) => {
+      const b = e.target.closest('[data-csv]');
+      if (b) downloadCsv(b.dataset.csv, b);
+    };
+
+    api.get('/api/admin/reports/revenue', { from: reportState.from, to: reportState.to }).then((r) => {
+      const s = r.summary;
+      const activeDays = r.daily.filter((d) => d.orders > 0);
+      const period = r.from === r.to ? dayLabel(r.from) : `${dayLabel(r.from)} – ${dayLabel(r.to)} (${r.days} ngày)`;
+      $('#reportBody').innerHTML = `
+        <p class="muted adm-report-note">Kỳ báo cáo: <strong>${esc(period)}</strong>, tính theo ngày đặt đơn, giờ Việt Nam.
+          Doanh thu là tổng tiền khách phải trả của các đơn không bị hủy, kể cả đơn đang xử lý.</p>
+        <div class="adm-cards" id="reportCards">
+          <div class="adm-card"><span>Doanh thu</span><strong>${vnd(s.revenue)}</strong><small>Đã giao xong: ${vnd(s.completedRevenue)}</small></div>
+          <div class="adm-card"><span>Đã ghi nhận thanh toán</span><strong>${vnd(s.paidRevenue)}</strong><small>Đơn được đánh dấu "Đã thanh toán"</small></div>
+          <div class="adm-card"><span>Số đơn</span><strong>${s.orders}</strong><small>${s.cancelled} đơn bị hủy</small></div>
+          <div class="adm-card"><span>Giá trị trung bình / đơn</span><strong>${vnd(s.averageOrder)}</strong><small>Không tính đơn hủy</small></div>
+          <div class="adm-card"><span>Tiền hàng</span><strong>${vnd(s.subtotal)}</strong><small>Giảm giá: ${vnd(s.discount)} · Phí giao: ${vnd(s.shipping)}</small></div>
+        </div>
+
+        <div class="adm-box">
+          <h3>Theo ngày</h3>
+          ${table(['Ngày', ['Số đơn', 'num'], ['Đơn hủy', 'num'], ['Tiền hàng', 'num'], ['Giảm giá', 'num'], ['Phí giao', 'num'], ['Doanh thu', 'num']],
+            activeDays.length ? activeDays.map((d) => `<tr data-day="${esc(d.day)}"><td>${esc(dayLabel(d.day))}</td><td class="num">${d.orders}</td><td class="num">${d.cancelled}</td><td class="num">${vnd(d.subtotal)}</td><td class="num">${d.discount ? '−' + vnd(d.discount) : vnd(0)}</td><td class="num">${vnd(d.shipping)}</td><td class="num"><strong>${vnd(d.revenue)}</strong></td></tr>`).join('')
+              + `<tr class="adm-total-row"><td>Tổng</td><td class="num">${s.orders}</td><td class="num">${s.cancelled}</td><td class="num">${vnd(s.subtotal)}</td><td class="num">${s.discount ? '−' + vnd(s.discount) : vnd(0)}</td><td class="num">${vnd(s.shipping)}</td><td class="num">${vnd(s.revenue)}</td></tr>` : '',
+            'Không có đơn nào trong kỳ này.')}
+          ${activeDays.length && activeDays.length < r.days ? `<p class="muted adm-report-note">Chỉ liệt kê ${activeDays.length} ngày có đơn. File CSV theo ngày có đủ ${r.days} ngày.</p>` : ''}
+        </div>
+
+        <div class="adm-grid-2">
+          <div class="adm-box">
+            <h3>Bán chạy trong kỳ (theo doanh thu)</h3>
+            ${table(['Mã', 'Sản phẩm', ['Số lượng', 'num'], ['Doanh thu', 'num']],
+              r.topProducts.map((p) => `<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="num">${p.quantity}</td><td class="num">${vnd(p.revenue)}</td></tr>`).join(''),
+              'Chưa có món nào được bán trong kỳ.')}
+          </div>
+          <div class="adm-box">
+            <h3>Theo hình thức thanh toán</h3>
+            ${table(['Hình thức', ['Số đơn', 'num'], ['Doanh thu', 'num']],
+              r.byPayment.map((p) => `<tr><td>${esc(p.label)}</td><td class="num">${p.orders}</td><td class="num">${vnd(p.revenue)}</td></tr>`).join(''),
+              'Không có đơn.')}
+          </div>
+        </div>`;
+    }, (err) => {
+      if (err && err.status === 401) { DocaAuth.redirectToLogin(); return; }
+      $('#reportBody').innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`;
+    });
+  }
+
   // ==================== ĐƠN HÀNG ====================
   const ordersState = { status: '', q: '', page: 1 };
 
@@ -931,6 +1072,7 @@
   // ==================== ĐIỀU HƯỚNG ====================
   const SECTIONS = {
     dashboard: { title: 'Tổng quan', render: renderDashboard },
+    reports: { title: 'Báo cáo doanh thu', render: renderReports },
     orders: { title: 'Đơn hàng', render: renderOrders },
     products: { title: 'Sản phẩm & giá', render: renderProducts },
     inventory: { title: 'Kho hàng', render: renderInventory },
