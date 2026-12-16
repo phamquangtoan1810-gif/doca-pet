@@ -1,6 +1,6 @@
 # Tổng kết đợt cải tiến website DOCA PET
 
-Ngày 16/12/2026. Nhánh `cai-tien-website`, chưa gộp vào `main`.
+Ngày 16/12/2026. Làm trên nhánh `cai-tien-website`, đã gộp vào `main`.
 
 Tài liệu này dành cho người hướng dẫn và chủ cửa hàng. Nội dung: những gì đã thay đổi, kết quả kiểm thử, những gì còn tồn tại, và những gì cửa hàng cần cung cấp trước khi chạy thật.
 
@@ -110,7 +110,6 @@ Các phần đọc lại không thấy lỗi:
 | Phần giữ chỗ cho thanh đầu trang dùng chiều cao đo với 9 danh mục | Thêm danh mục có thể làm trang xê dịch nhẹ lúc tải | Đo lại trong `public/css/layout.css` khi đổi danh mục |
 | Chưa có trang chính sách riêng | Chân trang dẫn tới mục chính sách ở trang Giới thiệu | Làm khi cửa hàng gửi nội dung |
 | Giao định kỳ mới chỉ ghi nhận trên đơn | Cửa hàng phải gọi xác nhận và tự tạo đơn lần sau | Đúng như cách ghi trên website; làm tự động nếu cần |
-| Báo cáo thực tập (`docs/bao-cao-thuc-tap.*`) chưa có phần Phase 2–5 | | Cập nhật khi cần nộp |
 
 ## 7. Trước khi chạy thật, cửa hàng cần
 
