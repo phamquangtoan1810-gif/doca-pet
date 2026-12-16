@@ -391,6 +391,13 @@ test('TC-70 trang sản phẩm: máy chủ chèn tiêu đề, mô tả, canonica
   }
   assert.equal(ld.aggregateRating, undefined);
   assert.equal(ld.review, undefined);
+  // Phần đầu trang được điền sẵn (ảnh tải ngay, không phải chờ JavaScript)
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  assert.ok(html.includes(`<h1 class="pd-title" id="detailTitle">${esc(product.name)}</h1>`));
+  assert.ok(html.includes(`<span id="crumbName">${esc(product.name)}</span>`));
+  assert.ok(html.includes(`<a href="/collections.html?category=${product.category}" id="crumbCategory">${esc(product.categoryLabel)}</a>`));
+  assert.ok(html.includes(`<p class="pd-sku" id="detailSku">Mã sản phẩm: ${product.sku}</p>`));
+  assert.match(html, new RegExp(`<img id="mainProductImg" src="${esc(product.image).replace(/[.?*+()[\]]/g, '\\$&')}" alt="[^"]+" width="800" height="800" fetchpriority="high">`));
   // Đường dẫn không đuôi .html cũng ra cùng nội dung
   const short = await request(app).get('/product?id=dp-001').expect(200);
   assert.equal(jsonLdOf(short.text).sku, product.sku);
@@ -400,6 +407,8 @@ test('TC-71 trang sản phẩm: mã sai trả 404 + noindex; hàng mẫu có noi
   const missing = await request(app).get('/product.html?id=khong-co').expect(404);
   assert.match(missing.text, /<meta name="robots" content="noindex">/);
   assert.match(missing.text, /id="productDetailContainer"/, 'vẫn trả trang để JavaScript báo không tìm thấy');
+  assert.match(missing.text, /<img id="mainProductImg" alt="" [^>]* hidden>/);
+  assert.match(missing.text, /id="detailTitle">Đang tải sản phẩm…</);
   await request(app).get('/product.html').expect(404);
 
   const sample = await request(app).get('/product.html?id=dp-101').expect(200);
@@ -411,6 +420,7 @@ test('TC-71 trang sản phẩm: mã sai trả 404 + noindex; hàng mẫu có noi
     const html = (await request(app).get('/product.html?id=dp-002').expect(200)).text;
     assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
     assert.match(html, /content="Món &quot;đặc biệt&quot; &lt;\/script&gt;/);
+    assert.match(html, /id="detailSubtitle">Món &quot;đặc biệt&quot; &lt;\/script&gt;&lt;script&gt;alert\(1\)/);
     assert.match(jsonLdOf(html).description, /<\/script><script>alert\(1\)/, 'JSON-LD vẫn đọc ra đúng nội dung gốc');
   } finally {
     await db.query('UPDATE products SET short_desc = ? WHERE code = ?', [row.short_desc, 'dp-002']);

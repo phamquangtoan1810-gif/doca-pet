@@ -273,6 +273,11 @@
 
   // ===== Khởi chạy =====
   grid.innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton p-card-skeleton"></div>').join('');
+  // URL có bộ lọc: giữ chỗ cho hàng "đang lọc" ngay từ đầu để lưới không bị đẩy xuống khi dữ liệu về
+  if (state.q || state.pet !== 'all' || state.categories.length || state.needs.length
+      || state.min !== null || state.max !== null || state.instock) {
+    $('activeFilters').hidden = false;
+  }
   DocaCatalog.ready.then(() => {
     products = DocaCatalog.products || [];
     categories = DocaCatalog.categories || [];

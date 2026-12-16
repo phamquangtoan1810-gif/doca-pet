@@ -75,6 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusEl = document.getElementById('resOrderStatus');
     statusEl.textContent = order.status;
     statusEl.classList.toggle('is-cancelled', order.statusCode === 'cancelled');
+    statusEl.dataset.status = order.statusCode;
 
     renderProgress(order);
     renderQr(order);

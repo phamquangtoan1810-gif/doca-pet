@@ -34,6 +34,8 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 | `npm run db:reset` | Xóa CSDL phát triển và tạo lại từ đầu |
 | `npm test` | Chạy kiểm thử (kiểm thử API dùng CSDL riêng `DB_NAME_TEST`, bị xóa mỗi lần chạy) |
 | `npm run test:unit` | Chỉ kiểm thử đơn vị, không cần MySQL |
+| `npm run test:e2e` | Kiểm thử trên Chrome thật (cần MySQL, Chrome) |
+| `npm run test:audit` | Rà soát 23 trang ở 1440 / 1024 / 390 px: truy cập, tương phản, SEO, hiệu năng; ảnh và báo cáo trong `server/tests/e2e/shots/audit/` |
 
 ## Tài liệu
 

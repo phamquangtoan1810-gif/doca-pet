@@ -134,6 +134,31 @@ function renderProductHead(html, product, base) {
     .replace('</head>', tags + '\n</head>');
 }
 
+const SPECIES_TEXT = { cho: 'Cho chó', meo: 'Cho mèo', chung: 'Cho chó và mèo' };
+
+/**
+ * Điền sẵn phần đầu trang chi tiết (ảnh, tên, danh mục, SKU, mô tả) vào HTML.
+ * Ảnh sản phẩm bắt đầu tải ngay, không phải chờ JS tải cả danh mục, và nội dung không bị đẩy khi JS điền.
+ * product.js vẫn điền lại đúng những ô này nên kết quả giống hệt.
+ */
+function prefillProductBody(html, product) {
+  if (!product) return html;
+  const fill = (re, value) => { html = html.replace(re, (m, open, close) => open + escapeHtml(value) + close); };
+  fill(/(<span id="crumbName">)[^<]*(<\/span>)/, product.name);
+  fill(/(<a href="\/collections\.html" id="crumbCategory">)[^<]*(<\/a>)/, product.categoryLabel);
+  html = html.replace('<a href="/collections.html" id="crumbCategory">',
+    `<a href="/collections.html?category=${escapeHtml(encodeURIComponent(product.category))}" id="crumbCategory">`);
+  fill(/(<p class="pd-cat" id="detailCategory">)(<\/p>)/, `${product.categoryLabel} · ${SPECIES_TEXT[product.species] || ''}`);
+  fill(/(<h1 class="pd-title" id="detailTitle">)[^<]*(<\/h1>)/, product.name);
+  if (product.sku) fill(/(<p class="pd-sku" id="detailSku">)(<\/p>)/, 'Mã sản phẩm: ' + product.sku);
+  if (product.shortDesc) fill(/(<p class="pd-desc" id="detailSubtitle">)(<\/p>)/, product.shortDesc);
+  if (product.image) {
+    html = html.replace(/<img id="mainProductImg" alt="" ([^>]*?) hidden>/,
+      (m, attrs) => `<img id="mainProductImg" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" ${attrs}>`);
+  }
+  return html;
+}
+
 function isoDate(value) {
   return new Date(value).toISOString().slice(0, 10);
 }
@@ -173,4 +198,4 @@ function robotsTxt(base) {
   ].join('\n');
 }
 
-module.exports = { baseUrl, renderProductHead, productJsonLd, sitemapXml, robotsTxt, DISALLOW };
+module.exports = { baseUrl, renderProductHead, prefillProductBody, productJsonLd, sitemapXml, robotsTxt, DISALLOW };

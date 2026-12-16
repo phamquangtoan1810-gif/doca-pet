@@ -42,6 +42,13 @@ const DOCA_LOGO = `
     <path d="M12 10.5C12 8.8 13.4 7.5 13.2 5.8M16.2 10C16.2 8.2 17.6 6.8 17.4 5M20 10.8C20 9.2 21 8 20.8 6.5" stroke="#3F6251" stroke-width="1.6" stroke-linecap="round"/>
   </svg>`;
 
+// Ảnh Unsplash nhận tham số w= (độ rộng): tạo srcset để trình duyệt tải bản vừa khung.
+// Ảnh khác (ảnh của cửa hàng, SVG dự phòng) trả chuỗi rỗng, giữ nguyên src.
+function docaSrcset(url, widths) {
+  if (!/^https:\/\/images\.unsplash\.com\/[^?]+\?(?:.*&)?w=\d+/.test(url || '')) return '';
+  return widths.map((w) => url.replace(/([?&])w=\d+/, '$1w=' + w) + ' ' + w + 'w').join(', ');
+}
+
 function docaEscape(text) {
   return String(text == null ? '' : text).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -320,7 +327,8 @@ const DocaComponents = {
       <article class="p-card${soldOut ? ' is-soldout' : ''}" data-product-id="${docaEscape(p.id)}">
         <a href="${url}" class="p-card-media" tabindex="-1" aria-hidden="true">
           <img src="${docaEscape(p.image)}" alt="" width="400" height="400" loading="${opts.eager ? 'eager' : 'lazy'}"
-               onerror="this.onerror=null;this.src='${docaEscape(p.fallbackImage || '/assets/fallback/pate.svg')}'">
+               ${docaSrcset(p.image, [240, 360, 480, 720]) ? `srcset="${docaEscape(docaSrcset(p.image, [240, 360, 480, 720]))}" sizes="(max-width: 760px) 50vw, (max-width: 1024px) 33vw, 25vw"` : ''}
+               onerror="this.onerror=null;this.removeAttribute('srcset');this.src='${docaEscape(p.fallbackImage || '/assets/fallback/pate.svg')}'">
           ${flags.length ? `<span class="p-card-flags">${flags.join('')}</span>` : ''}
         </a>
         <div class="p-card-body">

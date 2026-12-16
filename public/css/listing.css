@@ -91,6 +91,7 @@
 
 .active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); }
 .active-filters[hidden] { display: none; }
+.active-filters:empty { min-height: 36px; } /* giữ chỗ khi chip chưa vẽ (collections.js) */
 .active-filters .chip span { margin-left: 4px; font-size: 1.1em; line-height: 1; }
 
 .listing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

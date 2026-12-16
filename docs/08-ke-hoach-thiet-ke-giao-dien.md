@@ -35,7 +35,7 @@ Giữ nhận diện hiện có: nền kem, xanh rêu, đất nung. Chỉ chỉnh
 | `--c-surface-alt` | `#F1ECE3` | Dải nền phân tách khu vực | |
 | `--c-ink` | `#1F2421` | Chữ chính | 14,8 trên nền |
 | `--c-ink-muted` | `#5C6660` | Chữ phụ | 5,6 trên nền |
-| `--c-ink-faint` | `#6B746E` | Chú thích nhỏ | 4,5 trên nền (thay `#768078` đang chỉ đạt 4,1) |
+| `--c-ink-faint` | `#626B65` | Chú thích nhỏ | 5,2 trên nền, 4,7 trên nền phụ `#F1ECE3` (Phase 4: `#6B746E` chỉ đạt 4,1 trên nền phụ, ví dụ chữ "Đang cập nhật" trong ngăn giỏ hàng) |
 | `--c-brand` | `#2D4A3E` | Nút chính, liên kết, trạng thái đang chọn | 9,1 trên nền |
 | `--c-brand-hover` | `#1F3A30` | Di chuột / nhấn nút chính | |
 | `--c-brand-soft` | `#E9EFEA` | Nền chip đang chọn, nền thông báo thành công | |

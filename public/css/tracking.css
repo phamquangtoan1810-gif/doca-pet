@@ -62,9 +62,11 @@
     color: var(--primary-green);
   }
   
+  /* Nhãn trạng thái theo docs/08 mục 3.5 */
   .status-pill {
-    background: #FFF3E0;
-    color: #E65100;
+    border: 1px solid #C9D8CE;
+    background: var(--c-brand-soft);
+    color: var(--c-brand);
     padding: 6px 14px;
     border-radius: 99px;
     font-size: 0.85rem;
@@ -173,3 +175,12 @@
   .local-order { grid-template-columns: 1fr auto; }
   .local-order-actions { grid-column: 1 / -1; }
 }
+
+  .status-pill { white-space: nowrap; }
+  .status-pill[data-status="pending"] { background: var(--c-warning-soft); color: var(--c-warning); border-color: #EAD3A6; }
+  .status-pill[data-status="completed"] { background: var(--c-brand); color: #fff; border-color: var(--c-brand); }
+  .status-pill[data-status="cancelled"] { background: var(--c-surface-alt); color: var(--c-ink-muted); border-color: var(--c-border-strong); }
+
+  /* Tiêu đề mục trong kết quả tra cứu: là h2 cho đúng thứ tự tiêu đề, giữ cỡ chữ nhỏ như trước */
+  .res-subhead { font-family: var(--font-sans); font-size: 1rem; letter-spacing: 0; }
+  .res-subhead-lg { font-size: 1.125rem; }
