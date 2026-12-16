@@ -3,7 +3,7 @@
  * Tách riêng khỏi server.js để file kiểm thử có thể dùng app mà không cần mở cổng mạng.
  *
  * Luồng một request API:
- *   trình duyệt → securityHeaders → express.json (đọc body) → cookieParser → loadUser (đọc phiên)
+ *   trình duyệt → securityHeaders → compression (nén gzip phản hồi) → express.json (đọc body) → cookieParser → loadUser (đọc phiên)
  *   → router tương ứng (/api/...) → service (nghiệp vụ) → db (MySQL) → trả JSON
  *   → nếu có lỗi ở bất kỳ bước nào: errorHandler trả { error: "..." } kèm mã HTTP
  */
@@ -14,6 +14,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const config = require('./config');
 const { securityHeaders } = require('./middleware/security');
+const { compression } = require('./middleware/compression');
 const { loadUser } = require('./middleware/auth');
 const { HttpError } = require('./utils/http-error');
 
@@ -40,6 +41,7 @@ function createApp() {
   app.set('trust proxy', 1); // đọc đúng IP khách khi chạy sau Nginx / dịch vụ hosting
 
   app.use(securityHeaders);
+  app.use(compression());
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 

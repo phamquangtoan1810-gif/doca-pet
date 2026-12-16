@@ -157,7 +157,9 @@
   .listing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .listing-head { margin-bottom: var(--sp-4); }
+  /* Số sản phẩm luôn nằm dưới tiêu đề. Nếu để chung hàng thì lúc phông dự phòng (rộng hơn) còn hiện,
+     số "106" về sẽ đẩy dòng này xuống hàng rồi kéo lên lại khi phông chính tải xong (CLS 0,41). */
+  .listing-head { margin-bottom: var(--sp-4); flex-direction: column; align-items: flex-start; gap: var(--sp-1); }
   .sort-box label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 @media (prefers-reduced-motion: reduce) {

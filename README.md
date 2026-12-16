@@ -79,7 +79,7 @@ doca-pet/
 ├── server/
 │   ├── src/
 │   │   ├── server.js, app.js, config.js, db.js
-│   │   ├── middleware/         # auth.js (đăng nhập, phân quyền), security.js
+│   │   ├── middleware/         # auth.js (đăng nhập, phân quyền), security.js, compression.js (nén gzip)
 │   │   ├── routes/             # shop.js, auth.js, addresses.js, orders.js, admin.js, pages.js (SEO)
 │   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js, reports.js, seo.js
 │   │   └── utils/              # password.js, validate.js, http-error.js

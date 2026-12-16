@@ -122,7 +122,7 @@ sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d [tên miền]     # cấp HTTPS miễn phí, tự gia hạn
 ```
 
-Nên bật nén gzip ở Nginx (thêm `gzip on; gzip_types text/css application/javascript application/json image/svg+xml;` vào khối `server`) để CSS, JS, JSON nhẹ hơn; máy chủ Node không tự nén để không thêm thư viện.
+Máy chủ Node đã tự nén gzip cho HTML, CSS, JS, JSON, SVG, CSV (`server/src/middleware/compression.js`, dùng `zlib` có sẵn, không thêm thư viện), nên chạy không qua Nginx vẫn được nén. Nếu muốn để Nginx nén thì có thể bật thêm `gzip on;`; Nginx thấy phản hồi đã có `Content-Encoding` thì không nén lại.
 
 Khi chạy sau Nginx, Express cần biết địa chỉ IP thật của khách để giới hạn tần suất đúng người. Việc này đã bật sẵn bằng `app.set('trust proxy', 1)` trong `server/src/app.js`, và Nginx phải gửi header `X-Forwarded-For` như cấu hình trên. Không để cổng 3000 mở ra Internet (chỉ Nginx được gọi vào), nếu không người ngoài có thể tự gửi header giả để né giới hạn.
 

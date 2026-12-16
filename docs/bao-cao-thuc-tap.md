@@ -434,8 +434,8 @@ Chi tiết trong `docs/04-kiem-thu.md` và `docs/05-cai-dat-va-trien-khai.md`.
 
 | Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) |
 |---|---|---|---|
-| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV) | `npm test` | 19 / 19 đạt | 23 / 23 đạt |
-| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 38 / 38 đạt (TC-01 đến TC-78) |
+| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip) | `npm test` | 19 / 19 đạt | 26 / 26 đạt |
+| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) |
 | Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt |
 | Rà soát 23 trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 0 lỗi |
 
@@ -470,13 +470,17 @@ Bộ kiểm thử ở mục 6.1 chỉ kiểm tra chức năng. Đợt đầu em 
 
 Hiệu năng đo ở khổ điện thoại, giả lập mạng 4G chậm và CPU chậm 4 lần, giống cấu hình Lighthouse cho điện thoại. Hai chỉ số em theo dõi: LCP (thời gian hiện nội dung chính, tốt khi ≤ 2,5 s) và CLS (mức độ bố cục bị xê dịch khi tải, tốt khi ≤ 0,1).
 
-| Trang | LCP trước → sau | CLS trước → sau |
+| Trang | LCP: trước → sửa Phase 4 → thêm gzip | CLS: trước → sửa Phase 4 → thêm gzip |
 |---|---|---|
-| Trang chủ | 4,2 s → 1,1 s | 0,159 → 0,041 |
-| Chi tiết sản phẩm | 4,3 s → 2,8 s | 0,731 → 0,026 |
-| Thực đơn | 5,0 s → 3,7 s | 0,171 → 0,065 |
+| Trang chủ | 4,2 s → 1,1 s → 0,8 s | 0,159 → 0,041 → 0,043 |
+| Chi tiết sản phẩm | 4,3 s → 2,8 s → 2,3 s | 0,731 → 0,026 → 0,026 |
+| Thực đơn | 5,0 s → 3,7 s → 2,5 s | 0,171 → 0,065 → 0,001 |
 
-CLS của cả ba trang đã vào mức tốt. LCP của trang chi tiết và trang thực đơn vẫn trên 2,5 s. Nguyên nhân chính em tìm được là danh sách sản phẩm `/api/products` nặng 173 KB khi chưa nén (20 KB nếu nén gzip) và ảnh lấy từ máy chủ Unsplash bên ngoài. Phần nén gzip em để cho Nginx làm khi triển khai (mục 6.6).
+Sau các sửa ở Phase 4, CLS của cả ba trang đã vào mức tốt nhưng LCP của trang chi tiết và trang thực đơn vẫn trên 2,5 s. Nguyên nhân chính em tìm được là danh sách sản phẩm `/api/products` nặng 173 KB và máy chủ Node chưa nén phản hồi.
+
+Lúc đầu em định để Nginx nén khi triển khai. Sau đó em viết thêm một middleware nén gzip cho Node (`server/src/middleware/compression.js`), dùng thư viện `zlib` có sẵn nên không phải cài thêm gói nào. Middleware chỉ nén phản hồi dạng chữ từ 1 KB trở lên (HTML, CSS, JS, JSON, SVG, CSV). Ảnh, video, request HEAD và video tải từng đoạn (mã 206) được gửi nguyên. `/api/products` giảm từ 172,6 KB xuống 19,8 KB. Một chỗ em phải để ý là ETag: file đã nén phải dùng ETag yếu (`W/...`), nếu không thì trình duyệt có thể dùng nhầm bản đệm. Kiểm thử TC-80 kiểm tra trình duyệt gửi lại ETag này thì vẫn nhận 304.
+
+Sau khi thêm gzip, LCP trang thực đơn còn 2,46 s, vừa dưới ngưỡng. Ảnh vẫn lấy từ máy chủ Unsplash bên ngoài nên tốc độ còn phụ thuộc vào đó.
 
 Lần chạy cuối không còn lỗi nào. Các lỗi tìm được và cách sửa em ghi ở mục 6.5, từ dòng 9 trở đi.
 
@@ -520,8 +524,9 @@ Kết quả đối chiếu và danh sách việc cửa hàng cần làm trước
 | 16 | Tiêu đề nhảy cấp (`h1` xuống `h3`, `h4`) ở bốn trang | Chọn thẻ tiêu đề theo cỡ chữ | Đổi cấp thẻ, giữ cỡ chữ bằng CSS |
 | 17 | Khi chạy thật mà quên khai báo `SITE_URL`, sitemap và thẻ chia sẻ lấy tên miền từ header `Host` của request, mà header này người gửi tự đặt được | Thiếu cấu hình | Máy chủ in cảnh báo lúc khởi động nếu thiếu `SITE_URL` |
 | 18 | Hủy đơn thất bại ở trang theo dõi thì hiện hộp `alert` của trình duyệt | Mã cũ | Đổi sang thông báo trong trang như các chỗ khác |
+| 19 | Sau khi bật gzip, CLS trang thực đơn trên điện thoại tăng từ 0,065 lên 0,414: dòng "106 sản phẩm" xuống hàng rồi lên lại | Dữ liệu về sớm hơn phông chữ. Lúc phông dự phòng còn hiện, tiêu đề rộng 251 px thay vì 227 px nên không còn chỗ cho số sản phẩm | Dưới 640 px, số sản phẩm luôn nằm dưới tiêu đề. CLS còn 0,001 |
 
-Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này.
+Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này.
 
 ### 6.6. Môi trường và triển khai
 
@@ -546,7 +551,7 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 
 - Website chạy được: khách đặt hàng thì đơn vào cơ sở dữ liệu, nhân viên thấy và xử lý trong trang quản trị.
 - 14 trang bán hàng, 1 trang quản trị 10 mục, khoảng 50 đường dẫn API, 11 bảng dữ liệu.
-- 61 kiểm thử tự động (23 đơn vị, 38 API), 63 bước kiểm thử trên trình duyệt, 1 script rà soát 23 trang ở 3 khổ màn hình.
+- 66 kiểm thử tự động (26 đơn vị, 40 API), 63 bước kiểm thử trên trình duyệt, 1 script rà soát 23 trang ở 3 khổ màn hình.
 - Giao diện thống nhất một bộ màu, chữ, header, footer và giỏ hàng trên mọi trang; trang sản phẩm có dữ liệu cho Google và mạng xã hội.
 - Nội dung chưa có căn cứ đã được bỏ và liệt kê lại để cửa hàng duyệt.
 - Tài liệu: khảo sát và yêu cầu, thiết kế, API, kiểm thử, cài đặt và triển khai, hướng dẫn sử dụng cho khách và cho quản trị viên; đánh giá hiện trạng, kế hoạch giao diện, danh sách nội dung cần xác nhận, tổng kết đợt cải tiến (`docs/07` đến `docs/10`).
@@ -564,7 +569,6 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 | Bản vẽ Figma | Chưa làm. Thiết kế được mô tả bằng chữ trong `docs/08` |
 | Ảnh sản phẩm thật | Đang dùng ảnh nguyên liệu từ Unsplash, chờ cửa hàng chụp ảnh |
 | Trang chính sách giao hàng, đổi trả, bảo mật | Chờ cửa hàng gửi nội dung |
-| Nén gzip | Để Nginx làm khi triển khai; nếu không dùng Nginx thì phải thêm vào Node |
 | 7 trang phụ (404, Giới thiệu, Góc dinh dưỡng, Liên hệ, Đăng nhập, Đăng ký, Theo dõi đơn) | Vẫn tải file CSS cũ `style.css` (khoảng 79 KB) bên cạnh file mới |
 | Nội dung cần cửa hàng xác nhận | Số liệu dinh dưỡng từng món, mức phí giao, quy trình và thời hạn bảo quản; liệt kê trong `docs/09` |
 | Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền |
@@ -603,6 +607,7 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Một câu như "4.9 sao, 128 đánh giá" trông vô hại nhưng là thông tin sai với khách. Câu nào trên website chưa có căn cứ thì bỏ hoặc ghi "đang cập nhật", rồi đưa vào danh sách để cửa hàng xác nhận.
 - Màu chữ nhìn vẫn đọc được chưa chắc đã đạt chuẩn tương phản. Phải đo trên từng màu nền, vì cùng một màu chữ có thể đạt trên nền trắng mà không đạt trên nền kem.
 - Trang tải nhanh hay chậm trên máy em không nói lên nhiều. Phải giả lập mạng và CPU yếu thì mới thấy trang chi tiết bị xê dịch bố cục rất mạnh (CLS 0,731).
+- Sửa cho trang nhanh hơn có thể làm lộ lỗi khác, vì thứ tự các phần tải xong bị đổi. Sau mỗi lần sửa hiệu năng phải đo lại toàn bộ chứ không chỉ chỉ số mình đang nhắm tới.
 - Thay đổi lớn nên chia thành nhiều bước nhỏ, mỗi bước một commit và chạy lại kiểm thử. Khi có lỗi thì biết ngay bước nào gây ra.
 - [Thêm điều bạn tự rút ra]
 
