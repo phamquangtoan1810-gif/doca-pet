@@ -3,6 +3,7 @@ Ghi chú cho người viết (xóa trước khi nộp):
 - Thay mọi chỗ [ ] bằng thông tin thật. Không điền số liệu khảo sát nếu chưa thật sự phỏng vấn doanh nghiệp.
 - Mục 7.3 ghi phần có AI hỗ trợ: sửa lại cho đúng với cách bạn đã làm, không xóa mục này.
 - Ảnh minh họa lấy trong docs/images/. Khi chuyển sang Word, chèn ảnh vào đúng vị trí "Hình ...".
+- Ảnh 01–23 chụp giao diện sau giai đoạn đầu (trước đợt cải tiến). Ảnh 30–37 chụp giao diện sau đợt cải tiến (Phase 1–5), lấy từ lần chạy npm run test:audit ngày 16/12/2026 trên cơ sở dữ liệu kiểm thử.
 -->
 
 **TRƯỜNG [ ]**
@@ -136,7 +137,9 @@ Em cho phép đặt hàng không cần tài khoản vì [lý do theo khảo sát
 
 ### 2.5. Yêu cầu chức năng
 
-Danh sách đầy đủ 23 chức năng (mã F01–F23) cùng mức ưu tiên nằm trong `docs/01-khao-sat-va-yeu-cau.md`. 17 chức năng bắt buộc đã hoàn thành; trong 6 chức năng mở rộng, có 1 làm xong, 1 làm một phần, 4 chưa làm.
+Danh sách đầy đủ 27 chức năng (mã F01–F27) cùng mức ưu tiên nằm trong `docs/01-khao-sat-va-yeu-cau.md`. Ban đầu có 23 chức năng; 4 chức năng F24–F27 (sổ địa chỉ, giá gốc, báo cáo doanh thu, SEO cho từng sản phẩm) được thêm trong đợt cải tiến ở mục 5.6.
+
+17 chức năng bắt buộc đã hoàn thành. Trong 10 chức năng mở rộng, có 5 làm xong, 1 làm một phần, 4 chưa làm.
 
 ### 2.6. Yêu cầu phi chức năng
 
@@ -161,6 +164,7 @@ Danh sách đầy đủ 23 chức năng (mã F01–F23) cùng mức ưu tiên n�
 | Cơ sở dữ liệu | MySQL (chạy bằng MariaDB 10.4 của XAMPP) | Dữ liệu bán hàng có quan hệ rõ ràng: đơn, dòng đơn, sản phẩm, quy cách. Cần giao dịch để trừ kho đúng |
 | Thư viện | `mysql2`, `jsonwebtoken`, `cookie-parser`, `dotenv` | Mỗi thư viện làm một việc: kết nối MySQL, tạo phiên đăng nhập, đọc cookie, đọc file cấu hình |
 | Kiểm thử | `node:test` (có sẵn trong Node), `supertest` | Không cần cài thêm khung kiểm thử lớn. `supertest` gửi request thẳng vào ứng dụng mà không cần mở cổng |
+| Kiểm thử trên trình duyệt | Chrome điều khiển qua Chrome DevTools Protocol | Dùng Chrome có sẵn trên máy, gửi lệnh qua WebSocket. Không phải cài Puppeteer hay Playwright |
 | Công cụ | Visual Studio Code, Git, XAMPP, Chrome DevTools | |
 
 Một số khái niệm em phải tìm hiểu trong quá trình làm:
@@ -182,7 +186,7 @@ Hệ thống chia ba lớp:
 
 1. **Trình duyệt:** trang bán hàng và trang quản trị. Trình duyệt chỉ hiển thị và gửi yêu cầu. Giỏ hàng để trong `localStorage` cho khách chưa đăng nhập vẫn chọn món được, nhưng số tiền trong giỏ chỉ dùng để hiển thị.
 2. **Máy chủ Node.js + Express:** nhận yêu cầu, kiểm tra quyền, kiểm tra dữ liệu, tính tiền, đọc ghi cơ sở dữ liệu.
-3. **MySQL:** 10 bảng.
+3. **MySQL:** 11 bảng.
 
 Mã máy chủ chia theo tầng:
 
@@ -222,7 +226,7 @@ Khi đơn COD chuyển sang "Đã giao", trạng thái thanh toán tự đổi t
 
 ### 4.5. Cơ sở dữ liệu
 
-10 bảng: `users`, `categories`, `products`, `product_variants`, `vouchers`, `orders`, `order_items`, `order_status_history`, `inventory_logs`, `contact_messages`.
+11 bảng: `users`, `user_addresses`, `categories`, `products`, `product_variants`, `vouchers`, `orders`, `order_items`, `order_status_history`, `inventory_logs`, `contact_messages`. Bảng `user_addresses` (sổ địa chỉ) và cột `compare_at_price` (giá gốc) của `product_variants` được thêm trong đợt cải tiến (mục 5.6).
 
 [Hình 4.5: ERD]
 
@@ -237,15 +241,24 @@ Các quyết định em cân nhắc lâu nhất:
 
 ### 4.6. Giao diện
 
-Giữ nguyên phong cách của bản có sẵn: nền màu kem, chữ tiêu đề kiểu có chân (Fraunces), nút chính màu đất nung, màu xanh lá xám cho trạng thái tốt. Trang quản trị dùng giao diện đơn giản hơn, ưu tiên bảng dữ liệu dễ đọc.
+Ở giai đoạn đầu, em giữ nguyên phong cách của bản có sẵn: nền màu kem, chữ tiêu đề kiểu có chân (Fraunces), nút chính màu đất nung. Trang quản trị dùng giao diện đơn giản hơn, ưu tiên bảng dữ liệu dễ đọc.
 
-Bản vẽ Figma: [ ] (em chưa làm, giao diện được dựng thẳng bằng HTML/CSS).
+Trong đợt cải tiến, em viết lại phần thiết kế thành tài liệu `docs/08-ke-hoach-thiet-ke-giao-dien.md` và gom màu, chữ, khoảng cách về một file `public/css/tokens.css`. Một số thay đổi chính, đã được người hướng dẫn duyệt:
+
+- Nút chính đổi sang màu xanh rêu `#2D4A3E`. Màu đất nung chỉ dùng cho giá khuyến mãi, để khách nhìn là biết chỗ nào đang giảm giá.
+- Toàn site dùng một họ chữ thường là Be Vietnam Pro (trước đó trang chủ và trang phụ dùng hai font khác nhau). Tiêu đề vẫn dùng Fraunces.
+- Logo là biểu tượng bát vẽ bằng SVG, dòng phụ "Bếp ăn chó mèo".
+- Icon vẽ bằng SVG nét đều, thay cho emoji vì emoji hiện khác nhau trên mỗi máy.
+
+Bản vẽ Figma: [ ] (em chưa làm; thiết kế được mô tả bằng chữ và bảng trong `docs/08`, rồi dựng thẳng bằng HTML/CSS).
 
 ---
 
 ## Chương 5. Xây dựng hệ thống
 
 Phần này trình bày theo các giai đoạn trong kế hoạch thực tập. Thời gian từng giai đoạn em ghi ở Phụ lục A.
+
+Việc xây dựng chia làm hai đợt. Đợt đầu (mục 5.1 đến 5.5) đưa website từ bản giao diện tĩnh thành hệ thống có máy chủ, cơ sở dữ liệu và trang quản trị. Đợt sau (mục 5.6, 5.7) là đợt cải tiến: em đánh giá lại toàn bộ website, lập kế hoạch giao diện, rồi sửa theo từng bước.
 
 ### 5.1. Sửa bản giao diện có sẵn
 
@@ -261,7 +274,7 @@ Phần này trình bày theo các giai đoạn trong kế hoạch thực tập. 
 
 ### 5.2. Cơ sở dữ liệu và dữ liệu mẫu
 
-- `server/database/schema.sql`: tạo 10 bảng.
+- `server/database/schema.sql`: tạo các bảng (10 bảng ở giai đoạn này, thêm `user_addresses` ở mục 5.6).
 - `server/database/init.js`: chạy file trên. Khi có tham số `--reset` thì xóa và tạo lại cơ sở dữ liệu.
 - `server/database/seed/`: nạp 100 món từ dữ liệu cũ, 6 phụ kiện mẫu, 3 mã giảm giá và tài khoản quản trị.
 
@@ -311,7 +324,7 @@ Tách thành các hàm không đụng đến cơ sở dữ liệu nên kiểm th
 
 ### 5.5. Trang quản trị
 
-Địa chỉ `/admin/`, gồm 9 mục:
+Địa chỉ `/admin/`. Ở đợt đầu có 9 mục như bảng dưới; mục thứ 10 "Báo cáo" được thêm sau (mục 5.7).
 
 | Mục | Nội dung | Quyền |
 |---|---|---|
@@ -331,6 +344,86 @@ Trang quản trị chỉ hiện những nút chuyển trạng thái được ph�
 [Hình 5.6: Chi tiết đơn — docs/images/12-admin-chi-tiet-don.png]
 [Hình 5.7: Sửa sản phẩm và giá — docs/images/14-admin-sua-gia.png]
 
+### 5.6. Đợt cải tiến giao diện và chức năng
+
+Sau khi phần bán hàng chạy được, người hướng dẫn giao thêm một đợt cải tiến với yêu cầu ghi trong file `PROJECT.md`. Đợt này chia năm giai đoạn (Phase 1 đến Phase 5). Mục này trình bày Phase 1 đến Phase 3; Phase 4 và Phase 5 là phần kiểm thử, em ghi ở Chương 6.
+
+Yêu cầu đi kèm đợt cải tiến, em dùng làm tiêu chí kiểm tra lại ở cuối đợt:
+
+- Không thay dữ liệu thật từ API bằng dữ liệu giả.
+- Không đổi màu thương hiệu, logo khi không có lý do.
+- Không thêm thư viện khi không cần.
+- Không xóa tính năng đang chạy.
+- Commit Git trước mỗi thay đổi lớn.
+- Chưa kiểm thử thì không báo là xong.
+- Thông tin dinh dưỡng và cách dùng phải có căn cứ, không tự đặt ra.
+
+**a) Phase 1: đánh giá hiện trạng** (`docs/07-danh-gia-hien-trang-va-ke-hoach.md`)
+
+Em đọc lại mã nguồn và mở từng trang, rồi xếp các vấn đề theo ba mức. Những điểm chính:
+
+- **Nội dung chưa có căn cứ.** Trang chi tiết ghi "4.9 (128 đánh giá thực tế)" trong khi website chưa có chức năng đánh giá. Huy hiệu "Chuẩn FEDIAF", "Không chất bảo quản" hiện cả trên sản phẩm phụ kiện. Hotline và địa chỉ ở chân trang trông như số mẫu.
+- **Hai cửa hàng song song.** Trang chủ là một trang đơn (`app.js`, 58 KB) có header, bộ lọc, giỏ hàng riêng. Các trang còn lại dùng header khác, bộ lọc khác, font khác.
+- **Chưa có SEO cho từng sản phẩm.** Trang chi tiết có tiêu đề cố định "Chi tiết món ăn", nội dung do JavaScript vẽ nên Google và Facebook không đọc được tên, giá.
+- **Rủi ro Git.** Toàn bộ phần máy chủ lúc đó chưa được commit. Em commit hiện trạng trước khi sửa gì khác.
+
+Các câu và số liệu bị bỏ vì chưa có căn cứ, em liệt kê trong `docs/09-noi-dung-can-xac-nhan.md` để cửa hàng duyệt lại.
+
+**b) Phase 2: kế hoạch giao diện** (`docs/08-ke-hoach-thiet-ke-giao-dien.md`)
+
+Tài liệu này mô tả hệ thống màu, chữ, khoảng cách, các thành phần dùng chung (nút, ô nhập, thẻ sản phẩm, nhãn trạng thái đơn) và bố cục từng trang. Có bốn điểm em không tự quyết mà hỏi người hướng dẫn, cả bốn đều được duyệt theo đề xuất:
+
+| # | Câu hỏi | Quyết định |
+|---|---|---|
+| 1 | Logo và dòng phụ | Biểu tượng bát vẽ bằng SVG, dòng phụ "Bếp ăn chó mèo" |
+| 2 | Màu nút chính | Xanh rêu `#2D4A3E`; đất nung dành cho giá khuyến mãi |
+| 3 | Cách ghi lựa chọn giao định kỳ | "Đăng ký giao định kỳ (giảm 10%): cửa hàng gọi xác nhận lịch giao", vì website chưa tự tạo đơn lặp lại |
+| 4 | Video đầu trang chủ | Giữ video, hạ chiều cao tối đa 480 px; đổi khi có ảnh sản phẩm thật |
+
+**c) Phase 3: làm theo kế hoạch**
+
+Em làm 11 bước, mỗi bước một commit. Sau mỗi bước em chạy lại toàn bộ kiểm thử rồi mới sang bước sau.
+
+| Bước | Nội dung |
+|---|---|
+| 1 | Đưa kịch bản kiểm thử trên Chrome vào repo (`npm run test:e2e`). Trước đó script nằm trong thư mục tạm trên máy em, người khác không chạy lại được |
+| 2 | Tạo `tokens.css`, thống nhất font, nút dùng chung |
+| 3 | Bỏ nội dung không có căn cứ. Thông tin liên hệ, tài khoản ngân hàng lấy từ file `.env`; chưa điền thì trang ghi "Đang cập nhật" |
+| 4 | Header, footer, ngăn kéo giỏ hàng dùng chung cho mọi trang; header có ô tìm kiếm |
+| 5 | Trang chủ mới chỉ còn vai trò giới thiệu. Công cụ tính khẩu phần và hướng dẫn đổi bữa tách thành trang riêng; đường dẫn cũ như `/#khau-phan` vẫn tự chuyển tới trang mới |
+| 6 | Trang thực đơn: lọc theo loài, danh mục, nhu cầu, khoảng giá, còn hàng; nút "Xem thêm" (24 món mỗi lần); bộ lọc lưu trên đường dẫn nên gửi link cho người khác vẫn giữ bộ lọc; trên điện thoại bộ lọc mở thành bảng trượt |
+| 7 | Trang chi tiết: mã SKU, giá gốc gạch ngang (thêm cột `compare_at_price`), thanh mua cố định trên điện thoại |
+| 8 | Trang thanh toán: cách giao và phí lấy từ máy chủ, báo lỗi ngay tại từng ô, nút đặt hàng cố định ở đáy màn hình điện thoại |
+| 9 | Trang tài khoản mới: đơn hàng (có nút Mua lại), sổ địa chỉ (tối đa 10 địa chỉ), thông tin cá nhân, đổi mật khẩu |
+| 10 | Trang quản trị dùng chung màu và chữ với trang bán hàng; ô nhập giá gốc |
+| 11 | SEO: máy chủ chèn tiêu đề, mô tả, ảnh chia sẻ và dữ liệu cấu trúc (JSON-LD `Product`) vào HTML của từng trang sản phẩm; tạo `sitemap.xml`, `robots.txt` từ dữ liệu thật; đặt thời gian lưu đệm cho file tĩnh |
+
+Ở bước 11, em không đưa điểm đánh giá vào dữ liệu cấu trúc, vì website chưa có đánh giá thật. Sản phẩm mẫu `MAU-...` và các trang riêng tư (tài khoản, thanh toán, theo dõi đơn) được đánh dấu không cho Google lập chỉ mục.
+
+Một chỗ em phải cân nhắc: để làm phần SEO mà không viết lại trang chi tiết bằng framework, máy chủ đọc file `product.html`, thay các thẻ trong `<head>` rồi mới trả về. Cách này không cần thêm thư viện nào. Các giá trị chèn vào đều được escape để tên sản phẩm có ký tự đặc biệt không phá được HTML.
+
+[Hình 5.8: Trang chủ sau đợt cải tiến — docs/images/30-trang-chu-moi.png]
+[Hình 5.9: Trang thực đơn có bộ lọc — docs/images/31-thuc-don-moi.png]
+[Hình 5.10: Trang chi tiết sản phẩm — docs/images/32-chi-tiet-moi.png]
+[Hình 5.11: Trang thanh toán — docs/images/33-thanh-toan-moi.png]
+[Hình 5.12: Trang tài khoản, mục sổ địa chỉ — docs/images/34-tai-khoan-moi.png]
+
+### 5.7. Báo cáo doanh thu và xuất CSV
+
+Mục "Tổng quan" trong trang quản trị chỉ tính theo số ngày gần nhất (mặc định 30 ngày) và không xuất ra file được. Cửa hàng cần xem doanh thu theo khoảng ngày bất kỳ và mở được bằng Excel, nên em thêm mục "Báo cáo".
+
+- Chọn nhanh: hôm nay, 7 ngày, 30 ngày, tháng này, tháng trước; hoặc tự chọn từ ngày đến ngày, tối đa 366 ngày.
+- Số liệu: doanh thu, số đơn, đơn hủy, giá trị trung bình, tiền hàng, giảm giá, phí giao; bảng theo từng ngày, theo hình thức thanh toán, 10 món bán chạy.
+- Tải hai loại file CSV: tổng hợp theo ngày, hoặc danh sách từng đơn.
+
+Ba lỗi em gặp hoặc phải đề phòng khi làm phần này:
+
+1. **Ngày lệch múi giờ.** Cơ sở dữ liệu lưu giờ UTC. Nếu lọc "từ 01/12" theo UTC thì đơn đặt lúc 6 giờ sáng ngày 01/12 (giờ Việt Nam) bị tính vào ngày 30/11. Em đổi khoảng ngày sang giờ Việt Nam trước khi truy vấn, và nhóm theo ngày bằng `CONVERT_TZ(..., '+07:00')`. Kiểm thử TC-75 có các đơn đặt lúc 23h59 và 0h00, 0h30 giờ Việt Nam để kiểm tra đúng ranh giới ngày.
+2. **Excel đọc sai tiếng Việt và mất số 0 đầu.** File CSV không có BOM thì Excel mở ra bị lỗi dấu. Số điện thoại `0908...` bị Excel hiểu là số và bỏ số 0. Em thêm BOM ở đầu file và ghi số điện thoại dưới dạng chữ.
+3. **Chèn công thức vào CSV.** Nếu khách đặt tên là `=HYPERLINK(...)` thì khi nhân viên mở file, Excel sẽ chạy như công thức. Ô nào bắt đầu bằng `=`, `+`, `-`, `@` đều được thêm dấu `'` phía trước.
+
+[Hình 5.13: Trang quản trị, mục Báo cáo — docs/images/35-admin-bao-cao.png]
+
 ---
 
 ## Chương 6. Kiểm thử và triển khai
@@ -339,11 +432,14 @@ Chi tiết trong `docs/04-kiem-thu.md` và `docs/05-cai-dat-va-trien-khai.md`.
 
 ### 6.1. Kiểm thử tự động
 
-| Loại | Số lượng | Kết quả (15/12/2026) |
-|---|---|---|
-| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật) | 19 | 19 đạt |
-| Kiểm thử API (TC-01 đến TC-61) | 23 | 23 đạt |
-| Kiểm thử trên trình duyệt (Chrome headless) | 32 | 32 đạt, không có lỗi JavaScript |
+| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) |
+|---|---|---|---|
+| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV) | `npm test` | 19 / 19 đạt | 23 / 23 đạt |
+| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 38 / 38 đạt (TC-01 đến TC-78) |
+| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt |
+| Rà soát 23 trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 0 lỗi |
+
+Ở cả hai lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào.
 
 Kiểm thử API chạy trên một cơ sở dữ liệu riêng (`doca_pet_test`). Cơ sở dữ liệu này bị xóa và tạo lại mỗi lần chạy, nên không đụng đến dữ liệu đang dùng.
 
@@ -358,13 +454,51 @@ Một số test case em thấy có ý nghĩa nhất:
 | TC-53 | Đổi giá → đơn mới theo giá mới, đơn cũ giữ giá cũ |
 | TC-60 | Nhập `' OR 1=1 --` vào ô tìm đơn → không lỗi, không lộ toàn bộ đơn |
 
-Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang.
+Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV.
 
-### 6.2. Kiểm thử thủ công
+### 6.2. Rà soát giao diện, truy cập và hiệu năng (Phase 4)
+
+Bộ kiểm thử ở mục 6.1 chỉ kiểm tra chức năng. Đợt đầu em đã gặp ba lỗi giao diện mà kiểm thử vẫn đạt (lỗi 6, 7, 8 ở mục 6.5), nên ở Phase 4 em viết thêm script `server/tests/e2e/audit.js` (lệnh `npm run test:audit`). Script mở 23 trang, mỗi trang ở ba khổ màn hình 1440, 1024 và 390 px, chụp ảnh toàn trang để em xem lại bằng mắt, và kiểm tra:
+
+- trang có bị tràn ngang không;
+- ảnh lỗi, ảnh thiếu chữ thay thế (`alt`), ảnh thiếu kích thước;
+- nút và ô nhập có tên cho trình đọc màn hình không, có `id` nào trùng không;
+- thứ tự tiêu đề (không nhảy từ `h1` xuống `h3`);
+- độ tương phản chữ theo chuẩn WCAG AA (tối thiểu 4,5:1 với chữ thường);
+- vùng bấm trên điện thoại không nhỏ hơn 24 px;
+- thẻ SEO: tiêu đề, mô tả, ngôn ngữ; trang riêng tư phải có `noindex`.
+
+Hiệu năng đo ở khổ điện thoại, giả lập mạng 4G chậm và CPU chậm 4 lần, giống cấu hình Lighthouse cho điện thoại. Hai chỉ số em theo dõi: LCP (thời gian hiện nội dung chính, tốt khi ≤ 2,5 s) và CLS (mức độ bố cục bị xê dịch khi tải, tốt khi ≤ 0,1).
+
+| Trang | LCP trước → sau | CLS trước → sau |
+|---|---|---|
+| Trang chủ | 4,2 s → 1,1 s | 0,159 → 0,041 |
+| Chi tiết sản phẩm | 4,3 s → 2,8 s | 0,731 → 0,026 |
+| Thực đơn | 5,0 s → 3,7 s | 0,171 → 0,065 |
+
+CLS của cả ba trang đã vào mức tốt. LCP của trang chi tiết và trang thực đơn vẫn trên 2,5 s. Nguyên nhân chính em tìm được là danh sách sản phẩm `/api/products` nặng 173 KB khi chưa nén (20 KB nếu nén gzip) và ảnh lấy từ máy chủ Unsplash bên ngoài. Phần nén gzip em để cho Nginx làm khi triển khai (mục 6.6).
+
+Lần chạy cuối không còn lỗi nào. Các lỗi tìm được và cách sửa em ghi ở mục 6.5, từ dòng 9 trở đi.
+
+### 6.3. Rà soát cuối (Phase 5)
+
+Ở Phase 5, em đọc lại mã của đợt cải tiến và đối chiếu từng yêu cầu trong `PROJECT.md` (mục 5.6). Ngoài chạy lại toàn bộ kiểm thử, em làm thêm:
+
+| Việc | Kết quả |
+|---|---|
+| Kiểm tra liên kết nội bộ trên 17 trang | 87 địa chỉ, không có liên kết hỏng |
+| `npm audit --omit=dev` (lỗ hổng trong thư viện) | 0 lỗ hổng |
+| Bấm Tab 25 lần trên 7 trang chính | Lần nào cũng thấy viền focus, người dùng bàn phím biết mình đang ở đâu |
+| Đọc lại các chỗ đưa dữ liệu vào HTML và các câu SQL | Đều qua hàm escape; câu SQL đều có tham số |
+| Kiểm tra quyền của API mới (sổ địa chỉ, báo cáo) | Đều yêu cầu đăng nhập và đúng vai trò |
+
+Kết quả đối chiếu và danh sách việc cửa hàng cần làm trước khi chạy thật nằm trong `docs/10-tong-ket.md`.
+
+### 6.4. Kiểm thử thủ công
 
 [Điền kết quả bảng UI-01 đến UI-14 trong docs/04-kiem-thu.md sau khi tự kiểm tra trên điện thoại thật.]
 
-### 6.3. Lỗi phát hiện và cách sửa
+### 6.5. Lỗi phát hiện và cách sửa
 
 | # | Lỗi | Nguyên nhân | Cách sửa |
 |---|---|---|---|
@@ -376,10 +510,20 @@ Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Scr
 | 6 | Header các trang phụ bị đẩy xuống dòng, đè lên nội dung | Trang chủ và trang phụ dùng chung tên lớp CSS `.header-inner` | Viết quy tắc riêng cho header trang phụ |
 | 7 | Biểu đồ doanh thu xếp đơn đặt lúc 0h–7h sáng vào ngày hôm trước | Nhóm theo ngày UTC | Nhóm theo giờ Việt Nam (UTC+7) |
 | 8 | Nút "Tra cứu đơn" bị ép thành 3 dòng chữ | Thêm ô số điện thoại nhưng khung form không nới ra | Nới khung, giữ chữ trên một dòng |
+| 9 | Chữ chú thích (ví dụ "Đang cập nhật" ở chân trang) chỉ đạt tương phản 4,1:1 trên nền phụ | Màu `#6B746E` chỉ được kiểm trên nền chính | Đổi sang `#626B65`, đạt từ 4,68:1 trên mọi nền |
+| 10 | Nhãn trạng thái ở trang theo dõi đơn: chữ cam trên nền cam nhạt (3,46:1), mọi trạng thái cùng một màu, bị xuống hai dòng trên điện thoại | Trang này còn CSS cũ trước Phase 3 | Dùng bảng màu trạng thái trong `docs/08`, giữ chữ trên một dòng |
+| 11 | Ô tìm kiếm, ô lọc và các ô trong bảng ở trang quản trị không có tên cho trình đọc màn hình | Chỉ có chữ gợi ý (placeholder) | Thêm `aria-label` |
+| 12 | Mọi trang bị đẩy xuống 97–154 px khi tải chậm | Header do JavaScript dựng sau khi nội dung đã hiện | Giữ sẵn chiều cao cho vùng header khi còn trống |
+| 13 | Trang chi tiết có CLS 0,731, LCP 4,3 s | Ảnh và tên sản phẩm chỉ hiện sau khi tải xong cả danh mục | Máy chủ điền sẵn ảnh, tên, danh mục, SKU, mô tả vào HTML |
+| 14 | Trang chủ tải ảnh nền rộng 1920 px cả trên điện thoại | Ảnh chưa có `srcset` | Thêm `srcset` để trình duyệt chọn ảnh vừa khổ màn hình |
+| 15 | Ở khổ 961–1180 px không bấm được mục "Đồ chơi & phụ kiện" bằng chuột | Thanh danh mục cuộn ngang nhưng ẩn thanh cuộn | Cho thanh danh mục xuống hàng ở khổ này; thêm quy tắc tìm vùng cuộn ẩn vào script rà soát |
+| 16 | Tiêu đề nhảy cấp (`h1` xuống `h3`, `h4`) ở bốn trang | Chọn thẻ tiêu đề theo cỡ chữ | Đổi cấp thẻ, giữ cỡ chữ bằng CSS |
+| 17 | Khi chạy thật mà quên khai báo `SITE_URL`, sitemap và thẻ chia sẻ lấy tên miền từ header `Host` của request, mà header này người gửi tự đặt được | Thiếu cấu hình | Máy chủ in cảnh báo lúc khởi động nếu thiếu `SITE_URL` |
+| 18 | Hủy đơn thất bại ở trang theo dõi thì hiện hộp `alert` của trình duyệt | Mã cũ | Đổi sang thông báo trong trang như các chỗ khác |
 
-Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được.
+Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này.
 
-### 6.4. Môi trường và triển khai
+### 6.6. Môi trường và triển khai
 
 | | Phát triển | Kiểm thử | Vận hành |
 |---|---|---|---|
@@ -388,6 +532,7 @@ Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấ
 
 - Mật khẩu và khóa bí mật nằm trong file `.env`, không đưa lên GitHub.
 - Thông tin tài khoản ngân hàng nhận chuyển khoản cũng để trong `.env`. Để trống thì trang web không hiện mã QR, tránh khách chuyển tiền vào một tài khoản mẫu.
+- Từ đợt cải tiến, địa chỉ, hotline, email, giờ mở cửa, tên pháp lý của cửa hàng (`SHOP_...`) và tên miền (`SITE_URL`) cũng khai báo trong `.env`. Chưa điền thì trang ghi "Đang cập nhật" thay vì hiện số mẫu.
 
 Trong kỳ thực tập, website mới chạy trên máy cá nhân. Hướng dẫn triển khai lên VPS (Nginx, PM2, HTTPS bằng Let's Encrypt, sao lưu cơ sở dữ liệu hằng ngày) em đã viết trong `docs/05-cai-dat-va-trien-khai.md`. Tên miền và máy chủ: [ ] (chờ doanh nghiệp quyết định).
 
@@ -400,9 +545,12 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 ### 7.1. Kết quả
 
 - Website chạy được: khách đặt hàng thì đơn vào cơ sở dữ liệu, nhân viên thấy và xử lý trong trang quản trị.
-- 12 trang bán hàng, 1 trang quản trị 9 mục, khoảng 40 đường dẫn API, 10 bảng dữ liệu.
-- 42 kiểm thử tự động và 32 kịch bản kiểm thử trên trình duyệt.
-- Tài liệu: khảo sát và yêu cầu, thiết kế, API, kiểm thử, cài đặt và triển khai, hướng dẫn sử dụng cho khách và cho quản trị viên.
+- 14 trang bán hàng, 1 trang quản trị 10 mục, khoảng 50 đường dẫn API, 11 bảng dữ liệu.
+- 61 kiểm thử tự động (23 đơn vị, 38 API), 63 bước kiểm thử trên trình duyệt, 1 script rà soát 23 trang ở 3 khổ màn hình.
+- Giao diện thống nhất một bộ màu, chữ, header, footer và giỏ hàng trên mọi trang; trang sản phẩm có dữ liệu cho Google và mạng xã hội.
+- Nội dung chưa có căn cứ đã được bỏ và liệt kê lại để cửa hàng duyệt.
+- Tài liệu: khảo sát và yêu cầu, thiết kế, API, kiểm thử, cài đặt và triển khai, hướng dẫn sử dụng cho khách và cho quản trị viên; đánh giá hiện trạng, kế hoạch giao diện, danh sách nội dung cần xác nhận, tổng kết đợt cải tiến (`docs/07` đến `docs/10`).
+- Mã nguồn đã được gộp vào nhánh `main` và đẩy lên GitHub.
 
 ### 7.2. Chưa hoàn thành
 
@@ -412,8 +560,13 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 | Gửi email / Zalo thông báo đơn | Chưa làm |
 | Tải ảnh sản phẩm lên máy chủ | Đang nhập đường dẫn ảnh |
 | Giao định kỳ tự động | Mới ghi nhận "giao định kỳ" và giảm 10% trên đơn, chưa tự tạo đơn lặp lại |
-| Đánh giá sản phẩm của khách | Nội dung đánh giá trên trang chi tiết là minh họa, đã ghi rõ trên trang |
-| Bản vẽ Figma | Chưa làm |
+| Đánh giá sản phẩm của khách | Chưa làm. Phần đánh giá minh họa đã bỏ ở đợt cải tiến |
+| Bản vẽ Figma | Chưa làm. Thiết kế được mô tả bằng chữ trong `docs/08` |
+| Ảnh sản phẩm thật | Đang dùng ảnh nguyên liệu từ Unsplash, chờ cửa hàng chụp ảnh |
+| Trang chính sách giao hàng, đổi trả, bảo mật | Chờ cửa hàng gửi nội dung |
+| Nén gzip | Để Nginx làm khi triển khai; nếu không dùng Nginx thì phải thêm vào Node |
+| 7 trang phụ (404, Giới thiệu, Góc dinh dưỡng, Liên hệ, Đăng nhập, Đăng ký, Theo dõi đơn) | Vẫn tải file CSS cũ `style.css` (khoảng 79 KB) bên cạnh file mới |
+| Nội dung cần cửa hàng xác nhận | Số liệu dinh dưỡng từng món, mức phí giao, quy trình và thời hạn bảo quản; liệt kê trong `docs/09` |
 | Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền |
 | Khảo sát có số liệu | [ ] |
 
@@ -430,6 +583,10 @@ Theo yêu cầu của doanh nghiệp và nhà trường, em ghi lại các phầ
 | Kiểm thử tự động | AI viết test case và script kiểm thử trên trình duyệt | [ ] |
 | Tài liệu và báo cáo | AI viết bản nháp | [ ] |
 | Chọn video, ảnh minh họa | AI tìm và đề xuất, em duyệt | [ ] |
+| Đánh giá hiện trạng (Phase 1) | AI đọc mã, mở các trang và viết bản đánh giá `docs/07` | [ ] |
+| Kế hoạch giao diện (Phase 2) | AI viết bản kế hoạch `docs/08` và đưa ra 4 câu hỏi cần quyết định | [ví dụ: em và người hướng dẫn chọn phương án cho 4 câu hỏi] |
+| Làm theo kế hoạch, báo cáo doanh thu (Phase 3) | AI viết phần lớn mã, mỗi bước một commit | [ ] |
+| Rà soát giao diện, hiệu năng (Phase 4) và rà soát cuối (Phase 5) | AI viết script rà soát, đo hiệu năng, sửa lỗi và viết `docs/10` | [ví dụ: em xem lại ảnh chụp ở 3 khổ màn hình ...] |
 
 Cách em kiểm soát việc dùng AI: [ví dụ: không chấp nhận mã khi chưa chạy kiểm thử; tự tay làm lại luồng đặt hàng trên trình duyệt; đọc và ghi chú lại các tệp quan trọng như `services/orders.js`, `services/pricing.js`, `middleware/auth.js`; với những đoạn chưa hiểu thì hỏi lại hoặc tra tài liệu ...]
 
@@ -443,6 +600,10 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Giờ lưu trong cơ sở dữ liệu và giờ hiển thị cho người dùng là hai việc khác nhau.
 - Kiểm thử tự động bắt được lỗi logic, còn lỗi giao diện phải mở ra xem bằng mắt.
 - Mật khẩu, khóa bí mật và dữ liệu khách thật không được nằm trong mã nguồn hay trong môi trường thử nghiệm.
+- Một câu như "4.9 sao, 128 đánh giá" trông vô hại nhưng là thông tin sai với khách. Câu nào trên website chưa có căn cứ thì bỏ hoặc ghi "đang cập nhật", rồi đưa vào danh sách để cửa hàng xác nhận.
+- Màu chữ nhìn vẫn đọc được chưa chắc đã đạt chuẩn tương phản. Phải đo trên từng màu nền, vì cùng một màu chữ có thể đạt trên nền trắng mà không đạt trên nền kem.
+- Trang tải nhanh hay chậm trên máy em không nói lên nhiều. Phải giả lập mạng và CPU yếu thì mới thấy trang chi tiết bị xê dịch bố cục rất mạnh (CLS 0,731).
+- Thay đổi lớn nên chia thành nhiều bước nhỏ, mỗi bước một commit và chạy lại kiểm thử. Khi có lỗi thì biết ngay bước nào gây ra.
 - [Thêm điều bạn tự rút ra]
 
 ### 7.5. Tự đánh giá theo tiêu chí của doanh nghiệp
@@ -462,7 +623,8 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 ### 7.6. Đề xuất người hướng dẫn kiểm tra
 
 - Quy trình đặt hàng và xử lý đơn có khớp với cách cửa hàng làm thực tế không.
-- Mức phí giao hàng (30.000đ / 25.000đ), ngưỡng miễn phí (500.000đ), mức giảm giao định kỳ (10%) đang là số tạm, cần doanh nghiệp xác nhận.
+- Mức phí giao hàng (tiêu chuẩn 30.000đ, hỏa tốc 25.000đ), ngưỡng miễn phí (500.000đ), mức giảm giao định kỳ (10%) đang là số tạm, cần doanh nghiệp xác nhận. Phí hỏa tốc hiện đang rẻ hơn phí tiêu chuẩn.
+- Danh sách nội dung cần xác nhận trong `docs/09-noi-dung-can-xac-nhan.md`, nhất là số liệu dinh dưỡng từng món.
 - Phân quyền giữa nhân viên và quản trị viên đã hợp lý chưa.
 - Có nên bắt buộc khách đăng nhập khi đặt hàng không.
 
@@ -472,7 +634,11 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 
 ### 8.1. Kết luận
 
-Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản giao diện tĩnh, đơn chỉ nằm trên máy khách, sang một hệ thống có máy chủ và cơ sở dữ liệu. Cửa hàng nhận được đơn, quản lý được giá, kho và mã giảm giá. Các phần quan trọng như tính tiền, trừ kho và phân quyền đều có kiểm thử tự động đi kèm. Website chưa được đưa lên máy chủ thật và còn thiếu thanh toán online, thông báo đơn qua email / Zalo.
+Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản giao diện tĩnh, đơn chỉ nằm trên máy khách, sang một hệ thống có máy chủ và cơ sở dữ liệu. Cửa hàng nhận được đơn, quản lý được giá, kho và mã giảm giá. Các phần quan trọng như tính tiền, trừ kho và phân quyền đều có kiểm thử tự động đi kèm.
+
+Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu và phần SEO cho từng sản phẩm. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
+
+Website chưa được đưa lên máy chủ thật. Còn thiếu thanh toán online, thông báo đơn qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
 
 ### 8.2. Hướng phát triển
 
@@ -482,7 +648,9 @@ Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản gia
 4. Tải ảnh sản phẩm lên máy chủ thay cho việc dán đường dẫn.
 5. Tự tạo đơn cho khách đăng ký giao định kỳ.
 6. Cho khách đã mua đánh giá sản phẩm, thay phần đánh giá minh họa.
-7. Thêm báo cáo xuất Excel cho doanh thu và tồn kho.
+7. Xuất báo cáo tồn kho ra file (báo cáo doanh thu đã xuất được CSV, xem mục 5.7).
+8. Thay ảnh minh họa bằng ảnh sản phẩm thật lưu trên máy chủ của cửa hàng; làm trang chính sách khi có nội dung.
+9. Chuyển nốt 7 trang phụ sang bộ CSS mới rồi bỏ `style.css`.
 
 ---
 
@@ -495,7 +663,13 @@ Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản gia
 5. OWASP. *SQL Injection Prevention Cheat Sheet*. https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
 6. MDN Web Docs. *Using HTTP cookies*. https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies
 7. Mermaid. *Diagram Syntax*. https://mermaid.js.org
-8. [ ]
+8. W3C. *Web Content Accessibility Guidelines (WCAG) 2.2*. https://www.w3.org/TR/WCAG22/
+9. web.dev. *Largest Contentful Paint (LCP)* và *Cumulative Layout Shift (CLS)*. https://web.dev/articles/lcp, https://web.dev/articles/cls
+10. Chrome DevTools Protocol. https://chromedevtools.github.io/devtools-protocol/
+11. Google Search Central. *Product structured data*. https://developers.google.com/search/docs/appearance/structured-data/product
+12. IETF. *RFC 4180: Common Format and MIME Type for Comma-Separated Values (CSV) Files*. https://www.rfc-editor.org/rfc/rfc4180
+13. OWASP. *CSV Injection*. https://owasp.org/www-community/attacks/CSV_Injection
+14. [ ]
 
 ---
 
@@ -515,6 +689,16 @@ Kế hoạch 8 tuần theo người hướng dẫn. Cột thời gian và trạn
 | 6 | Tích hợp và hoàn thiện | Giao diện gọi API | [ ] | [ ] | [ ] |
 | 7 | Kiểm thử và triển khai | `docs/04`, `docs/05`, bộ kiểm thử | [ ] | [ ] | [ ] |
 | 8 | Nghiệm thu, bàn giao | Báo cáo, slide, demo | [ ] | [ ] | [ ] |
+
+Đợt cải tiến (mục 5.6, 5.7 và Chương 6):
+
+| Giai đoạn | Nội dung | Kết quả đầu ra | Thời gian thực tế | Nhận xét của người hướng dẫn |
+|---|---|---|---|---|
+| Phase 1 | Đánh giá hiện trạng | `docs/07` | [ ] | [ ] |
+| Phase 2 | Kế hoạch giao diện | `docs/08`, 4 quyết định được duyệt | [ ] | [ ] |
+| Phase 3 | Làm theo kế hoạch (11 bước), báo cáo doanh thu | 12 commit | [ ] | [ ] |
+| Phase 4 | Rà soát 3 khổ màn hình, sửa lỗi truy cập và hiệu năng | `npm run test:audit`, `docs/04` mục 4.1 | [ ] | [ ] |
+| Phase 5 | Rà soát cuối | `docs/10` | [ ] | [ ] |
 
 ### Phụ lục B. Cài đặt nhanh
 
@@ -536,4 +720,7 @@ npm test
 Thư mục `docs/images/`:
 - trang chủ, giỏ hàng, thanh toán, theo dõi đơn, đơn đã hủy, thực đơn, chi tiết món, tài khoản;
 - trang quản trị: tổng quan, chi tiết đơn, sản phẩm, sửa giá, kho, mã giảm giá, tài khoản;
-- bốn trang ở khổ điện thoại.
+- bốn trang ở khổ điện thoại;
+- ảnh 30–37: giao diện sau đợt cải tiến, gồm trang chủ, thực đơn, chi tiết, thanh toán, tài khoản, báo cáo doanh thu và hai trang ở khổ điện thoại.
+
+Ảnh 01–23 chụp ở cuối đợt đầu nên vẫn là giao diện cũ. Ảnh chụp đủ 23 trang ở 3 khổ màn hình được tạo lại mỗi lần chạy `npm run test:audit`, nằm trong `server/tests/e2e/shots/audit/`.
