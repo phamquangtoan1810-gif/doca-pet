@@ -29,6 +29,11 @@ async function start() {
     process.exit(1);
   }
 
+  // Thiếu SITE_URL thì canonical, sitemap lấy tên miền từ header Host của yêu cầu (người gửi tự đặt được)
+  if (config.isProduction && !config.siteUrl) {
+    console.warn('Cảnh báo: chưa khai báo SITE_URL trong .env. Hãy điền tên miền thật (vd https://docapet.vn) cho sitemap và thẻ chia sẻ.');
+  }
+
   const app = createApp();
   app.listen(config.port, () => {
     console.log(`DOCA PET đang chạy tại http://localhost:${config.port}`);

@@ -128,7 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.disabled = true;
     Store.cancelOrder(currentOrder.orderId, currentOrder.customer.phone).then(
       (order) => { btn.disabled = false; displayOrder(order); },
-      (err) => { btn.disabled = false; alert(err.message); }
+      (err) => { btn.disabled = false; DocaComponents.toast(err.message, { type: 'error', duration: 8000 }); }
     );
   });
 
