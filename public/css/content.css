@@ -389,7 +389,8 @@
     align-items: center;
     gap: 16px;
   }
-  
+  .article-product-callout .btn { flex-shrink: 0; white-space: nowrap; }
+
   @media (max-width: 992px) {
     .process-grid {
       grid-template-columns: repeat(2, 1fr);

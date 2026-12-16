@@ -184,3 +184,23 @@
   /* Tiêu đề mục trong kết quả tra cứu: là h2 cho đúng thứ tự tiêu đề, giữ cỡ chữ nhỏ như trước */
   .res-subhead { font-family: var(--font-sans); font-size: 1rem; letter-spacing: 0; }
   .res-subhead-lg { font-size: 1.125rem; }
+
+/* ---------- Chuyển từ style.css cũ ---------- */
+.tracking-account-hint { margin-top: 10px; font-size: var(--fs-small); color: var(--c-ink-muted); }
+.res-line { display: flex; justify-content: space-between; gap: var(--sp-3); margin-bottom: 6px; font-size: 0.9rem; }
+.progress-steps.is-cancelled { opacity: 0.45; }
+.order-history-block { margin-top: var(--sp-5); border-top: 1px solid var(--c-border); padding-top: 18px; }
+.order-history-list { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+.order-history-list span { color: var(--c-ink-faint); margin-left: 6px; }
+.order-cancel-row { margin-top: var(--sp-4); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.empty-state {
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 36px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
