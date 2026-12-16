@@ -55,7 +55,7 @@ Tài liệu này dành cho người hướng dẫn và chủ cửa hàng. Nội 
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
-| Đơn vị và API (CSDL kiểm thử riêng) | `npm test` | 61 / 61 đạt (23 đơn vị, 38 API) |
+| Đơn vị và API (CSDL kiểm thử riêng) | `npm test` | 66 / 66 đạt (26 đơn vị, 40 API) |
 | Trình duyệt Chrome, thao tác như người dùng | `npm run test:e2e` | 63 / 63 đạt, không có lỗi JavaScript hay lỗi mạng |
 | Rà soát 23 trang × 3 khổ (1440, 1024, 390 px) | `npm run test:audit` | 0 lỗi về tương phản, tên cho trình đọc màn hình, tiêu đề, vùng bấm, SEO, tràn ngang |
 | Liên kết nội bộ | (Phase 5, chạy một lần) | 87 địa chỉ trên 17 trang, không có liên kết hỏng |
@@ -64,11 +64,13 @@ Tài liệu này dành cho người hướng dẫn và chủ cửa hàng. Nội 
 
 Hiệu năng trên điện thoại, mạng 4G chậm, CPU chậm 4 lần. Ngưỡng "tốt": thời gian hiện nội dung chính (LCP) ≤ 2,5 s; độ xê dịch bố cục (CLS) ≤ 0,1.
 
+Cột "sau" đo sau khi máy chủ Node tự nén gzip (làm sau Phase 5).
+
 | Trang | LCP trước → sau | CLS trước → sau |
 |---|---|---|
-| Trang chủ | 4,2 s → 1,1 s | 0,159 → 0,041 |
-| Chi tiết sản phẩm | 4,3 s → 2,8 s | 0,731 → 0,026 |
-| Thực đơn | 5,0 s → 3,7 s | 0,171 → 0,065 |
+| Trang chủ | 4,2 s → 0,8 s | 0,159 → 0,043 |
+| Chi tiết sản phẩm | 4,3 s → 2,3 s | 0,731 → 0,026 |
+| Thực đơn | 5,0 s → 2,5 s | 0,171 → 0,001 |
 
 Chi tiết từng test case và các lỗi đã sửa nằm ở `docs/04-kiem-thu.md`.
 
@@ -103,10 +105,8 @@ Các phần đọc lại không thấy lỗi:
 
 | Vấn đề | Ảnh hưởng | Đề xuất |
 |---|---|---|
-| Danh sách sản phẩm `/api/products` nặng 173 KB chưa nén (20 KB khi nén gzip) | Trang thực đơn, chi tiết chậm hơn trên mạng yếu | Chạy sau Nginx có bật gzip (`docs/05`). Nếu không dùng Nginx thì cần thêm nén trong Node |
 | Ảnh sản phẩm lấy từ Unsplash | Tốc độ phụ thuộc máy chủ ngoài; ảnh không phải sản phẩm thật | Thay bằng ảnh chụp thật lưu trên máy chủ của cửa hàng |
 | 7 trang phụ (404, Giới thiệu, Góc dinh dưỡng, Liên hệ, Đăng nhập, Đăng ký, Theo dõi đơn) vẫn tải `style.css` cũ (khoảng 79 KB) | Tải thêm CSS không cần; sửa giao diện các trang này khó hơn | Chuyển nốt sang `tokens.css` / `layout.css` rồi bỏ `style.css` |
-| CLS 0,065 ở trang thực đơn khi phông chữ Google tải xong | Vẫn trong ngưỡng tốt | Có thể chỉnh `size-adjust` cho phông tạm |
 | Phần giữ chỗ cho thanh đầu trang dùng chiều cao đo với 9 danh mục | Thêm danh mục có thể làm trang xê dịch nhẹ lúc tải | Đo lại trong `public/css/layout.css` khi đổi danh mục |
 | Chưa có trang chính sách riêng | Chân trang dẫn tới mục chính sách ở trang Giới thiệu | Làm khi cửa hàng gửi nội dung |
 | Giao định kỳ mới chỉ ghi nhận trên đơn | Cửa hàng phải gọi xác nhận và tự tạo đơn lần sau | Đúng như cách ghi trên website; làm tự động nếu cần |

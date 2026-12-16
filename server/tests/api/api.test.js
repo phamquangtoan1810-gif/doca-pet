@@ -567,3 +567,36 @@ test('TC-78 xuất CSV từng đơn: có cả đơn hủy, ký tự đặc biệ
   assert.ok(lines[2].startsWith('RPT-B,2020-03-10 23:59,"Lê, ""Bé"" Na",'));
   assert.ok(lines[3].startsWith('RPT-C,2020-03-11 00:00,Khách C,') && lines[3].includes(',Đã hủy,'));
 });
+
+test('TC-79 nén gzip: danh sách sản phẩm và trang chi tiết được nén khi trình duyệt nhận gzip', async () => {
+  const gz = await request(app).get('/api/products').set('Accept-Encoding', 'gzip').expect(200);
+  assert.equal(gz.headers['content-encoding'], 'gzip');
+  assert.match(gz.headers.vary, /Accept-Encoding/);
+  assert.equal(gz.body.products.length, 106, 'giải nén ra đúng dữ liệu');
+
+  const plain = await request(app).get('/api/products').set('Accept-Encoding', 'identity').expect(200);
+  assert.equal(plain.headers['content-encoding'], undefined);
+  assert.equal(plain.body.products.length, 106);
+
+  const page = await request(app).get('/product.html?id=dp-001').set('Accept-Encoding', 'gzip').expect(200);
+  assert.equal(page.headers['content-encoding'], 'gzip');
+  assert.match(page.text, /<title>[^<]*Pate/);
+
+  const small = await request(app).get('/api/health').set('Accept-Encoding', 'gzip').expect(200);
+  assert.equal(small.headers['content-encoding'], undefined, 'phản hồi dưới 1 KB không nén');
+});
+
+test('TC-80 nén gzip với file tĩnh: ETag yếu vẫn trả 304; không nén video tải một phần và request HEAD', async () => {
+  const css = await request(app).get('/css/tokens.css').set('Accept-Encoding', 'gzip').expect(200);
+  assert.equal(css.headers['content-encoding'], 'gzip');
+  assert.equal(css.headers['content-length'], undefined);
+  assert.match(css.headers.etag, /^W\//);
+  await request(app).get('/css/tokens.css').set('Accept-Encoding', 'gzip').set('If-None-Match', css.headers.etag).expect(304);
+
+  const head = await request(app).head('/css/tokens.css').set('Accept-Encoding', 'gzip').expect(200);
+  assert.equal(head.headers['content-encoding'], undefined);
+
+  const video = await request(app).get('/assets/video/hero.mp4').set('Accept-Encoding', 'gzip').set('Range', 'bytes=0-99').expect(206);
+  assert.equal(video.headers['content-encoding'], undefined);
+  assert.equal(video.headers['content-range'].startsWith('bytes 0-99/'), true);
+});

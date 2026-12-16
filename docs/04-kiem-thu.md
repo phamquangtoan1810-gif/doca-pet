@@ -21,9 +21,10 @@ Kiểm tra các hàm tính toán và kiểm tra dữ liệu, không cần CSDL.
 | pricing.test.js | Giá giao định kỳ giảm 10% làm tròn nghìn; phí ship 30.000đ / 25.000đ; miễn ship từ 500.000đ sau giảm giá; voucher làm tiền xuống dưới ngưỡng thì tính lại ship; voucher cố định cần đơn tối thiểu; voucher % có trần; voucher hết hạn / chưa tới ngày / hết lượt / bị tắt bị từ chối; giảm không vượt tạm tính; giỏ trống không tính ship | Đạt |
 | validate.test.js | SĐT Việt Nam; email; chuỗi bắt buộc; số nguyên; băm mật khẩu (đúng/sai, hai lần băm khác nhau); đọc dữ liệu đặt hàng (gộp dòng trùng, chuẩn hóa SĐT); dữ liệu sai bị từ chối; định dạng mã đơn | Đạt |
 | security.test.js | Giới hạn tần suất trả 429 sau số lần cho phép; header bảo mật có trên mọi phản hồi | Đạt |
+| compression.test.js | Đọc `Accept-Encoding` (kể cả `gzip;q=0`); phản hồi ghi nhiều lần được nén và giải nén ra đúng nội dung; không nén phản hồi dưới 1 KB và ảnh | Đạt |
 | reports.test.js | Khoảng ngày báo cáo đổi đúng sang mốc UTC theo giờ Việt Nam; ngày không có thật, ngày đảo ngược, khoảng quá 366 ngày bị từ chối; ô CSV bọc dấu phẩy/nháy kép/xuống dòng, chặn công thức, giữ số 0 đầu SĐT; file có BOM và CRLF | Đạt |
 
-Tổng: 23 / 23 đạt (chạy ngày 16/12/2026).
+Tổng: 26 / 26 đạt (chạy ngày 16/12/2026).
 
 ## 3. Kiểm thử API (`server/tests/api/api.test.js`)
 
@@ -64,8 +65,10 @@ Tổng: 23 / 23 đạt (chạy ngày 16/12/2026).
 | TC-76 | Báo cáo với ngày sai, thiếu, đảo ngược, quá 366 ngày; khách và người chưa đăng nhập gọi | 400 kèm thông báo; 401 / 403; nhân viên xem được | Đạt |
 | TC-77 | Tải CSV theo ngày | `text/csv`, tên file theo kỳ, có BOM, đủ từng ngày kể cả ngày không có đơn, dòng Tổng khớp báo cáo | Đạt |
 | TC-78 | Tải CSV từng đơn, tên khách có `=HYPERLINK(...)` và dấu phẩy, nháy kép | Có cả đơn hủy; ô được bọc đúng; công thức bị vô hiệu bằng `'`; SĐT giữ số 0 đầu | Đạt |
+| TC-79 | Gọi `/api/products`, trang chi tiết, `/api/health` với và không với `Accept-Encoding: gzip` | Có gzip thì nén (kèm `Vary: Accept-Encoding`), dữ liệu giải nén đúng; không gzip thì gửi thường; phản hồi dưới 1 KB không nén | Đạt |
+| TC-80 | File CSS có `If-None-Match`, request HEAD, video có `Range` | CSS nén, ETag yếu `W/...` vẫn trả 304; HEAD và video 206 không nén | Đạt |
 
-Tổng: 38 / 38 đạt (chạy ngày 16/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 61 kiểm thử (23 đơn vị + 38 API) trong khoảng 12 giây.
+Tổng: 40 / 40 đạt (chạy ngày 16/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 66 kiểm thử (26 đơn vị + 40 API) trong khoảng 12 giây.
 
 ## 4. Kiểm thử giao diện tự động (trình duyệt)
 
@@ -93,19 +96,21 @@ Kết quả ngày 16/12/2026: **0 lỗi** trên 23 trang × 3 khổ, không có 
 
 Hiệu năng (390 px, 4G chậm, CPU × 4; ngưỡng "tốt": LCP ≤ 2,5 s, CLS ≤ 0,1, TBT ≤ 200 ms):
 
-| Trang | LCP trước → sau | CLS trước → sau | TBT | Dung lượng trước → sau |
+Cột "gzip" là lần đo sau khi máy chủ Node tự nén phản hồi (`server/src/middleware/compression.js`).
+
+| Trang | LCP trước → sau → gzip | CLS trước → sau → gzip | TBT | Dung lượng trước → sau → gzip |
 |---|---|---|---|---|
-| Trang chủ | 4,24 s → 1,13 s | 0,159 → 0,041 | 0 ms | 641 → 377 KB |
-| Thực đơn | 5,02 s → 3,66 s | 0,171 → 0,065 | 0 ms | 507 → 440 KB |
-| Thực đơn, lọc Pate | 4,68 s → 3,28 s | 0,146 → 0,065 | 0 ms | 507 → 440 KB |
-| Chi tiết sản phẩm | 4,30 s → 2,76 s | 0,731 → 0,026 | 0 ms | 377 → 380 KB |
+| Trang chủ | 4,24 s → 1,13 s → 0,83 s | 0,159 → 0,041 → 0,043 | 0 ms | 641 → 377 → 161 KB |
+| Thực đơn | 5,02 s → 3,66 s → 2,46 s | 0,171 → 0,065 → 0,001 | 0 ms | 507 → 440 → 212 KB |
+| Thực đơn, lọc Pate | 4,68 s → 3,28 s → 2,19 s | 0,146 → 0,065 → 0,001 | 0 ms | 507 → 440 → 212 KB |
+| Chi tiết sản phẩm | 4,30 s → 2,76 s → 2,30 s | 0,731 → 0,026 → 0,026 | 0 ms | 377 → 380 → 146 KB |
 | Khẩu phần | 0,72 s → 0,73 s | 0,124 → 0,015 | 1 ms | 621 → 341 KB |
 | Hướng dẫn | 0,80 s → 0,82 s | 0,106 → 0 | 16 ms | 270 → 272 KB |
 | Giới thiệu, Góc dinh dưỡng, Liên hệ | ≈ 1,0–1,3 s | ≤ 0,008 | ≤ 92 ms | 135–319 KB |
 
 Còn lại:
-- LCP trang Thực đơn và Chi tiết vẫn trên 2,5 s trong phép đo này. Hai trang chờ danh sách sản phẩm `/api/products` (173 KB chưa nén; nén gzip còn 20 KB). Phép đo chạy thẳng vào Node, không nén. Khi chạy sau Nginx có bật gzip như `docs/05` hướng dẫn, phần này nhẹ đi khoảng 9 lần. Ảnh sản phẩm lấy từ Unsplash nên tốc độ còn phụ thuộc máy chủ ngoài; khi có ảnh thật của cửa hàng nên lưu tại máy chủ.
-- CLS 0,065 còn lại ở trang Thực đơn do phông Be Vietnam Pro tải xong thay phông tạm (đổi chiều cao dòng). Có thể giảm bằng `size-adjust` cho phông tạm; chưa làm.
+- Sau khi Node tự nén gzip, `/api/products` còn 19,8 KB (chưa nén 172,6 KB), mọi trang đều đạt LCP ≤ 2,5 s và CLS ≤ 0,1. Trang Thực đơn sát ngưỡng (2,46 s). Ảnh sản phẩm lấy từ Unsplash nên tốc độ còn phụ thuộc máy chủ ngoài; khi có ảnh thật của cửa hàng nên lưu tại máy chủ.
+- Khi bật gzip, dữ liệu về sớm hơn phông chữ, làm lộ lỗi 20 (CLS trang Thực đơn tăng lên 0,414). Đã sửa, xem mục 6.
 - Giữ chỗ cho thanh đầu trang dùng chiều cao đo được (154 / 198 / 109 / 97 px theo khổ). Nếu thêm danh mục làm thanh danh mục dài ra, cần đo lại trong `layout.css`.
 
 ## 5. Kiểm thử giao diện (thủ công)
@@ -152,4 +157,5 @@ Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập
 | 17 | Trang thực đơn có bộ lọc trên URL: lưới bị đẩy xuống 52 px | Hàng "đang lọc" hiện sau khi dữ liệu về | Giữ chỗ cho hàng này ngay khi URL có bộ lọc | CLS 0,146 → 0,065 |
 | 18 | Tiêu đề nhảy cấp (h1 → h3/h4) ở Góc dinh dưỡng, theo dõi đơn, thực đơn, quản trị | Chọn thẻ theo cỡ chữ | Đổi cấp thẻ, giữ nguyên cỡ chữ bằng CSS | `test:audit` |
 | 19 | Ảnh ở trang Giới thiệu thiếu `width`/`height` | | Thêm kích thước | `test:audit` |
+| 20 | Trang thực đơn trên điện thoại: lưới bị đẩy xuống 34 px rồi kéo lên lại (CLS 0,414), lộ ra sau khi bật gzip | Khi phông dự phòng còn hiện, tiêu đề rộng 251 px thay vì 227 px; số "106" về làm dòng "106 sản phẩm" xuống hàng, phông chính tải xong lại lên | Dưới 640 px, số sản phẩm luôn nằm dưới tiêu đề; chiều cao bằng nhau với cả hai phông (65,6 px) | CLS 0,414 → 0,001 |
 | [ ] | | | | |
