@@ -53,20 +53,6 @@
   color: var(--accent-sage);
 }
 
-.btn-solid {
-  font: inherit;
-  font-weight: 600;
-  padding: 12px 18px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--accent-clay);
-  color: #fff;
-  cursor: pointer;
-}
-
-.btn-solid:hover { background: var(--accent-clay-hover); }
-.btn-solid:disabled { opacity: 0.6; cursor: wait; }
-
 .btn-ghost {
   font: inherit;
   padding: 9px 14px;
