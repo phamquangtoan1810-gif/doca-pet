@@ -75,6 +75,39 @@ Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng t
 
 Ảnh chụp màn hình từ lần chạy này nằm trong `docs/images/` (dữ liệu trong ảnh là dữ liệu kiểm thử).
 
+### 4.1. Rà soát toàn site (Phase 4, `npm run test:audit`)
+
+Script `server/tests/e2e/audit.js` mở 23 trang (cửa hàng, tài khoản, thanh toán, theo dõi đơn, 6 mục quản trị) ở 3 khổ màn hình 1440, 1024 và 390 px, chụp toàn trang vào `server/tests/e2e/shots/audit/` để xem bằng mắt và tự kiểm tra:
+
+- tràn ngang; vùng cuộn ngang ẩn thanh cuộn trên máy tính (chuột không tới được phần bị khuất);
+- ảnh thiếu `alt`, ảnh lỗi, ảnh thiếu `width`/`height`;
+- ô nhập, nút, liên kết không có tên cho trình đọc màn hình; id trùng; thứ tự tiêu đề;
+- độ tương phản chữ theo WCAG AA (4,5:1, chữ lớn 3:1), tính cả nền trong suốt chồng lên nhau;
+- vùng bấm trên điện thoại theo WCAG 2.2 (24 × 24 px, hoặc đủ khoảng cách với vùng bấm khác);
+- `lang`, `title`, meta description cho trang công khai, `noindex` cho trang riêng tư;
+- hiệu năng ở khổ điện thoại với mạng 4G chậm (150 ms, 1,6 Mbps) và CPU chậm 4 lần, cấu hình giống Lighthouse cho điện thoại: LCP, CLS, thời gian bị chặn (TBT), số request, dung lượng.
+
+Không dùng Lighthouse vì máy chưa cài và phải tải thêm gói; các phép đo trên lấy cùng chỉ số từ Chrome (PerformanceObserver). Ngoài ra đã bấm Tab 25 lần trên 7 trang chính: phần tử nào nhận focus cũng có viền.
+
+Kết quả ngày 16/12/2026: **0 lỗi** trên 23 trang × 3 khổ, không có lỗi console hay lỗi mạng. Lần chạy đầu có 192 dòng lỗi (gộp lại 10 vấn đề, xem mục 6, lỗi 10–19).
+
+Hiệu năng (390 px, 4G chậm, CPU × 4; ngưỡng "tốt": LCP ≤ 2,5 s, CLS ≤ 0,1, TBT ≤ 200 ms):
+
+| Trang | LCP trước → sau | CLS trước → sau | TBT | Dung lượng trước → sau |
+|---|---|---|---|---|
+| Trang chủ | 4,24 s → 1,13 s | 0,159 → 0,041 | 0 ms | 641 → 377 KB |
+| Thực đơn | 5,02 s → 3,66 s | 0,171 → 0,065 | 0 ms | 507 → 440 KB |
+| Thực đơn, lọc Pate | 4,68 s → 3,28 s | 0,146 → 0,065 | 0 ms | 507 → 440 KB |
+| Chi tiết sản phẩm | 4,30 s → 2,76 s | 0,731 → 0,026 | 0 ms | 377 → 380 KB |
+| Khẩu phần | 0,72 s → 0,73 s | 0,124 → 0,015 | 1 ms | 621 → 341 KB |
+| Hướng dẫn | 0,80 s → 0,82 s | 0,106 → 0 | 16 ms | 270 → 272 KB |
+| Giới thiệu, Góc dinh dưỡng, Liên hệ | ≈ 1,0–1,3 s | ≤ 0,008 | ≤ 92 ms | 135–319 KB |
+
+Còn lại:
+- LCP trang Thực đơn và Chi tiết vẫn trên 2,5 s trong phép đo này. Hai trang chờ danh sách sản phẩm `/api/products` (173 KB chưa nén; nén gzip còn 20 KB). Phép đo chạy thẳng vào Node, không nén. Khi chạy sau Nginx có bật gzip như `docs/05` hướng dẫn, phần này nhẹ đi khoảng 9 lần. Ảnh sản phẩm lấy từ Unsplash nên tốc độ còn phụ thuộc máy chủ ngoài; khi có ảnh thật của cửa hàng nên lưu tại máy chủ.
+- CLS 0,065 còn lại ở trang Thực đơn do phông Be Vietnam Pro tải xong thay phông tạm (đổi chiều cao dòng). Có thể giảm bằng `size-adjust` cho phông tạm; chưa làm.
+- Giữ chỗ cho thanh đầu trang dùng chiều cao đo được (154 / 198 / 109 / 97 px theo khổ). Nếu thêm danh mục làm thanh danh mục dài ra, cần đo lại trong `layout.css`.
+
 ## 5. Kiểm thử giao diện (thủ công)
 
 Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập 390px trong DevTools). Ghi Đạt / Lỗi và mô tả lỗi nếu có.
@@ -109,4 +142,14 @@ Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập
 | 7 | Biểu đồ doanh thu xếp đơn đặt lúc 0h–7h sáng vào ngày hôm trước | CSDL lưu giờ UTC, câu SQL nhóm theo ngày UTC | Đổi sang giờ Việt Nam (`CONVERT_TZ(..., "+07:00")`) ở cả máy chủ và trang quản trị | Đơn đặt sáng 15/12 hiện đúng cột 15/12 |
 | 8 | Nút "Tra cứu đơn" bị ép thành 3 dòng chữ | Thêm ô số điện thoại nhưng khung form vẫn rộng như cũ | Nới khung, giữ chữ trên một dòng | Chụp lại màn hình |
 | 9 | Trình duyệt báo lỗi 404 `/favicon.ico` ở mọi trang | Chưa có biểu tượng trang | Thêm `favicon.svg` cho tất cả trang | Kiểm thử tự động không còn lỗi này |
+| 10 | Chữ chú thích (vd "Đang cập nhật" ở chân trang) chỉ đạt tương phản 4,1:1 trên nền phụ | Màu `--c-ink-faint` `#6B746E` chỉ được kiểm trên nền chính | Đổi sang `#626B65` (≥ 4,68:1 trên mọi nền) | `test:audit` |
+| 11 | Nhãn trạng thái ở trang theo dõi đơn: chữ cam trên nền cam nhạt 3,46:1, mọi trạng thái cùng một màu, bị xuống 2 dòng trên điện thoại | CSS cũ trước Phase 3 | Dùng màu theo docs/08 mục 3.5 cho từng trạng thái, giữ một dòng | `test:audit`, ảnh 390 px |
+| 12 | Ô tìm kiếm, ô lọc danh mục, các ô trong bảng quy cách / kho / tài khoản ở trang quản trị không có tên cho trình đọc màn hình | Chỉ có placeholder | Thêm `aria-label` | `test:audit` |
+| 13 | Mọi trang bị đẩy xuống 97–154 px khi tải chậm (CLS 0,106) | Thanh đầu trang do JS dựng sau khi nội dung đã hiện | Giữ sẵn chiều cao cho `#app-header` khi còn trống | CLS đo lại |
+| 14 | Trang chi tiết: CLS 0,731, LCP 4,3 s | Ảnh và tên chỉ hiện sau khi tải xong cả danh mục | Máy chủ điền sẵn ảnh, tên, danh mục, SKU, mô tả vào HTML | TC-70, TC-71, đo lại |
+| 15 | Trang chủ tải ảnh nền 1920 px cả trên điện thoại; thẻ sản phẩm luôn tải ảnh 720 px | Chưa có `srcset` | `srcset` theo tham số `w=` của Unsplash, `preconnect`; ảnh lỗi vẫn về ảnh dự phòng | LCP trang chủ 4,2 s → 1,1 s |
+| 16 | Ở khổ 961–1180 px không bấm được mục "Đồ chơi & phụ kiện" bằng chuột | Thanh danh mục cuộn ngang nhưng ẩn thanh cuộn | Cho xuống hàng ở khổ này; script rà soát thêm quy tắc phát hiện lỗi loại này | Đo 961–1440 px: mục cuối luôn thấy |
+| 17 | Trang thực đơn có bộ lọc trên URL: lưới bị đẩy xuống 52 px | Hàng "đang lọc" hiện sau khi dữ liệu về | Giữ chỗ cho hàng này ngay khi URL có bộ lọc | CLS 0,146 → 0,065 |
+| 18 | Tiêu đề nhảy cấp (h1 → h3/h4) ở Góc dinh dưỡng, theo dõi đơn, thực đơn, quản trị | Chọn thẻ theo cỡ chữ | Đổi cấp thẻ, giữ nguyên cỡ chữ bằng CSS | `test:audit` |
+| 19 | Ảnh ở trang Giới thiệu thiếu `width`/`height` | | Thêm kích thước | `test:audit` |
 | [ ] | | | | |

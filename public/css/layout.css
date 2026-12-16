@@ -468,6 +468,12 @@ body.has-layer { overflow: hidden; }
   font-size: var(--fs-tiny);
 }
 
+/* Màn hình 961–1180px không đủ chỗ cho mọi danh mục trên một hàng. Thanh cuộn ngang bị ẩn nên người
+   dùng chuột không tới được mục cuối (Phase 4): cho xuống hàng thay vì cuộn. */
+@media (min-width: 961px) and (max-width: 1180px) {
+  .header-nav ul { flex-wrap: wrap; overflow-x: visible; }
+}
+
 /* ---------- Máy tính bảng ---------- */
 @media (max-width: 960px) {
   .header-nav { display: none; }
@@ -503,4 +509,17 @@ body.has-layer { overflow: hidden; }
   .header-actions .header-action[data-account-link] { display: none; }
   .cart-btn .cart-count { position: absolute; top: 4px; right: 0; }
   .footer-cols { grid-template-columns: 1fr; gap: var(--sp-5); }
+}
+
+/* ---------- Giữ chỗ cho thanh đầu trang ----------
+   Thanh đầu trang do JS dựng ở cuối trang. Mạng chậm thì nội dung hiện trước rồi bị đẩy xuống
+   (đo được CLS 0,106 ở Phase 4). Giữ sẵn đúng chiều cao cho tới khi JS dựng xong. */
+#app-header:empty { display: block; min-height: 154px; }
+#app-header[data-variant="minimal"]:empty { min-height: 73px; }
+/* 961–1135px: thanh danh mục xuống 2 hàng (đo với 9 danh mục hiện có; thêm danh mục thì đo lại) */
+@media (min-width: 961px) and (max-width: 1135px) { #app-header:not([data-variant]):empty { min-height: 198px; } }
+@media (max-width: 960px) { #app-header:empty { min-height: 109px; } }
+@media (max-width: 640px) {
+  #app-header:empty { min-height: 97px; }
+  #app-header[data-variant="minimal"]:empty { min-height: 61px; }
 }

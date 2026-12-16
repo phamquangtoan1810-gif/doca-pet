@@ -13,7 +13,8 @@
     "test": "node --test --test-concurrency=1 \"server/tests/**/*.test.js\"",
     "test:unit": "node --test \"server/tests/unit/*.test.js\"",
     "test:api": "node --test --test-concurrency=1 \"server/tests/api/*.test.js\"",
-    "test:e2e": "node server/tests/e2e/run.js"
+    "test:e2e": "node server/tests/e2e/run.js",
+    "test:audit": "node server/tests/e2e/audit.js"
   },
   "engines": {
     "node": ">=20"

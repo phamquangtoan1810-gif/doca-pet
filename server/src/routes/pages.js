@@ -28,7 +28,7 @@ function productTemplate() {
 router.get(['/product.html', '/product'], asyncHandler(async (req, res) => {
   const code = String(req.query.id || '').trim();
   const product = code ? await catalog.getProductByCode(code) : null;
-  const html = seo.renderProductHead(productTemplate(), product, seo.baseUrl(req));
+  const html = seo.prefillProductBody(seo.renderProductHead(productTemplate(), product, seo.baseUrl(req)), product);
   // Không có sản phẩm: vẫn trả trang (JavaScript hiện thông báo "không tìm thấy") nhưng mã 404
   res.status(product ? 200 : 404);
   res.setHeader('Cache-Control', 'no-cache');

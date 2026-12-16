@@ -65,7 +65,10 @@
     const img = $('mainProductImg');
     img.onload = () => img.parentElement.classList.remove('skeleton');
     img.onerror = () => { img.onerror = null; img.src = product.fallbackImage; };
-    img.src = product.image;
+    // Máy chủ có thể đã điền sẵn ảnh: chỉ đặt lại khi khác, và bỏ khung chờ nếu ảnh đã tải xong
+    if (img.getAttribute('src') !== product.image) img.src = product.image;
+    if (img.complete && img.naturalWidth) img.parentElement.classList.remove('skeleton');
+    else if (img.complete && img.getAttribute('src')) img.onerror();
     img.alt = product.name;
     img.hidden = false;
     $('productDetailContainer').removeAttribute('aria-busy');

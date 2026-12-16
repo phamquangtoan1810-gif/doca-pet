@@ -179,20 +179,20 @@
 
         <div class="adm-grid-2">
           <div class="adm-box">
-            <h3>Doanh thu theo ngày</h3>
+            <h2>Doanh thu theo ngày</h2>
             <div class="adm-bars">
               ${days.map((d) => `<div style="height:${Math.round((d.revenue / maxRevenue) * 100)}%" title="${esc(dateOnly(d.day + 'T00:00:00Z'))}: ${vnd(d.revenue)} · ${d.orders} đơn"></div>`).join('')}
             </div>
             <div class="adm-bars-legend"><span>${esc(dateOnly(days[0].day + 'T00:00:00Z'))}</span><span>Cao nhất: ${vnd(maxRevenue === 1 ? 0 : maxRevenue)}</span><span>${esc(dateOnly(days[days.length - 1].day + 'T00:00:00Z'))}</span></div>
           </div>
           <div class="adm-box">
-            <h3>Đơn theo trạng thái (toàn thời gian)</h3>
+            <h2>Đơn theo trạng thái (toàn thời gian)</h2>
             ${s.byStatus.length ? `<table class="adm-table">${s.byStatus.map((r) => `<tr><td>${badge(r.status, r.label)}</td><td class="num">${r.count}</td></tr>`).join('')}</table>` : '<p class="muted">Chưa có đơn.</p>'}
           </div>
         </div>
 
         <div class="adm-box">
-          <h3>Bán chạy nhất trong kỳ</h3>
+          <h2>Bán chạy nhất trong kỳ</h2>
           ${table(['Mã', 'Sản phẩm', ['Số lượng', 'num'], ['Doanh thu', 'num']],
             s.topProducts.map((p) => `<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="num">${p.quantity}</td><td class="num">${vnd(p.revenue)}</td></tr>`).join(''),
             'Chưa có đơn trong khoảng thời gian này.')}
@@ -328,7 +328,7 @@
         </div>
 
         <div class="adm-box">
-          <h3>Theo ngày</h3>
+          <h2>Theo ngày</h2>
           ${table(['Ngày', ['Số đơn', 'num'], ['Đơn hủy', 'num'], ['Tiền hàng', 'num'], ['Giảm giá', 'num'], ['Phí giao', 'num'], ['Doanh thu', 'num']],
             activeDays.length ? activeDays.map((d) => `<tr data-day="${esc(d.day)}"><td>${esc(dayLabel(d.day))}</td><td class="num">${d.orders}</td><td class="num">${d.cancelled}</td><td class="num">${vnd(d.subtotal)}</td><td class="num">${d.discount ? '−' + vnd(d.discount) : vnd(0)}</td><td class="num">${vnd(d.shipping)}</td><td class="num"><strong>${vnd(d.revenue)}</strong></td></tr>`).join('')
               + `<tr class="adm-total-row"><td>Tổng</td><td class="num">${s.orders}</td><td class="num">${s.cancelled}</td><td class="num">${vnd(s.subtotal)}</td><td class="num">${s.discount ? '−' + vnd(s.discount) : vnd(0)}</td><td class="num">${vnd(s.shipping)}</td><td class="num">${vnd(s.revenue)}</td></tr>` : '',
@@ -338,13 +338,13 @@
 
         <div class="adm-grid-2">
           <div class="adm-box">
-            <h3>Bán chạy trong kỳ (theo doanh thu)</h3>
+            <h2>Bán chạy trong kỳ (theo doanh thu)</h2>
             ${table(['Mã', 'Sản phẩm', ['Số lượng', 'num'], ['Doanh thu', 'num']],
               r.topProducts.map((p) => `<tr><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="num">${p.quantity}</td><td class="num">${vnd(p.revenue)}</td></tr>`).join(''),
               'Chưa có món nào được bán trong kỳ.')}
           </div>
           <div class="adm-box">
-            <h3>Theo hình thức thanh toán</h3>
+            <h2>Theo hình thức thanh toán</h2>
             ${table(['Hình thức', ['Số đơn', 'num'], ['Doanh thu', 'num']],
               r.byPayment.map((p) => `<tr><td>${esc(p.label)}</td><td class="num">${p.orders}</td><td class="num">${vnd(p.revenue)}</td></tr>`).join(''),
               'Không có đơn.')}
@@ -366,7 +366,7 @@
         ${ORDER_STATUSES.map(([code, label]) => `<button type="button" data-status="${code}" class="${code === ordersState.status ? 'is-active' : ''}">${label}</button>`).join('')}
       </div>
       <div class="adm-filters">
-        <input type="search" id="orderSearch" placeholder="Tìm mã đơn, SĐT, tên khách" value="${esc(ordersState.q)}" style="min-width:260px">
+        <input type="search" id="orderSearch" aria-label="Tìm đơn hàng" placeholder="Tìm mã đơn, SĐT, tên khách" value="${esc(ordersState.q)}" style="min-width:260px">
       </div>
       <div id="orderList"><div class="adm-empty">Đang tải...</div></div>`;
 
@@ -451,13 +451,13 @@
       ${o.nextStatuses.length ? `
         <div class="adm-actionbar">
           <strong>Chuyển trạng thái:</strong>
-          <input type="text" id="statusNote" placeholder="Ghi chú (không bắt buộc)" maxlength="255" style="flex:1;min-width:180px">
+          <input type="text" id="statusNote" aria-label="Ghi chú khi chuyển trạng thái" placeholder="Ghi chú (không bắt buộc)" maxlength="255" style="flex:1;min-width:180px">
           ${o.nextStatuses.map((s) => `<button type="button" class="btn ${s.status === 'cancelled' ? 'danger' : 'primary'}" data-next="${s.status}">${esc(s.label)}</button>`).join('')}
         </div>` : '<p class="muted">Đơn đã kết thúc, không đổi trạng thái được nữa.</p>'}
 
       <div class="adm-actionbar">
         <strong>Thanh toán:</strong>
-        <select id="payStatus">
+        <select id="payStatus" aria-label="Tình trạng thanh toán">
           ${[['unpaid', 'Chưa thanh toán'], ['paid', 'Đã thanh toán'], ['refunded', 'Đã hoàn tiền']].map(([k, l]) => `<option value="${k}"${k === o.paymentStatus ? ' selected' : ''}>${l}</option>`).join('')}
         </select>
         <button type="button" class="btn" id="savePay">Lưu</button>
@@ -492,8 +492,8 @@
       productsState.categories = cats;
       content.innerHTML = `
         <div class="adm-filters">
-          <input type="search" id="prodSearch" placeholder="Tìm tên, mã, SKU" value="${esc(productsState.q)}" style="min-width:240px">
-          <select id="prodCat"><option value="">Mọi danh mục</option>${cats.map((c) => `<option value="${esc(c.slug)}"${c.slug === productsState.category ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+          <input type="search" id="prodSearch" aria-label="Tìm sản phẩm" placeholder="Tìm tên, mã, SKU" value="${esc(productsState.q)}" style="min-width:240px">
+          <select id="prodCat" aria-label="Lọc theo danh mục"><option value="">Mọi danh mục</option>${cats.map((c) => `<option value="${esc(c.slug)}"${c.slug === productsState.category ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
           <label><input type="checkbox" id="prodHidden"${productsState.showHidden ? ' checked' : ''}> Hiện cả sản phẩm đang ẩn</label>
         </div>
         <div id="prodTable"></div>`;
@@ -614,11 +614,11 @@
 
   function variantInputRow() {
     return `<tr>
-      <td><input data-f="label" maxlength="60" placeholder="vd: 300g" style="width:100%"></td>
-      <td><input data-f="grams" type="number" min="1" class="small"></td>
-      <td><input data-f="price" type="number" min="1000" step="1000" style="width:120px"></td>
-      <td><input data-f="compareAtPrice" type="number" min="1000" step="1000" style="width:120px" placeholder="Không giảm"></td>
-      <td><input data-f="stock" type="number" min="0" value="0" class="small"></td>
+      <td><input data-f="label" aria-label="Quy cách" maxlength="60" placeholder="vd: 300g" style="width:100%"></td>
+      <td><input data-f="grams" aria-label="Khối lượng (g)" type="number" min="1" class="small"></td>
+      <td><input data-f="price" aria-label="Giá bán (đ)" type="number" min="1000" step="1000" style="width:120px"></td>
+      <td><input data-f="compareAtPrice" aria-label="Giá gốc (đ)" type="number" min="1000" step="1000" style="width:120px" placeholder="Không giảm"></td>
+      <td><input data-f="stock" aria-label="Tồn kho ban đầu" type="number" min="0" value="0" class="small"></td>
     </tr>`;
   }
 
@@ -629,20 +629,20 @@
       ${table(['Quy cách', 'Khối lượng (g)', 'Giá bán (đ)', 'Giá gốc (đ)', ['Tồn', 'num'], 'Đang bán', ''],
         p.variants.map((v) => `
           <tr data-variant="${v.id}">
-            <td><input data-f="label" value="${esc(v.label)}" maxlength="60" style="width:110px"></td>
-            <td><input data-f="grams" type="number" min="1" value="${v.grams == null ? '' : v.grams}" class="small"></td>
-            <td><input data-f="price" type="number" min="1000" step="1000" value="${v.price}" style="width:120px"></td>
-            <td><input data-f="compareAtPrice" type="number" min="1000" step="1000" value="${v.compareAtPrice || ''}" style="width:120px" placeholder="Không giảm"></td>
+            <td><input data-f="label" aria-label="Quy cách" value="${esc(v.label)}" maxlength="60" style="width:110px"></td>
+            <td><input data-f="grams" aria-label="Khối lượng (g)" type="number" min="1" value="${v.grams == null ? '' : v.grams}" class="small"></td>
+            <td><input data-f="price" aria-label="Giá bán (đ)" type="number" min="1000" step="1000" value="${v.price}" style="width:120px"></td>
+            <td><input data-f="compareAtPrice" aria-label="Giá gốc (đ)" type="number" min="1000" step="1000" value="${v.compareAtPrice || ''}" style="width:120px" placeholder="Không giảm"></td>
             <td class="num">${v.stock}</td>
-            <td><input data-f="isActive" type="checkbox"${v.isActive ? ' checked' : ''}></td>
+            <td><input data-f="isActive" type="checkbox" aria-label="Đang bán"${v.isActive ? ' checked' : ''}></td>
             <td><button type="button" class="btn sm" data-save-variant>Lưu</button></td>
           </tr>`).join('') +
         `<tr id="addVariantTr">
-          <td><input data-f="label" maxlength="60" placeholder="Quy cách mới" style="width:110px"></td>
-          <td><input data-f="grams" type="number" min="1" class="small"></td>
-          <td><input data-f="price" type="number" min="1000" step="1000" style="width:120px"></td>
-          <td><input data-f="compareAtPrice" type="number" min="1000" step="1000" style="width:120px" placeholder="Không giảm"></td>
-          <td><input data-f="stock" type="number" min="0" value="0" class="small" title="Tồn kho ban đầu"></td>
+          <td><input data-f="label" aria-label="Quy cách" maxlength="60" placeholder="Quy cách mới" style="width:110px"></td>
+          <td><input data-f="grams" aria-label="Khối lượng (g)" type="number" min="1" class="small"></td>
+          <td><input data-f="price" aria-label="Giá bán (đ)" type="number" min="1000" step="1000" style="width:120px"></td>
+          <td><input data-f="compareAtPrice" aria-label="Giá gốc (đ)" type="number" min="1000" step="1000" style="width:120px" placeholder="Không giảm"></td>
+          <td><input data-f="stock" aria-label="Tồn kho ban đầu" type="number" min="0" value="0" class="small" title="Tồn kho ban đầu"></td>
           <td></td>
           <td><button type="button" class="btn sm primary" data-add-variant>Thêm</button></td>
         </tr>`)}`;
@@ -712,7 +712,7 @@
       inventoryState.data = data;
       $('#invBody').innerHTML = `
         <div class="adm-filters">
-          <input type="search" id="invSearch" placeholder="Tìm sản phẩm" value="${esc(inventoryState.q)}" style="min-width:240px">
+          <input type="search" id="invSearch" aria-label="Tìm trong kho" placeholder="Tìm sản phẩm" value="${esc(inventoryState.q)}" style="min-width:240px">
           <label><input type="checkbox" id="invLow"${inventoryState.lowOnly ? ' checked' : ''}> Chỉ hàng sắp hết (≤ ${data.threshold})</label>
         </div>
         <div id="invTable"></div>`;
@@ -738,9 +738,9 @@
           <td class="num">${vnd(it.price)}</td>
           <td class="num">${it.stock <= threshold ? badge('low', it.stock) : it.stock}</td>
           <td class="nowrap">
-            <input type="number" data-f="change" class="small" placeholder="+/- SL">
-            <select data-f="reason"><option value="import">Nhập kho</option><option value="adjust">Điều chỉnh</option></select>
-            <input data-f="note" placeholder="Ghi chú" maxlength="255" style="width:130px">
+            <input type="number" data-f="change" class="small" aria-label="Số lượng thêm (+) hoặc bớt (−)" placeholder="+/- SL">
+            <select data-f="reason" aria-label="Lý do"><option value="import">Nhập kho</option><option value="adjust">Điều chỉnh</option></select>
+            <input data-f="note" aria-label="Ghi chú nhập kho" placeholder="Ghi chú" maxlength="255" style="width:130px">
             <button type="button" class="btn sm" data-stock>Lưu</button>
           </td>
         </tr>`).join(''),
@@ -852,7 +852,7 @@
           <button type="button" data-tab="members" class="${customersState.tab === 'members' ? 'is-active' : ''}">Có tài khoản (${data.members.length})</button>
           <button type="button" data-tab="guests" class="${customersState.tab === 'guests' ? 'is-active' : ''}">Khách vãng lai (${data.guests.length})</button>
         </div>
-        <div class="adm-filters"><input type="search" id="custSearch" placeholder="Tìm tên, SĐT, email" value="${esc(customersState.q)}" style="min-width:240px"></div>
+        <div class="adm-filters"><input type="search" id="custSearch" aria-label="Tìm khách hàng" placeholder="Tìm tên, SĐT, email" value="${esc(customersState.q)}" style="min-width:240px"></div>
         <div id="custTable"></div>`;
       const draw = () => {
         const q = customersState.q.trim().toLowerCase();
@@ -1000,8 +1000,8 @@
             <tr data-user="${u.id}" class="${u.isActive ? '' : 'is-off'}">
               <td>${esc(u.fullName)}${self ? ' ' + badge('on', 'Bạn') : ''}</td>
               <td>${esc(u.email)}</td>
-              <td><select data-f="role"${self ? ' disabled' : ''}>${Object.keys(ROLE_LABELS).map((r) => `<option value="${r}"${r === u.role ? ' selected' : ''}>${ROLE_LABELS[r]}</option>`).join('')}</select></td>
-              <td><input type="checkbox" data-f="isActive"${u.isActive ? ' checked' : ''}${self ? ' disabled' : ''}></td>
+              <td><select data-f="role" aria-label="Vai trò của ${esc(u.fullName)}"${self ? ' disabled' : ''}>${Object.keys(ROLE_LABELS).map((r) => `<option value="${r}"${r === u.role ? ' selected' : ''}>${ROLE_LABELS[r]}</option>`).join('')}</select></td>
+              <td><input type="checkbox" data-f="isActive" aria-label="Tài khoản ${esc(u.fullName)} đang hoạt động"${u.isActive ? ' checked' : ''}${self ? ' disabled' : ''}></td>
               <td>${esc(dateOnly(u.createdAt))}</td>
               <td>${self ? '' : '<button type="button" class="btn sm" data-save-user>Lưu</button>'}</td>
             </tr>`;
