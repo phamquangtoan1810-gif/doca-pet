@@ -98,7 +98,11 @@ Mức ưu tiên: **B** = bắt buộc, **M** = mở rộng.
 | F20 | Thanh toán online qua cổng (VNPay, MoMo) | M | Chưa làm |
 | F21 | Tải ảnh sản phẩm lên máy chủ | M | Chưa làm (đang nhập đường dẫn ảnh) |
 | F22 | Gửi email / Zalo thông báo đơn | M | Chưa làm |
-| F23 | Đánh giá sản phẩm của khách | M | Chưa làm (đang là nội dung minh họa) |
+| F23 | Đánh giá sản phẩm của khách | M | Chưa làm (đánh giá minh họa đã bỏ ở Phase 3, xem docs/09) |
+| F24 | Sổ địa chỉ giao hàng, chọn địa chỉ khi thanh toán | M | Đã làm (Phase 3) |
+| F25 | Giá gốc gạch ngang khi giảm giá, nhập ở trang quản trị | M | Đã làm (Phase 3) |
+| F26 | Báo cáo doanh thu theo khoảng ngày, xuất CSV | M | Đã làm (Phase 3) |
+| F27 | SEO: thẻ chia sẻ và dữ liệu cấu trúc cho từng sản phẩm, sitemap, robots | M | Đã làm (Phase 3) |
 
 ## 10. Yêu cầu phi chức năng
 

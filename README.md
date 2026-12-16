@@ -47,13 +47,18 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 | [docs/04-kiem-thu.md](docs/04-kiem-thu.md) | Test case và kết quả |
 | [docs/05-cai-dat-va-trien-khai.md](docs/05-cai-dat-va-trien-khai.md) | Cài đặt, ba môi trường, triển khai |
 | [docs/06-huong-dan-su-dung.md](docs/06-huong-dan-su-dung.md) | Hướng dẫn cho khách hàng và cho quản trị viên |
+| [docs/07-danh-gia-hien-trang-va-ke-hoach.md](docs/07-danh-gia-hien-trang-va-ke-hoach.md) | Phase 1: đánh giá hiện trạng |
+| [docs/08-ke-hoach-thiet-ke-giao-dien.md](docs/08-ke-hoach-thiet-ke-giao-dien.md) | Phase 2: kế hoạch giao diện, token màu và chữ |
+| [docs/09-noi-dung-can-xac-nhan.md](docs/09-noi-dung-can-xac-nhan.md) | Nội dung đã bỏ và nội dung cửa hàng cần xác nhận |
+| [docs/10-tong-ket.md](docs/10-tong-ket.md) | Tổng kết đợt cải tiến, việc cần làm trước khi chạy thật |
 
 ## Cấu trúc thư mục
 
 ```text
 doca-pet/
 ├── public/                     # file trình duyệt tải về
-│   ├── index.html              # trang chủ (cửa hàng, tính khẩu phần, đổi bữa, đơn hàng)
+│   ├── index.html              # trang chủ (giới thiệu, danh mục, gợi ý của bếp)
+│   ├── khau-phan.html, huong-dan.html  # tính khẩu phần; đổi bữa và bảo quản
 │   ├── collections.html        # thực đơn có bộ lọc (?pet=dog|cat, ?category=<slug>)
 │   ├── product.html?id=dp-001  # chi tiết sản phẩm
 │   ├── checkout.html           # thanh toán
@@ -75,14 +80,14 @@ doca-pet/
 │   ├── src/
 │   │   ├── server.js, app.js, config.js, db.js
 │   │   ├── middleware/         # auth.js (đăng nhập, phân quyền), security.js
-│   │   ├── routes/             # shop.js, auth.js, addresses.js, orders.js, admin.js
-│   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js
+│   │   ├── routes/             # shop.js, auth.js, addresses.js, orders.js, admin.js, pages.js (SEO)
+│   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js, reports.js, seo.js
 │   │   └── utils/              # password.js, validate.js, http-error.js
 │   ├── database/
 │   │   ├── schema.sql          # 11 bảng
-│   │   ├── init.js
+│   │   ├── init.js, migrate.js # tạo bảng; thêm bảng/cột mới cho CSDL cũ
 │   │   └── seed/               # catalog-data.js (100 món), accessories.js (6 mẫu), seed.js
-│   └── tests/                  # unit/, api/
+│   └── tests/                  # unit/, api/, e2e/ (Chrome: run.js kịch bản, audit.js rà soát)
 ├── docs/
 ├── .env.example
 └── package.json
