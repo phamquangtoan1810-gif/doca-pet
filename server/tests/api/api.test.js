@@ -448,3 +448,112 @@ test('TC-74 bộ nhớ đệm: HTML/CSS/JS hỏi lại máy chủ (304 khi khôn
   assert.equal((await request(app).get('/index.html').expect(200)).headers['cache-control'], 'no-cache');
   assert.equal((await request(app).get('/assets/fallback/pate.svg').expect(200)).headers['cache-control'], 'public, max-age=604800');
 });
+
+// ==================== BÁO CÁO DOANH THU ====================
+// Đơn mẫu năm 2020 (không trùng đơn thật của các test khác). Giờ lưu UTC; giờ Việt Nam = UTC+7.
+async function insertReportOrders() {
+  const rows = [
+    // VN 09/03 23:59 → thuộc ngày 09/03
+    ['RPT-D', '2020-03-09 16:59:59', 'Khách D', '0908000444', 'completed', 'cod', 'paid', 70000, 0, 0, 70000],
+    // VN 10/03 00:30 → ngày 10/03 (theo UTC là 09/03)
+    ['RPT-A', '2020-03-09 17:30:00', '=HYPERLINK("http://x")', '0908000111', 'completed', 'vietqr', 'paid', 200000, 20000, 30000, 210000],
+    // VN 10/03 23:59
+    ['RPT-B', '2020-03-10 16:59:00', 'Lê, "Bé" Na', '0908000222', 'pending', 'cod', 'unpaid', 100000, 0, 0, 100000],
+    // VN 11/03 00:00, đơn hủy
+    ['RPT-C', '2020-03-10 17:00:00', 'Khách C', '0908000333', 'cancelled', 'cod', 'unpaid', 50000, 0, 0, 50000]
+  ];
+  for (const r of rows) {
+    await db.query(
+      `INSERT INTO orders (order_code, created_at, customer_name, phone, address, status, payment_method, payment_status, subtotal, discount, shipping_fee, total)
+       VALUES (?, ?, ?, ?, '1 Đường Thử', ?, ?, ?, ?, ?, ?, ?)`,
+      [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]]
+    );
+  }
+  const [a] = await db.query("SELECT id FROM orders WHERE order_code = 'RPT-A'");
+  await db.query(
+    `INSERT INTO order_items (order_id, product_code, product_name, variant_label, unit_price, quantity, line_total)
+     VALUES (?, 'dp-001', 'Món kiểm thử báo cáo', '500g', 100000, 2, 200000)`,
+    [a.id]
+  );
+}
+
+test('TC-75 báo cáo doanh thu: tính theo ngày giờ Việt Nam, không tính đơn hủy, có tiền hàng/giảm giá/phí giao', async () => {
+  await insertReportOrders();
+  const admin = await loginAdmin();
+
+  const one = (await admin.get('/api/admin/reports/revenue').query({ from: '2020-03-10', to: '2020-03-10' }).expect(200)).body;
+  assert.deepEqual(one.summary, {
+    orders: 2, cancelled: 0, subtotal: 300000, discount: 20000, shipping: 30000, revenue: 310000,
+    completedRevenue: 210000, paidRevenue: 210000, averageOrder: 155000
+  });
+  assert.deepEqual(one.byPayment.map((p) => [p.method, p.orders, p.revenue]), [['vietqr', 1, 210000], ['cod', 1, 100000]]);
+  assert.deepEqual(one.topProducts, [{ code: 'dp-001', name: 'Món kiểm thử báo cáo', quantity: 2, revenue: 200000 }]);
+
+  const prev = (await admin.get('/api/admin/reports/revenue').query({ from: '2020-03-09', to: '2020-03-09' }).expect(200)).body;
+  assert.equal(prev.summary.orders, 1, 'đơn 0h30 sáng 10/03 không bị tính sang 09/03');
+  assert.equal(prev.summary.revenue, 70000);
+
+  const range = (await admin.get('/api/admin/reports/revenue').query({ from: '2020-03-08', to: '2020-03-11' }).expect(200)).body;
+  assert.equal(range.days, 4);
+  assert.deepEqual(range.daily.map((d) => [d.day, d.orders, d.cancelled, d.revenue]), [
+    ['2020-03-08', 0, 0, 0], ['2020-03-09', 1, 0, 70000], ['2020-03-10', 2, 0, 310000], ['2020-03-11', 1, 1, 0]
+  ]);
+  assert.equal(range.summary.revenue, range.daily.reduce((s, d) => s + d.revenue, 0));
+  assert.equal(range.summary.cancelled, 1);
+});
+
+test('TC-76 báo cáo doanh thu: kiểm tra khoảng ngày, chỉ nhân viên/quản trị xem được', async () => {
+  const admin = await loginAdmin();
+  for (const q of [{}, { from: '2020-03-10' }, { from: '10/03/2020', to: '2020-03-11' }, { from: '2020-02-30', to: '2020-03-01' },
+    { from: '2020-03-11', to: '2020-03-10' }, { from: '2020-01-01', to: '2021-01-02' }]) {
+    const res = await admin.get('/api/admin/reports/revenue').query(q).expect(400);
+    assert.ok(res.body.error);
+  }
+  await admin.get('/api/admin/reports/revenue').query({ from: '2020-01-01', to: '2020-12-31' }).expect(200); // 366 ngày (năm nhuận)
+  await admin.get('/api/admin/reports/revenue.csv').query({ from: '2020-03-10', to: '2020-03-10', type: 'xyz' }).expect(400);
+
+  const q = { from: '2020-03-10', to: '2020-03-10' };
+  await request(app).get('/api/admin/reports/revenue').query(q).expect(401);
+  await request(app).get('/api/admin/reports/revenue.csv').query(q).expect(401);
+  const shopper = browser();
+  await shopper.post('/api/auth/register').send({ fullName: 'Khách Báo Cáo', email: 'khach.baocao@example.com', phone: '0907000999', password: 'KhachHang123' }).expect(201);
+  await shopper.get('/api/admin/reports/revenue').query(q).expect(403);
+  const staff = browser();
+  await staff.post('/api/auth/login').send({ email: 'nhanvien@docapet.local', password: 'NhanVien123' }).expect(200);
+  await staff.get('/api/admin/reports/revenue').query(q).expect(200);
+});
+
+test('TC-77 xuất CSV theo ngày: UTF-8 có BOM, đủ từng ngày, dòng Tổng khớp báo cáo', async () => {
+  const admin = await loginAdmin();
+  const res = await admin.get('/api/admin/reports/revenue.csv').query({ from: '2020-03-08', to: '2020-03-11' })
+    .buffer(true).parse((r, cb) => { let d = ''; r.setEncoding('utf8'); r.on('data', (c) => { d += c; }); r.on('end', () => cb(null, d)); })
+    .expect(200).expect('Content-Type', /text\/csv; charset=utf-8/);
+  assert.match(res.headers['content-disposition'], /attachment; filename="doanh-thu-theo-ngay_2020-03-08_2020-03-11\.csv"/);
+  assert.equal(res.headers['cache-control'], 'no-store');
+  const text = res.body;
+  assert.equal(text.charCodeAt(0), 0xfeff, 'có BOM để Excel đọc đúng tiếng Việt');
+  const lines = text.slice(1).split('\r\n');
+  assert.equal(lines.pop(), '', 'kết thúc bằng CRLF');
+  assert.deepEqual(lines, [
+    'Ngày,Số đơn,Đơn hủy,Tiền hàng (đ),Giảm giá (đ),Phí giao (đ),Doanh thu (đ)',
+    '2020-03-08,0,0,0,0,0,0',
+    '2020-03-09,1,0,70000,0,0,70000',
+    '2020-03-10,2,0,300000,20000,30000,310000',
+    '2020-03-11,1,1,0,0,0,0',
+    'Tổng,4,1,370000,20000,30000,380000'
+  ]);
+});
+
+test('TC-78 xuất CSV từng đơn: có cả đơn hủy, ký tự đặc biệt được bọc đúng, chặn công thức, giữ số 0 đầu SĐT', async () => {
+  const admin = await loginAdmin();
+  const res = await admin.get('/api/admin/reports/revenue.csv').query({ from: '2020-03-10', to: '2020-03-11', type: 'orders' })
+    .buffer(true).parse((r, cb) => { let d = ''; r.setEncoding('utf8'); r.on('data', (c) => { d += c; }); r.on('end', () => cb(null, d)); })
+    .expect(200);
+  assert.match(res.headers['content-disposition'], /doanh-thu-don-hang_2020-03-10_2020-03-11\.csv/);
+  const lines = res.body.slice(1).split('\r\n').filter(Boolean);
+  assert.equal(lines.length, 4); // tiêu đề + 3 đơn
+  assert.match(lines[0], /^Mã đơn,Thời gian đặt,Khách hàng,Số điện thoại,Trạng thái,/);
+  assert.equal(lines[1], `RPT-A,2020-03-10 00:30,"'=HYPERLINK(""http://x"")","=""0908000111""",Đã giao thành công,Chuyển khoản VietQR,Đã thanh toán,,200000,20000,30000,210000`);
+  assert.ok(lines[2].startsWith('RPT-B,2020-03-10 23:59,"Lê, ""Bé"" Na",'));
+  assert.ok(lines[3].startsWith('RPT-C,2020-03-11 00:00,Khách C,') && lines[3].includes(',Đã hủy,'));
+});

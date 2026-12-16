@@ -274,3 +274,18 @@ input.small { width: 90px; }
   .adm-main { padding: 16px; }
   .adm-kv { grid-template-columns: 110px 1fr; }
 }
+
+/* ---------- Báo cáo doanh thu ---------- */
+.adm-report-range label { display: inline-flex; align-items: center; gap: 6px; color: var(--c-ink-muted); font-size: 13px; }
+.adm-report-export { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.adm-report-note { margin: 0 0 12px; font-size: 13px; }
+.adm-box .adm-report-note { margin: 10px 0 0; }
+.adm-table tr.adm-total-row td { background: var(--c-surface-alt); font-weight: 600; }
+@media (max-width: 900px) {
+  .adm-report-export { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  .adm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .adm-card { padding: 12px; }
+  .adm-card strong { font-size: 19px; }
+}

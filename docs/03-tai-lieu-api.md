@@ -108,6 +108,8 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | Phương thức | Đường dẫn | Quyền | Mô tả |
 |---|---|---|---|
 | GET | `/admin/stats?days=30` | staff | Doanh thu, số đơn, đơn theo trạng thái, theo ngày, bán chạy, hàng sắp hết |
+| GET | `/admin/reports/revenue?from=YYYY-MM-DD&to=YYYY-MM-DD` | staff | Báo cáo doanh thu theo khoảng ngày (tính cả hai ngày, giờ Việt Nam, tối đa 366 ngày): `summary` (số đơn, đơn hủy, tiền hàng, giảm giá, phí giao, doanh thu, đã giao xong, đã thanh toán, trung bình/đơn), `daily` đủ từng ngày, `byPayment`, `topProducts` (10 món). Doanh thu = tổng `total` của đơn không hủy |
+| GET | `/admin/reports/revenue.csv?from&to&type=daily\|orders` | staff | Tải CSV (UTF-8 có BOM, dấu phẩy, CRLF). `daily`: mỗi ngày một dòng + dòng Tổng. `orders`: từng đơn kể cả đơn hủy. Ô chữ bắt đầu bằng `= + - @` được thêm `'` để Excel không chạy công thức; SĐT ghi dạng `="09..."` để giữ số 0 đầu |
 | GET | `/admin/products` | staff | Tất cả sản phẩm, cả đang ẩn |
 | POST | `/admin/products` | staff | Thêm sản phẩm kèm ít nhất một quy cách. Trả `{ code }` |
 | PUT | `/admin/products/:id` | staff | Sửa thông tin (không gồm giá) |

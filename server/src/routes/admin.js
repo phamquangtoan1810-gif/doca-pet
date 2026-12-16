@@ -9,6 +9,7 @@ const express = require('express');
 const db = require('../db');
 const catalog = require('../services/catalog');
 const orders = require('../services/orders');
+const reports = require('../services/reports');
 const { hashPassword } = require('../utils/password');
 const { HttpError, asyncHandler } = require('../utils/http-error');
 const v = require('../utils/validate');
@@ -72,6 +73,26 @@ router.get('/stats', asyncHandler(async (req, res) => {
     pendingOrders: extra.pending_orders,
     openMessages: extra.open_messages
   });
+}));
+
+// ==================== BÁO CÁO DOANH THU ====================
+// ?from=YYYY-MM-DD&to=YYYY-MM-DD (giờ Việt Nam, tính cả hai ngày)
+router.get('/reports/revenue', asyncHandler(async (req, res) => {
+  res.json(await reports.revenueReport(reports.parseRange(req.query)));
+}));
+
+// ?from&to&type=daily (theo ngày) | orders (từng đơn)
+router.get('/reports/revenue.csv', asyncHandler(async (req, res) => {
+  const range = reports.parseRange(req.query);
+  const type = v.oneOf(req.query.type || 'daily', 'Loại báo cáo', ['daily', 'orders']);
+  const csv = type === 'daily'
+    ? reports.dailyCsv(await reports.revenueReport(range))
+    : reports.ordersCsv(await reports.ordersInRange(range));
+  const name = `doanh-thu-${type === 'daily' ? 'theo-ngay' : 'don-hang'}_${range.from}_${range.to}.csv`;
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="${name}"`);
+  res.set('Cache-Control', 'no-store');
+  res.send(csv);
 }));
 
 // ==================== SẢN PHẨM ====================

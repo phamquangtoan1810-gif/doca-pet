@@ -40,11 +40,18 @@ Trang **Liên hệ** gửi câu hỏi thẳng vào hệ thống, nhân viên xem
 
 | Mục | Nhân viên | Quản trị viên |
 |---|---|---|
-| Tổng quan, Đơn hàng, Sản phẩm & giá, Kho hàng, Khách hàng, Liên hệ | ✓ | ✓ |
+| Tổng quan, Báo cáo, Đơn hàng, Sản phẩm & giá, Kho hàng, Khách hàng, Liên hệ | ✓ | ✓ |
 | Danh mục, Mã giảm giá, Tài khoản & quyền | | ✓ |
 
 ### Tổng quan
 Doanh thu (không tính đơn hủy), số đơn, giá trị trung bình, số đơn chờ xác nhận, số quy cách sắp hết hàng, tin nhắn chưa xử lý, biểu đồ doanh thu theo ngày, 5 món bán chạy. Đổi khoảng thời gian ở góc phải.
+
+### Báo cáo doanh thu và xuất CSV
+1. Vào **Báo cáo**. Mặc định hiện **Tháng này**; bấm **Hôm nay**, **7 ngày qua**, **30 ngày qua**, **Tháng trước**, hoặc chọn **Từ ngày** / **Đến ngày** rồi bấm **Xem** (tối đa 366 ngày).
+2. Số liệu tính theo ngày đặt đơn, giờ Việt Nam. **Doanh thu** là tổng tiền khách phải trả của các đơn không bị hủy, kể cả đơn chưa giao xong. Thẻ **Đã giao xong** và **Đã ghi nhận thanh toán** cho biết phần nào đã chắc chắn.
+3. **Tải CSV theo ngày**: mỗi ngày một dòng (cả ngày không có đơn) và dòng Tổng ở cuối, dùng để đối chiếu sổ sách.
+4. **Tải CSV từng đơn**: mỗi đơn một dòng, gồm cả đơn đã hủy (xem cột Trạng thái), có tên và SĐT khách. File chứa thông tin cá nhân của khách, không gửi ra ngoài cửa hàng.
+5. Mở file bằng Excel hoặc Google Sheets. Cột tiền là số thuần (không có dấu chấm) để cộng, lọc được.
 
 ### Xử lý đơn hàng
 1. Vào **Đơn hàng**, chọn tab **Chờ xác nhận**.

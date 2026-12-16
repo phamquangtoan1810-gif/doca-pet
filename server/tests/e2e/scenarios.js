@@ -585,6 +585,45 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     await b.waitFor('/Bán hàng/.test(document.getElementById("invBody").textContent)');
     return 'có dòng "Bán hàng"';
   });
+  await check('Quản trị: báo cáo doanh thu tháng này khớp API, có bảng theo ngày', async () => {
+    await b.go('/admin/#reports', 'admin báo cáo');
+    await b.waitFor('document.querySelectorAll("#reportCards .adm-card").length > 0');
+    await shot('16-admin-bao-cao');
+    const r = await b.evaluate(`(async () => {
+      const from = document.getElementById("reportFrom").value, to = document.getElementById("reportTo").value;
+      const api = await DocaApi.get("/api/admin/reports/revenue", { from, to });
+      const shown = document.querySelector("#reportCards .adm-card strong").textContent.replace(/\\D/g, "");
+      return { from, to, apiRevenue: api.summary.revenue, shown: Number(shown), orders: api.summary.orders,
+               rows: document.querySelectorAll("#reportBody tr[data-day]").length,
+               activeTab: document.querySelector("#reportPresets .is-active").dataset.preset };
+    })()`);
+    if (r.activeTab !== 'month' || !r.from.endsWith('-01') || r.shown !== r.apiRevenue || r.orders < 1 || r.rows < 1) throw new Error(JSON.stringify(r));
+    return r.from + ' → ' + r.to + ': ' + r.orders + ' đơn, ' + r.apiRevenue + 'đ';
+  });
+  await check('Quản trị: chọn sai khoảng ngày báo lỗi; nút tải CSV tạo file đúng tên và nội dung', async () => {
+    await b.evaluate(`(() => {
+      document.getElementById("reportFrom").value = "2026-12-10";
+      document.getElementById("reportTo").value = "2026-12-01";
+      document.querySelector("#reportForm button[type=submit]").click();
+    })()`);
+    await b.waitFor('!document.getElementById("admFlash").hidden && /trước hoặc bằng/.test(document.getElementById("admFlash").textContent)');
+    // Chặn lệnh tải file thật, chỉ ghi lại tên file và nội dung
+    await b.evaluate(`(() => {
+      window.__csv = [];
+      HTMLAnchorElement.prototype.click = function () {
+        const a = this;
+        if (a.download) fetch(a.href).then((r) => r.text()).then((t) => window.__csv.push({ name: a.download, text: t }));
+      };
+      document.querySelector("[data-csv=daily]").click();
+      document.querySelector("[data-csv=orders]").click();
+    })()`);
+    await b.waitFor('window.__csv.length === 2');
+    const files = await b.evaluate('window.__csv.map((f) => ({ name: f.name, head: f.text.split("\\r\\n")[0], lines: f.text.split("\\r\\n").length, bom: f.text.charCodeAt(0) === 0xFEFF }))');
+    const daily = files.find((f) => /theo-ngay/.test(f.name));
+    const orders = files.find((f) => /don-hang/.test(f.name));
+    if (!daily || !orders || !/^Ngày,Số đơn/.test(daily.head) || !/^Mã đơn,/.test(orders.head) || orders.lines < 3) throw new Error(JSON.stringify(files));
+    return daily.name + ' (' + (daily.lines - 1) + ' dòng), ' + orders.name + ' (' + (orders.lines - 1) + ' dòng)';
+  });
 }
 
 async function mobile({ b, check, shot, sleep }) {
@@ -595,7 +634,8 @@ async function mobile({ b, check, shot, sleep }) {
     ['/collections.html', '21-mobile-thuc-don', '#collectionsGrid .p-card'],
     ['/product.html?id=dp-002', '22-mobile-chi-tiet', '#weightOptions .variant-pill'],
     ['/checkout.html', '24-mobile-thanh-toan', 'form'],
-    ['/admin/#orders', '23-mobile-admin', '#orderList [data-order]']
+    ['/admin/#orders', '23-mobile-admin', '#orderList [data-order]'],
+    ['/admin/#reports', '32-mobile-bao-cao', '#reportCards .adm-card']
   ]) {
     await check('Điện thoại 390px: ' + url + ' không tràn ngang', async () => {
       await b.go(url, 'mobile ' + url);
