@@ -402,6 +402,8 @@ Em làm 11 bước, mỗi bước một commit. Sau mỗi bước em chạy lạ
 
 Một chỗ em phải cân nhắc: để làm phần SEO mà không viết lại trang chi tiết bằng framework, máy chủ đọc file `product.html`, thay các thẻ trong `<head>` rồi mới trả về. Cách này không cần thêm thư viện nào. Các giá trị chèn vào đều được escape để tên sản phẩm có ký tự đặc biệt không phá được HTML.
 
+Sau Phase 5, em chuyển nốt 7 trang phụ (404, Giới thiệu, Góc dinh dưỡng, Liên hệ, Đăng nhập, Đăng ký, Theo dõi đơn) sang bộ CSS mới. Bảy trang này vẫn tải hai file cũ `style.css` (35,8 KB) và `collections.css` (6,6 KB). Để không xóa nhầm thứ đang dùng, em viết một script mở từng trang trên Chrome, kể cả các trạng thái như tra đơn có kết quả, đăng nhập sai, gửi form trống, rồi liệt kê những quy tắc CSS cũ thật sự khớp với phần tử trên trang. Chỉ có 37 quy tắc khớp. Phần lớn là header và giỏ hàng, vốn đã có trong `layout.css`. Phần còn lại em chuyển sang file mới, viết bằng token. Sau đó em xóa hai file cũ và so ảnh chụp trước, sau ở 3 khổ màn hình theo từng điểm ảnh. Bốn trang giống hệt. Góc dinh dưỡng và Liên hệ đổi khối đầu trang cho giống các trang khác. Trang theo dõi đơn chỉ khác ở nút "Hủy đơn này", giờ dùng nút đỏ chuẩn. Khi xem lại hộp đọc bài ở Góc dinh dưỡng, em thấy nút "Chọn món ngay" bị gãy hai dòng và sửa luôn.
+
 [Hình 5.8: Trang chủ sau đợt cải tiến — docs/images/30-trang-chu-moi.png]
 [Hình 5.9: Trang thực đơn có bộ lọc — docs/images/31-thuc-don-moi.png]
 [Hình 5.10: Trang chi tiết sản phẩm — docs/images/32-chi-tiet-moi.png]
@@ -569,7 +571,6 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 | Bản vẽ Figma | Chưa làm. Thiết kế được mô tả bằng chữ trong `docs/08` |
 | Ảnh sản phẩm thật | Đang dùng ảnh nguyên liệu từ Unsplash, chờ cửa hàng chụp ảnh |
 | Trang chính sách giao hàng, đổi trả, bảo mật | Chờ cửa hàng gửi nội dung |
-| 7 trang phụ (404, Giới thiệu, Góc dinh dưỡng, Liên hệ, Đăng nhập, Đăng ký, Theo dõi đơn) | Vẫn tải file CSS cũ `style.css` (khoảng 79 KB) bên cạnh file mới |
 | Nội dung cần cửa hàng xác nhận | Số liệu dinh dưỡng từng món, mức phí giao, quy trình và thời hạn bảo quản; liệt kê trong `docs/09` |
 | Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền |
 | Khảo sát có số liệu | [ ] |
@@ -607,6 +608,7 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Một câu như "4.9 sao, 128 đánh giá" trông vô hại nhưng là thông tin sai với khách. Câu nào trên website chưa có căn cứ thì bỏ hoặc ghi "đang cập nhật", rồi đưa vào danh sách để cửa hàng xác nhận.
 - Màu chữ nhìn vẫn đọc được chưa chắc đã đạt chuẩn tương phản. Phải đo trên từng màu nền, vì cùng một màu chữ có thể đạt trên nền trắng mà không đạt trên nền kem.
 - Trang tải nhanh hay chậm trên máy em không nói lên nhiều. Phải giả lập mạng và CPU yếu thì mới thấy trang chi tiết bị xê dịch bố cục rất mạnh (CLS 0,731).
+- Trước khi xóa CSS cũ, em không đoán file nào còn dùng mà cho trình duyệt liệt kê, rồi so ảnh trước và sau theo từng điểm ảnh. Nhờ vậy em biết chắc chỗ nào thay đổi, và thay đổi đó có phải do mình chủ ý hay không.
 - Sửa cho trang nhanh hơn có thể làm lộ lỗi khác, vì thứ tự các phần tải xong bị đổi. Sau mỗi lần sửa hiệu năng phải đo lại toàn bộ chứ không chỉ chỉ số mình đang nhắm tới.
 - Thay đổi lớn nên chia thành nhiều bước nhỏ, mỗi bước một commit và chạy lại kiểm thử. Khi có lỗi thì biết ngay bước nào gây ra.
 - [Thêm điều bạn tự rút ra]
@@ -655,7 +657,6 @@ Website chưa được đưa lên máy chủ thật. Còn thiếu thanh toán on
 6. Cho khách đã mua đánh giá sản phẩm, thay phần đánh giá minh họa.
 7. Xuất báo cáo tồn kho ra file (báo cáo doanh thu đã xuất được CSV, xem mục 5.7).
 8. Thay ảnh minh họa bằng ảnh sản phẩm thật lưu trên máy chủ của cửa hàng; làm trang chính sách khi có nội dung.
-9. Chuyển nốt 7 trang phụ sang bộ CSS mới rồi bỏ `style.css`.
 
 ---
 

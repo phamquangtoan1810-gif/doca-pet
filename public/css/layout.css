@@ -344,6 +344,16 @@ body.has-layer { overflow: hidden; }
 .crumbs a { color: var(--c-ink-muted); }
 .crumbs a:hover { color: var(--c-brand); }
 
+/* ---------- Khối đầu trang nội dung (Góc dinh dưỡng, Liên hệ) ---------- */
+.page-hero { background: var(--c-surface-alt); padding: var(--sp-6) 0; border-bottom: 1px solid var(--c-border); }
+.page-hero .crumbs { margin-bottom: var(--sp-3); }
+.page-hero h1 { font-size: 2.2rem; color: var(--c-brand); margin-bottom: var(--sp-2); }
+.page-hero p { max-width: 650px; color: var(--c-ink-muted); }
+@media (max-width: 640px) {
+  .page-hero { padding: var(--sp-5) 0; }
+  .page-hero h1 { font-size: 1.75rem; }
+}
+
 /* ---------- Chip (lọc, mốc chọn nhanh) ---------- */
 .chip {
   display: inline-flex;

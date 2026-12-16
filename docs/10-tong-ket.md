@@ -19,6 +19,7 @@ Tài liệu này dành cho người hướng dẫn và chủ cửa hàng. Nội 
 **Khách mua hàng**
 - Trang chủ chỉ còn vai trò giới thiệu. Công cụ tính khẩu phần (`khau-phan.html`) và hướng dẫn đổi bữa (`huong-dan.html`) tách thành trang riêng. Đường dẫn cũ như `/#khau-phan` vẫn tự chuyển tới trang mới.
 - Mọi trang dùng chung thanh đầu trang (có ô tìm kiếm), chân trang và ngăn kéo giỏ hàng.
+- Mọi trang chỉ dùng bộ CSS mới (`tokens.css`, `base.css`, `layout.css` và file riêng của trang). Hai file cũ `style.css` (35,8 KB) và `collections.css` (6,6 KB) đã xóa sau khi chuyển nốt 7 trang phụ.
 - Trang thực đơn:
   - lọc theo loài, danh mục, nhu cầu, khoảng giá, còn hàng;
   - nút "Xem thêm" (24 món mỗi lần);
@@ -106,7 +107,6 @@ Các phần đọc lại không thấy lỗi:
 | Vấn đề | Ảnh hưởng | Đề xuất |
 |---|---|---|
 | Ảnh sản phẩm lấy từ Unsplash | Tốc độ phụ thuộc máy chủ ngoài; ảnh không phải sản phẩm thật | Thay bằng ảnh chụp thật lưu trên máy chủ của cửa hàng |
-| 7 trang phụ (404, Giới thiệu, Góc dinh dưỡng, Liên hệ, Đăng nhập, Đăng ký, Theo dõi đơn) vẫn tải `style.css` cũ (khoảng 79 KB) | Tải thêm CSS không cần; sửa giao diện các trang này khó hơn | Chuyển nốt sang `tokens.css` / `layout.css` rồi bỏ `style.css` |
 | Phần giữ chỗ cho thanh đầu trang dùng chiều cao đo với 9 danh mục | Thêm danh mục có thể làm trang xê dịch nhẹ lúc tải | Đo lại trong `public/css/layout.css` khi đổi danh mục |
 | Chưa có trang chính sách riêng | Chân trang dẫn tới mục chính sách ở trang Giới thiệu | Làm khi cửa hàng gửi nội dung |
 | Giao định kỳ mới chỉ ghi nhận trên đơn | Cửa hàng phải gọi xác nhận và tự tạo đơn lần sau | Đúng như cách ghi trên website; làm tự động nếu cần |
