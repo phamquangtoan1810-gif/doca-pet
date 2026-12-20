@@ -139,7 +139,7 @@ Em cho phép đặt hàng không cần tài khoản vì [lý do theo khảo sát
 
 Danh sách đầy đủ 27 chức năng (mã F01–F27) cùng mức ưu tiên nằm trong `docs/01-khao-sat-va-yeu-cau.md`. Ban đầu có 23 chức năng; 4 chức năng F24–F27 (sổ địa chỉ, giá gốc, báo cáo doanh thu, SEO cho từng sản phẩm) được thêm trong đợt cải tiến ở mục 5.6.
 
-17 chức năng bắt buộc đã hoàn thành. Trong 10 chức năng mở rộng, có 5 làm xong, 1 làm một phần, 4 chưa làm.
+17 chức năng bắt buộc đã hoàn thành. Trong 10 chức năng mở rộng, có 5 làm xong, 2 làm một phần, 3 chưa làm. F22 (thông báo đơn qua email / Zalo) mới làm phần email báo đơn mới cho cửa hàng (mục 5.8).
 
 ### 2.6. Yêu cầu phi chức năng
 
@@ -162,7 +162,7 @@ Danh sách đầy đủ 27 chức năng (mã F01–F27) cùng mức ưu tiên n�
 | Giao diện | HTML, CSS, JavaScript thuần | Bản giao diện có sẵn đã viết bằng các công nghệ này. Viết lại bằng React sẽ mất thời gian mà không giải quyết vấn đề chính (cửa hàng không nhận được đơn) |
 | Máy chủ | Node.js 25, Express 4 | Cùng ngôn ngữ JavaScript với giao diện. Express ít quy ước ngầm, đọc mã là thấy request đi qua những bước nào |
 | Cơ sở dữ liệu | MySQL (chạy bằng MariaDB 10.4 của XAMPP) | Dữ liệu bán hàng có quan hệ rõ ràng: đơn, dòng đơn, sản phẩm, quy cách. Cần giao dịch để trừ kho đúng |
-| Thư viện | `mysql2`, `jsonwebtoken`, `cookie-parser`, `dotenv` | Mỗi thư viện làm một việc: kết nối MySQL, tạo phiên đăng nhập, đọc cookie, đọc file cấu hình |
+| Thư viện | `mysql2`, `jsonwebtoken`, `cookie-parser`, `dotenv`, `nodemailer` | Mỗi thư viện làm một việc: kết nối MySQL, tạo phiên đăng nhập, đọc cookie, đọc file cấu hình, gửi email qua SMTP. `nodemailer` thêm sau cùng, khi làm email báo đơn mới (mục 5.8) |
 | Kiểm thử | `node:test` (có sẵn trong Node), `supertest` | Không cần cài thêm khung kiểm thử lớn. `supertest` gửi request thẳng vào ứng dụng mà không cần mở cổng |
 | Kiểm thử trên trình duyệt | Chrome điều khiển qua Chrome DevTools Protocol | Dùng Chrome có sẵn trên máy, gửi lệnh qua WebSocket. Không phải cài Puppeteer hay Playwright |
 | Công cụ | Visual Studio Code, Git, XAMPP, Chrome DevTools | |
@@ -426,6 +426,29 @@ Ba lỗi em gặp hoặc phải đề phòng khi làm phần này:
 
 [Hình 5.13: Trang quản trị, mục Báo cáo — docs/images/35-admin-bao-cao.png]
 
+### 5.8. Email báo đơn mới cho cửa hàng
+
+Trước đây đơn mới chỉ nằm trong trang quản trị. Nhân viên phải mở trang ra thì mới biết có đơn, nên nếu bận thì đơn có thể nằm ở "Chờ xác nhận" khá lâu. Em thêm chức năng gửi email cho cửa hàng mỗi khi có đơn mới.
+
+- Thư gửi tới các địa chỉ khai báo trong `ORDER_NOTIFY_EMAILS` (file `.env`), được nhiều địa chỉ.
+- Tiêu đề có dạng "Đơn mới DC… · tổng tiền · tên khách", nhìn hộp thư là biết đơn nào.
+- Nội dung thư có giờ đặt (giờ Việt Nam), tên, số điện thoại, địa chỉ, cách giao, cách thanh toán, ghi chú của khách, từng món, tiền hàng, giảm giá, phí giao và tổng tiền.
+- Nút "Mở đơn trong trang quản trị" dẫn tới `/admin/#orders?q=MÃ_ĐƠN`. Em sửa trang quản trị để đọc mã đơn trên đường dẫn và điền sẵn vào ô tìm kiếm, nên bấm từ thư là thấy ngay đơn đó.
+
+Để gửi email em dùng thư viện `nodemailer`. Tự viết phần kết nối SMTP và mã hóa TLS thì dễ sai, nên em không tự làm. Lần đầu em cài bản 7. Chạy `npm audit` thì thấy bản này có lỗ hổng mức cao, nên em nâng lên bản 10. Bản 10 không kéo thêm thư viện con nào, và `npm audit` báo 0 lỗ hổng.
+
+Ba chỗ em phải tính khi làm phần này:
+
+1. **Gửi thư lúc nào.** Nếu gửi trong giao dịch tạo đơn, khách phải chờ máy chủ thư trả lời. Thư gửi lỗi thì cả đơn cũng bị hủy theo. Còn nếu gửi trước khi lưu đơn mà lưu thất bại, cửa hàng lại nhận thư của một đơn không có thật. Em cho máy chủ trả kết quả cho khách trước, sau đó mới gửi thư ở chế độ chạy nền. Thư lỗi thì chỉ ghi vào log kèm mã đơn, còn đơn vẫn hiện trong trang quản trị như bình thường.
+2. **Chữ khách nhập đi vào thư.** Tên, địa chỉ, ghi chú đều do khách gõ. Em mã hóa HTML các giá trị này trước khi đưa vào thư. Ở tiêu đề, em bỏ ký tự xuống dòng, để khách không chèn được dòng như `Bcc:` thêm người nhận.
+3. **Kiểm thử không được gửi thư thật.** Khi chạy kiểm thử, thư được giữ trong bộ nhớ thay vì gửi đi, để bài kiểm thử đọc lại. TC-81 kiểm tra ba trường hợp: đặt đơn thì có đúng một thư; đơn lỗi thì không có thư; máy chủ thư hỏng thì đơn vẫn tạo được. Kiểm thử trên trình duyệt thì mở link trong thư và kiểm tra trang quản trị lọc đúng đơn.
+
+Phần cấu hình (máy chủ thư, tài khoản, mật khẩu) nằm trong `.env`. Với Gmail phải dùng mật khẩu ứng dụng chứ không dùng mật khẩu đăng nhập. Em thêm lệnh `npm run mail:test` để gửi một thư thử. Lúc bật máy chủ, cửa sổ lệnh cũng báo email đã bật hay chưa, và có cảnh báo nếu không đăng nhập được máy chủ thư. Để trống cấu hình thì website chạy như cũ, chỉ không có email.
+
+Em đã thử gửi qua một máy chủ SMTP giả lập chạy trên máy: thư tới đủ người nhận, tiêu đề tiếng Việt không bị lỗi dấu. Gửi qua Gmail thật thì chưa thử, vì cửa hàng chưa có tài khoản email dùng để gửi. [Điền kết quả sau khi thử với email thật của cửa hàng.]
+
+[Hình 5.14: Email báo đơn mới, dữ liệu kiểm thử — docs/images/38-email-bao-don-moi.png]
+
 ---
 
 ## Chương 6. Kiểm thử và triển khai
@@ -434,14 +457,14 @@ Chi tiết trong `docs/04-kiem-thu.md` và `docs/05-cai-dat-va-trien-khai.md`.
 
 ### 6.1. Kiểm thử tự động
 
-| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) |
-|---|---|---|---|
-| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip) | `npm test` | 19 / 19 đạt | 26 / 26 đạt |
-| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) |
-| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt |
-| Rà soát 23 trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 0 lỗi |
+| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) | Thêm email báo đơn (20/12/2026) |
+|---|---|---|---|---|
+| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip, nội dung email) | `npm test` | 19 / 19 đạt | 26 / 26 đạt | 32 / 32 đạt |
+| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) | 41 / 41 đạt (TC-01 đến TC-81) |
+| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 64 / 64 đạt |
+| Rà soát 23 trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 0 lỗi | 0 lỗi |
 
-Ở cả hai lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào.
+Ở cả ba lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào.
 
 Kiểm thử API chạy trên một cơ sở dữ liệu riêng (`doca_pet_test`). Cơ sở dữ liệu này bị xóa và tạo lại mỗi lần chạy, nên không đụng đến dữ liệu đang dùng.
 
@@ -456,7 +479,7 @@ Một số test case em thấy có ý nghĩa nhất:
 | TC-53 | Đổi giá → đơn mới theo giá mới, đơn cũ giữ giá cũ |
 | TC-60 | Nhập `' OR 1=1 --` vào ô tìm đơn → không lỗi, không lộ toàn bộ đơn |
 
-Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV.
+Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8).
 
 ### 6.2. Rà soát giao diện, truy cập và hiệu năng (Phase 4)
 
@@ -539,6 +562,7 @@ Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấ
 
 - Mật khẩu và khóa bí mật nằm trong file `.env`, không đưa lên GitHub.
 - Thông tin tài khoản ngân hàng nhận chuyển khoản cũng để trong `.env`. Để trống thì trang web không hiện mã QR, tránh khách chuyển tiền vào một tài khoản mẫu.
+- Cấu hình gửi email báo đơn mới (`SMTP_...`, `ORDER_NOTIFY_EMAILS`) cũng nằm trong `.env`. Mật khẩu email do cửa hàng tự điền vào máy chủ, không gửi qua tin nhắn hay để trong tài liệu.
 - Từ đợt cải tiến, địa chỉ, hotline, email, giờ mở cửa, tên pháp lý của cửa hàng (`SHOP_...`) và tên miền (`SITE_URL`) cũng khai báo trong `.env`. Chưa điền thì trang ghi "Đang cập nhật" thay vì hiện số mẫu.
 
 Trong kỳ thực tập, website mới chạy trên máy cá nhân. Hướng dẫn triển khai lên VPS (Nginx, PM2, HTTPS bằng Let's Encrypt, sao lưu cơ sở dữ liệu hằng ngày) em đã viết trong `docs/05-cai-dat-va-trien-khai.md`. Tên miền và máy chủ: [ ] (chờ doanh nghiệp quyết định).
@@ -553,7 +577,8 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 
 - Website chạy được: khách đặt hàng thì đơn vào cơ sở dữ liệu, nhân viên thấy và xử lý trong trang quản trị.
 - 14 trang bán hàng, 1 trang quản trị 10 mục, khoảng 50 đường dẫn API, 11 bảng dữ liệu.
-- 66 kiểm thử tự động (26 đơn vị, 40 API), 63 bước kiểm thử trên trình duyệt, 1 script rà soát 23 trang ở 3 khổ màn hình.
+- 73 kiểm thử tự động (32 đơn vị, 41 API), 64 bước kiểm thử trên trình duyệt, 1 script rà soát 23 trang ở 3 khổ màn hình.
+- Cửa hàng nhận email mỗi khi có đơn mới, bấm từ thư là mở đúng đơn trong trang quản trị (cần điền cấu hình email trong `.env`).
 - Giao diện thống nhất một bộ màu, chữ, header, footer và giỏ hàng trên mọi trang; trang sản phẩm có dữ liệu cho Google và mạng xã hội.
 - Nội dung chưa có căn cứ đã được bỏ và liệt kê lại để cửa hàng duyệt.
 - Tài liệu: khảo sát và yêu cầu, thiết kế, API, kiểm thử, cài đặt và triển khai, hướng dẫn sử dụng cho khách và cho quản trị viên; đánh giá hiện trạng, kế hoạch giao diện, danh sách nội dung cần xác nhận, tổng kết đợt cải tiến (`docs/07` đến `docs/10`).
@@ -564,7 +589,7 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 | Nội dung | Lý do / ghi chú |
 |---|---|
 | Thanh toán online qua cổng (VNPay, MoMo) | Cần doanh nghiệp đăng ký tài khoản cổng thanh toán. Hiện có COD và mã VietQR, cửa hàng xác nhận tiền thủ công |
-| Gửi email / Zalo thông báo đơn | Chưa làm |
+| Thông báo đơn qua email / Zalo | Đã có email báo đơn mới cho cửa hàng (mục 5.8), chưa thử với Gmail thật. Chưa gửi email hay Zalo cập nhật trạng thái cho khách |
 | Tải ảnh sản phẩm lên máy chủ | Đang nhập đường dẫn ảnh |
 | Giao định kỳ tự động | Mới ghi nhận "giao định kỳ" và giảm 10% trên đơn, chưa tự tạo đơn lặp lại |
 | Đánh giá sản phẩm của khách | Chưa làm. Phần đánh giá minh họa đã bỏ ở đợt cải tiến |
@@ -592,6 +617,7 @@ Theo yêu cầu của doanh nghiệp và nhà trường, em ghi lại các phầ
 | Kế hoạch giao diện (Phase 2) | AI viết bản kế hoạch `docs/08` và đưa ra 4 câu hỏi cần quyết định | [ví dụ: em và người hướng dẫn chọn phương án cho 4 câu hỏi] |
 | Làm theo kế hoạch, báo cáo doanh thu (Phase 3) | AI viết phần lớn mã, mỗi bước một commit | [ ] |
 | Rà soát giao diện, hiệu năng (Phase 4) và rà soát cuối (Phase 5) | AI viết script rà soát, đo hiệu năng, sửa lỗi và viết `docs/10` | [ví dụ: em xem lại ảnh chụp ở 3 khổ màn hình ...] |
+| Email báo đơn mới (mục 5.8) | AI viết mã gửi thư, kiểm thử và tài liệu | [ví dụ: em tự tạo mật khẩu ứng dụng Gmail, chạy `npm run mail:test`, đặt thử một đơn và kiểm tra thư ...] |
 
 Cách em kiểm soát việc dùng AI: [ví dụ: không chấp nhận mã khi chưa chạy kiểm thử; tự tay làm lại luồng đặt hàng trên trình duyệt; đọc và ghi chú lại các tệp quan trọng như `services/orders.js`, `services/pricing.js`, `middleware/auth.js`; với những đoạn chưa hiểu thì hỏi lại hoặc tra tài liệu ...]
 
@@ -610,6 +636,7 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Trang tải nhanh hay chậm trên máy em không nói lên nhiều. Phải giả lập mạng và CPU yếu thì mới thấy trang chi tiết bị xê dịch bố cục rất mạnh (CLS 0,731).
 - Trước khi xóa CSS cũ, em không đoán file nào còn dùng mà cho trình duyệt liệt kê, rồi so ảnh trước và sau theo từng điểm ảnh. Nhờ vậy em biết chắc chỗ nào thay đổi, và thay đổi đó có phải do mình chủ ý hay không.
 - Sửa cho trang nhanh hơn có thể làm lộ lỗi khác, vì thứ tự các phần tải xong bị đổi. Sau mỗi lần sửa hiệu năng phải đo lại toàn bộ chứ không chỉ chỉ số mình đang nhắm tới.
+- Việc phụ như gửi email nên làm sau khi đơn đã lưu xong, và lỗi của nó không được làm hỏng việc chính. Máy chủ thư ở ngoài, mình không kiểm soát được nó chậm hay hỏng lúc nào.
 - Thay đổi lớn nên chia thành nhiều bước nhỏ, mỗi bước một commit và chạy lại kiểm thử. Khi có lỗi thì biết ngay bước nào gây ra.
 - [Thêm điều bạn tự rút ra]
 
@@ -643,14 +670,14 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 
 Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản giao diện tĩnh, đơn chỉ nằm trên máy khách, sang một hệ thống có máy chủ và cơ sở dữ liệu. Cửa hàng nhận được đơn, quản lý được giá, kho và mã giảm giá. Các phần quan trọng như tính tiền, trừ kho và phân quyền đều có kiểm thử tự động đi kèm.
 
-Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu và phần SEO cho từng sản phẩm. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
+Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, và email báo đơn mới cho cửa hàng. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
 
-Website chưa được đưa lên máy chủ thật. Còn thiếu thanh toán online, thông báo đơn qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
+Website chưa được đưa lên máy chủ thật. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
 
 ### 8.2. Hướng phát triển
 
 1. Triển khai lên VPS có HTTPS, sao lưu cơ sở dữ liệu hằng ngày.
-2. Gửi thông báo đơn mới cho nhân viên và cập nhật trạng thái cho khách qua email hoặc Zalo OA.
+2. Gửi email cập nhật trạng thái đơn cho khách, thêm thông báo qua Zalo OA. Email báo đơn mới cho cửa hàng đã làm (mục 5.8).
 3. Tích hợp cổng thanh toán (VNPay hoặc MoMo), dùng môi trường thử nghiệm (sandbox) trước.
 4. Tải ảnh sản phẩm lên máy chủ thay cho việc dán đường dẫn.
 5. Tự tạo đơn cho khách đăng ký giao định kỳ.
@@ -705,6 +732,7 @@ Kế hoạch 8 tuần theo người hướng dẫn. Cột thời gian và trạn
 | Phase 3 | Làm theo kế hoạch (11 bước), báo cáo doanh thu | 12 commit | [ ] | [ ] |
 | Phase 4 | Rà soát 3 khổ màn hình, sửa lỗi truy cập và hiệu năng | `npm run test:audit`, `docs/04` mục 4.1 | [ ] | [ ] |
 | Phase 5 | Rà soát cuối | `docs/10` | [ ] | [ ] |
+| Sau Phase 5 | Nén gzip, chuyển 7 trang phụ sang CSS mới, email báo đơn mới | `npm test`, `docs/05` mục 2 | [ ] | [ ] |
 
 ### Phụ lục B. Cài đặt nhanh
 
@@ -727,6 +755,7 @@ Thư mục `docs/images/`:
 - trang chủ, giỏ hàng, thanh toán, theo dõi đơn, đơn đã hủy, thực đơn, chi tiết món, tài khoản;
 - trang quản trị: tổng quan, chi tiết đơn, sản phẩm, sửa giá, kho, mã giảm giá, tài khoản;
 - bốn trang ở khổ điện thoại;
-- ảnh 30–37: giao diện sau đợt cải tiến, gồm trang chủ, thực đơn, chi tiết, thanh toán, tài khoản, báo cáo doanh thu và hai trang ở khổ điện thoại.
+- ảnh 30–37: giao diện sau đợt cải tiến, gồm trang chủ, thực đơn, chi tiết, thanh toán, tài khoản, báo cáo doanh thu và hai trang ở khổ điện thoại;
+- ảnh 38: email báo đơn mới, dựng từ dữ liệu kiểm thử.
 
 Ảnh 01–23 chụp ở cuối đợt đầu nên vẫn là giao diện cũ. Ảnh chụp đủ 23 trang ở 3 khổ màn hình được tạo lại mỗi lần chạy `npm run test:audit`, nằm trong `server/tests/e2e/shots/audit/`.
