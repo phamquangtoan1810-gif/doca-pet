@@ -388,7 +388,9 @@ router.get('/customers', asyncHandler(async (req, res) => {
             COALESCE(SUM(CASE WHEN o.status <> 'cancelled' THEN o.total END), 0) AS total_spent,
             MAX(o.created_at) AS last_order_at
      FROM users u LEFT JOIN orders o ON o.user_id = u.id
-     WHERE u.role = 'customer' GROUP BY u.id ORDER BY total_spent DESC, u.id DESC`
+     WHERE u.role = 'customer'
+     GROUP BY u.id, u.full_name, u.email, u.phone, u.is_active, u.created_at
+     ORDER BY total_spent DESC, u.id DESC`
   );
   // Khách đặt không cần tài khoản: gom theo số điện thoại
   const guests = await db.query(

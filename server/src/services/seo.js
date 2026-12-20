@@ -189,6 +189,8 @@ async function sitemapXml(base) {
 }
 
 function robotsTxt(base) {
+  // Bản demo (SITE_NOINDEX=true): chặn toàn bộ, không giới thiệu sitemap
+  if (config.noindex) return 'User-agent: *\nDisallow: /\n';
   return [
     'User-agent: *',
     ...DISALLOW.map((p) => 'Disallow: ' + p),

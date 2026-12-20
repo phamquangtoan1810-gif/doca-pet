@@ -23,9 +23,10 @@ Kiểm tra các hàm tính toán và kiểm tra dữ liệu, không cần CSDL.
 | security.test.js | Giới hạn tần suất trả 429 sau số lần cho phép; header bảo mật có trên mọi phản hồi | Đạt |
 | compression.test.js | Đọc `Accept-Encoding` (kể cả `gzip;q=0`); phản hồi ghi nhiều lần được nén và giải nén ra đúng nội dung; không nén phản hồi dưới 1 KB và ảnh | Đạt |
 | notify.test.js | Email báo đơn mới: gửi đủ người nhận; tiêu đề có mã đơn, tổng tiền, tên khách; giờ Việt Nam; từng món (có giao định kỳ); dòng giảm giá kèm mã, phí giao hoặc "Miễn phí"; link mở đúng đơn trong trang quản trị; chữ khách nhập không chèn được HTML, không chèn được dòng mới vào tiêu đề; tên quá dài bị cắt | Đạt |
+| noindex.test.js | Bản demo đặt `SITE_NOINDEX=true`: mọi phản hồi có `X-Robots-Tag: noindex, nofollow`; `robots.txt` chặn toàn bộ, không giới thiệu sitemap | Đạt |
 | reports.test.js | Khoảng ngày báo cáo đổi đúng sang mốc UTC theo giờ Việt Nam; ngày không có thật, ngày đảo ngược, khoảng quá 366 ngày bị từ chối; ô CSV bọc dấu phẩy/nháy kép/xuống dòng, chặn công thức, giữ số 0 đầu SĐT; file có BOM và CRLF | Đạt |
 
-Tổng: 32 / 32 đạt (chạy ngày 20/12/2026).
+Tổng: 34 / 34 đạt (chạy ngày 20/12/2026).
 
 ## 3. Kiểm thử API (`server/tests/api/api.test.js`)
 
@@ -73,7 +74,9 @@ Tổng: 32 / 32 đạt (chạy ngày 20/12/2026).
 | TC-83 | Mã sai dạng, mã không có; mật khẩu yếu; đặt mật khẩu đúng; dùng lại link, dùng link cũ hơn; link quá 30 phút | 400 với link sai; mật khẩu yếu 400 và link vẫn dùng được; đặt xong thì đăng nhập luôn, mật khẩu cũ 401, mật khẩu mới 200; có thư báo đã đổi; link đã dùng, link cũ hơn và link hết hạn đều 400 | Đạt |
 | TC-84 | Một tài khoản đăng nhập trên hai máy; tự đổi mật khẩu trên máy 1; sau đó đặt lại bằng link | Đổi mật khẩu: máy 1 vẫn đăng nhập, máy 2 bị đăng xuất (401); đặt lại bằng link: máy 1 cũng bị đăng xuất | Đạt |
 
-Tổng: 44 / 44 đạt (chạy ngày 20/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 76 kiểm thử (32 đơn vị + 44 API).
+Tổng: 44 / 44 đạt (chạy ngày 20/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 78 kiểm thử (34 đơn vị + 44 API).
+
+Trước khi đưa bản demo lên TiDB Cloud, toàn bộ `npm test` và `npm run test:e2e` được chạy thêm một lần với chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`): đều đạt, sau khi sửa câu truy vấn danh sách khách hàng ở trang quản trị (`GROUP BY u.id` lấy thêm cột không nằm trong `GROUP BY`; MariaDB chế độ chặt báo lỗi).
 
 ## 4. Kiểm thử giao diện tự động (trình duyệt)
 
