@@ -137,9 +137,9 @@ Em cho phép đặt hàng không cần tài khoản vì [lý do theo khảo sát
 
 ### 2.5. Yêu cầu chức năng
 
-Danh sách đầy đủ 27 chức năng (mã F01–F27) cùng mức ưu tiên nằm trong `docs/01-khao-sat-va-yeu-cau.md`. Ban đầu có 23 chức năng; 4 chức năng F24–F27 (sổ địa chỉ, giá gốc, báo cáo doanh thu, SEO cho từng sản phẩm) được thêm trong đợt cải tiến ở mục 5.6.
+Danh sách đầy đủ 28 chức năng (mã F01–F28) cùng mức ưu tiên nằm trong `docs/01-khao-sat-va-yeu-cau.md`. Ban đầu có 23 chức năng; 4 chức năng F24–F27 (sổ địa chỉ, giá gốc, báo cáo doanh thu, SEO cho từng sản phẩm) được thêm trong đợt cải tiến ở mục 5.6, và F28 (khách tự lấy lại mật khẩu qua email) được thêm sau đó (mục 5.9).
 
-17 chức năng bắt buộc đã hoàn thành. Trong 10 chức năng mở rộng, có 5 làm xong, 2 làm một phần, 3 chưa làm. F22 (thông báo đơn qua email / Zalo) mới làm phần email báo đơn mới cho cửa hàng (mục 5.8).
+17 chức năng bắt buộc đã hoàn thành. Trong 11 chức năng mở rộng, có 6 làm xong, 2 làm một phần, 3 chưa làm. F22 (thông báo đơn qua email / Zalo) mới làm phần email báo đơn mới cho cửa hàng (mục 5.8).
 
 ### 2.6. Yêu cầu phi chức năng
 
@@ -151,6 +151,7 @@ Danh sách đầy đủ 27 chức năng (mã F01–F27) cùng mức ưu tiên n�
 | Không bán quá số hàng còn | Giao dịch và khóa dòng khi trừ kho |
 | Chống SQL Injection | Chỉ dùng câu truy vấn có tham số |
 | Chống dò mật khẩu | Giới hạn 10 lần đăng nhập trong 15 phút cho mỗi địa chỉ IP |
+| Mất mật khẩu hoặc bị lộ mật khẩu | Khách tự đặt lại qua link gửi email; đổi mật khẩu thì các máy khác bị đăng xuất (mục 5.9) |
 | Tách dữ liệu thử và dữ liệu thật | Cơ sở dữ liệu kiểm thử riêng, cấu hình qua file `.env` |
 
 ---
@@ -186,7 +187,7 @@ Hệ thống chia ba lớp:
 
 1. **Trình duyệt:** trang bán hàng và trang quản trị. Trình duyệt chỉ hiển thị và gửi yêu cầu. Giỏ hàng để trong `localStorage` cho khách chưa đăng nhập vẫn chọn món được, nhưng số tiền trong giỏ chỉ dùng để hiển thị.
 2. **Máy chủ Node.js + Express:** nhận yêu cầu, kiểm tra quyền, kiểm tra dữ liệu, tính tiền, đọc ghi cơ sở dữ liệu.
-3. **MySQL:** 11 bảng.
+3. **MySQL:** 12 bảng.
 
 Mã máy chủ chia theo tầng:
 
@@ -226,7 +227,7 @@ Khi đơn COD chuyển sang "Đã giao", trạng thái thanh toán tự đổi t
 
 ### 4.5. Cơ sở dữ liệu
 
-11 bảng: `users`, `user_addresses`, `categories`, `products`, `product_variants`, `vouchers`, `orders`, `order_items`, `order_status_history`, `inventory_logs`, `contact_messages`. Bảng `user_addresses` (sổ địa chỉ) và cột `compare_at_price` (giá gốc) của `product_variants` được thêm trong đợt cải tiến (mục 5.6).
+12 bảng: `users`, `user_addresses`, `password_resets`, `categories`, `products`, `product_variants`, `vouchers`, `orders`, `order_items`, `order_status_history`, `inventory_logs`, `contact_messages`. Bảng `user_addresses` (sổ địa chỉ) và cột `compare_at_price` (giá gốc) của `product_variants` được thêm trong đợt cải tiến (mục 5.6). Bảng `password_resets` và cột `password_changed_at` của `users` được thêm khi làm chức năng quên mật khẩu (mục 5.9).
 
 [Hình 4.5: ERD]
 
@@ -449,6 +450,30 @@ Em đã thử gửi qua một máy chủ SMTP giả lập chạy trên máy: th�
 
 [Hình 5.14: Email báo đơn mới, dữ liệu kiểm thử — docs/images/38-email-bao-don-moi.png]
 
+### 5.9. Quên mật khẩu
+
+Trước đây khách quên mật khẩu thì không tự làm gì được, phải nhắn cửa hàng. Mà trang quản trị cũng không có chức năng đổi mật khẩu cho khách. Em làm chức năng để khách tự lấy lại mật khẩu qua email, dùng chung cấu hình gửi thư ở mục 5.8.
+
+Cách dùng: ở trang Đăng nhập, khách bấm "Quên mật khẩu?", nhập email. Máy chủ gửi một thư có link. Khách mở link, nhập mật khẩu mới hai lần, lưu xong thì được đăng nhập luôn và chuyển vào trang tài khoản.
+
+Phần này dễ làm sai về bảo mật, nên em liệt kê từng chỗ phải tính:
+
+1. **Không để lộ email nào đã đăng ký.** Nếu trang báo "email này chưa có tài khoản", người khác có thể thử từng email để biết ai là khách của cửa hàng. Nên dù email có tài khoản hay không, trang đều trả cùng một câu: "Nếu email này đã đăng ký... bạn sẽ nhận được thư". Đây cũng là cách trang đăng nhập đang làm với thông báo sai email hoặc sai mật khẩu.
+2. **Không lưu mã gốc trong cơ sở dữ liệu.** Link chứa một mã ngẫu nhiên 32 byte. Bảng `password_resets` chỉ lưu SHA-256 của mã đó. Nếu bản sao lưu cơ sở dữ liệu bị lộ, người đọc được cũng không dựng lại được link. Em dùng SHA-256 chứ không dùng scrypt như mật khẩu, vì mã đã là chuỗi ngẫu nhiên dài, không đoán được như mật khẩu người dùng tự đặt.
+3. **Link có hạn và chỉ dùng một lần.** Link hết hạn sau 30 phút. Đặt mật khẩu xong thì link đó và mọi link khác của tài khoản đều hết hiệu lực. Khi đặt mật khẩu, máy chủ khóa dòng của link (`SELECT ... FOR UPDATE`, giống lúc trừ kho), để hai lần bấm cùng lúc không cùng đổi được mật khẩu.
+4. **Mã không nằm trong log.** Mã được đặt sau dấu `#` của đường dẫn. Trình duyệt không gửi phần sau dấu `#` lên máy chủ, cũng không gửi sang trang khác qua header Referer. Mở trang xong, mã bị xóa khỏi thanh địa chỉ, để khách có chụp màn hình hay gửi link cho người khác thì cũng không lộ.
+5. **Không cho gửi thư liên tục.** Mỗi tài khoản nhận tối đa 3 thư mỗi giờ, mỗi địa chỉ IP gửi tối đa 5 yêu cầu trong 15 phút. Nếu không giới hạn, người khác có thể dùng chức năng này để gửi thư rác tới hộp thư của khách.
+6. **Chỉ áp dụng cho tài khoản khách hàng.** Tài khoản nhân viên và quản trị viên có quyền xem dữ liệu của mọi khách. Nếu ai chiếm được hộp thư của nhân viên thì sẽ vào được trang quản trị. Vì vậy nhân viên quên mật khẩu thì nhờ quản trị viên. Quản trị viên quên mật khẩu thì chạy lệnh `npm run admin:password` trên máy chủ.
+
+Khi làm phần này em mới để ý một chỗ hở có từ trước. Phiên đăng nhập là JWT lưu trong cookie, máy chủ không giữ danh sách phiên. Vì thế đổi mật khẩu xong, máy nào đã đăng nhập vẫn dùng tiếp được tới khi phiên hết hạn (7 ngày). Nếu tài khoản bị người khác chiếm, khách đổi mật khẩu cũng không đuổi được họ ra. Em thêm cột `password_changed_at` vào bảng `users`. Mỗi request, máy chủ so thời điểm tạo phiên với cột này, và phiên nào tạo trước lần đổi mật khẩu gần nhất thì không còn hiệu lực. Máy khách đang dùng để đổi mật khẩu được cấp phiên mới nên không bị đăng xuất. Sau mỗi lần đổi mật khẩu, khách cũng nhận một thư báo, để biết nếu không phải mình đổi.
+
+Kiểm thử TC-82 đến TC-84 kiểm tra các điểm trên: cùng một câu trả lời cho email có và không có tài khoản, cơ sở dữ liệu chỉ có mã băm, giới hạn 3 thư mỗi giờ, link dùng lại hoặc quá 30 phút bị từ chối, máy khác bị đăng xuất. Kiểm thử trên trình duyệt chạy đủ các bước như khách thật, từ bấm "Quên mật khẩu?" tới đăng nhập lại bằng mật khẩu mới. Vì chưa có tài khoản email của cửa hàng, thư mới được kiểm tra trong chế độ kiểm thử (thư giữ trong bộ nhớ), chưa gửi qua Gmail thật.
+
+Khi xem ảnh chụp trang Quên mật khẩu, em thấy form vẫn hiện sau khi đã gửi xong, nằm chồng với thông báo (lỗi 20 ở mục 6.5). Kiểm thử trên trình duyệt vẫn đạt, vì nó chỉ kiểm tra thuộc tính `hidden` chứ không kiểm tra phần tử có thật sự ẩn trên màn hình hay không. Em sửa CSS và đổi bài kiểm thử sang đọc trạng thái hiển thị thật. Ngoài ra, lúc đầu bước kiểm thử này lúc đạt lúc không: script điền form khi JavaScript của trang chưa tải xong. Em sửa cho script chờ trang tải xong rồi mới thao tác, sau đó chạy lại ba lần liền đều đạt.
+
+[Hình 5.15: Trang Quên mật khẩu sau khi gửi yêu cầu — docs/images/39-quen-mat-khau.png]
+[Hình 5.16: Trang Đặt mật khẩu mới, báo lỗi khi hai lần nhập không khớp — docs/images/40-dat-mat-khau-moi.png]
+
 ---
 
 ## Chương 6. Kiểm thử và triển khai
@@ -457,12 +482,12 @@ Chi tiết trong `docs/04-kiem-thu.md` và `docs/05-cai-dat-va-trien-khai.md`.
 
 ### 6.1. Kiểm thử tự động
 
-| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) | Thêm email báo đơn (20/12/2026) |
+| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) | Thêm email báo đơn, quên mật khẩu (20/12/2026) |
 |---|---|---|---|---|
 | Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip, nội dung email) | `npm test` | 19 / 19 đạt | 26 / 26 đạt | 32 / 32 đạt |
-| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) | 41 / 41 đạt (TC-01 đến TC-81) |
-| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 64 / 64 đạt |
-| Rà soát 23 trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 0 lỗi | 0 lỗi |
+| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) | 44 / 44 đạt (TC-01 đến TC-84) |
+| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 67 / 67 đạt |
+| Rà soát các trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 23 trang, 0 lỗi | 25 trang, 0 lỗi |
 
 Ở cả ba lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào.
 
@@ -479,11 +504,11 @@ Một số test case em thấy có ý nghĩa nhất:
 | TC-53 | Đổi giá → đơn mới theo giá mới, đơn cũ giữ giá cũ |
 | TC-60 | Nhập `' OR 1=1 --` vào ô tìm đơn → không lỗi, không lộ toàn bộ đơn |
 
-Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8).
+Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8) và ba bước cho quên mật khẩu (mục 5.9).
 
 ### 6.2. Rà soát giao diện, truy cập và hiệu năng (Phase 4)
 
-Bộ kiểm thử ở mục 6.1 chỉ kiểm tra chức năng. Đợt đầu em đã gặp ba lỗi giao diện mà kiểm thử vẫn đạt (lỗi 6, 7, 8 ở mục 6.5), nên ở Phase 4 em viết thêm script `server/tests/e2e/audit.js` (lệnh `npm run test:audit`). Script mở 23 trang, mỗi trang ở ba khổ màn hình 1440, 1024 và 390 px, chụp ảnh toàn trang để em xem lại bằng mắt, và kiểm tra:
+Bộ kiểm thử ở mục 6.1 chỉ kiểm tra chức năng. Đợt đầu em đã gặp ba lỗi giao diện mà kiểm thử vẫn đạt (lỗi 6, 7, 8 ở mục 6.5), nên ở Phase 4 em viết thêm script `server/tests/e2e/audit.js` (lệnh `npm run test:audit`). Script mở 23 trang (sau này là 25 trang, thêm hai trang quên mật khẩu), mỗi trang ở ba khổ màn hình 1440, 1024 và 390 px, chụp ảnh toàn trang để em xem lại bằng mắt, và kiểm tra:
 
 - trang có bị tràn ngang không;
 - ảnh lỗi, ảnh thiếu chữ thay thế (`alt`), ảnh thiếu kích thước;
@@ -550,8 +575,9 @@ Kết quả đối chiếu và danh sách việc cửa hàng cần làm trước
 | 17 | Khi chạy thật mà quên khai báo `SITE_URL`, sitemap và thẻ chia sẻ lấy tên miền từ header `Host` của request, mà header này người gửi tự đặt được | Thiếu cấu hình | Máy chủ in cảnh báo lúc khởi động nếu thiếu `SITE_URL` |
 | 18 | Hủy đơn thất bại ở trang theo dõi thì hiện hộp `alert` của trình duyệt | Mã cũ | Đổi sang thông báo trong trang như các chỗ khác |
 | 19 | Sau khi bật gzip, CLS trang thực đơn trên điện thoại tăng từ 0,065 lên 0,414: dòng "106 sản phẩm" xuống hàng rồi lên lại | Dữ liệu về sớm hơn phông chữ. Lúc phông dự phòng còn hiện, tiêu đề rộng 251 px thay vì 227 px nên không còn chỗ cho số sản phẩm | Dưới 640 px, số sản phẩm luôn nằm dưới tiêu đề. CLS còn 0,001 |
+| 20 | Trang Quên mật khẩu: form vẫn hiện sau khi gửi, nằm chồng với thông báo | Lớp `.form-stack` đặt `display: flex`, đè lên cách trình duyệt ẩn phần tử có thuộc tính `hidden` | Thêm `.form-stack[hidden] { display: none }`; kiểm thử trên trình duyệt đổi sang đọc trạng thái hiển thị thật |
 
-Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này.
+Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp.
 
 ### 6.6. Môi trường và triển khai
 
@@ -576,8 +602,9 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 ### 7.1. Kết quả
 
 - Website chạy được: khách đặt hàng thì đơn vào cơ sở dữ liệu, nhân viên thấy và xử lý trong trang quản trị.
-- 14 trang bán hàng, 1 trang quản trị 10 mục, khoảng 50 đường dẫn API, 11 bảng dữ liệu.
-- 73 kiểm thử tự động (32 đơn vị, 41 API), 64 bước kiểm thử trên trình duyệt, 1 script rà soát 23 trang ở 3 khổ màn hình.
+- 16 trang bán hàng, 1 trang quản trị 10 mục, 53 đường dẫn API, 12 bảng dữ liệu.
+- 76 kiểm thử tự động (32 đơn vị, 44 API), 67 bước kiểm thử trên trình duyệt, 1 script rà soát 25 trang ở 3 khổ màn hình.
+- Khách quên mật khẩu tự đặt lại được qua link gửi email; đổi mật khẩu thì các máy khác bị đăng xuất.
 - Cửa hàng nhận email mỗi khi có đơn mới, bấm từ thư là mở đúng đơn trong trang quản trị (cần điền cấu hình email trong `.env`).
 - Giao diện thống nhất một bộ màu, chữ, header, footer và giỏ hàng trên mọi trang; trang sản phẩm có dữ liệu cho Google và mạng xã hội.
 - Nội dung chưa có căn cứ đã được bỏ và liệt kê lại để cửa hàng duyệt.
@@ -617,6 +644,7 @@ Theo yêu cầu của doanh nghiệp và nhà trường, em ghi lại các phầ
 | Kế hoạch giao diện (Phase 2) | AI viết bản kế hoạch `docs/08` và đưa ra 4 câu hỏi cần quyết định | [ví dụ: em và người hướng dẫn chọn phương án cho 4 câu hỏi] |
 | Làm theo kế hoạch, báo cáo doanh thu (Phase 3) | AI viết phần lớn mã, mỗi bước một commit | [ ] |
 | Rà soát giao diện, hiệu năng (Phase 4) và rà soát cuối (Phase 5) | AI viết script rà soát, đo hiệu năng, sửa lỗi và viết `docs/10` | [ví dụ: em xem lại ảnh chụp ở 3 khổ màn hình ...] |
+| Quên mật khẩu (mục 5.9) | AI viết mã, kiểm thử và tài liệu; AI đề xuất thêm việc đăng xuất máy khác khi đổi mật khẩu | [ví dụ: em tự thử quên mật khẩu bằng email thật, mở link trên điện thoại ...] |
 | Email báo đơn mới (mục 5.8) | AI viết mã gửi thư, kiểm thử và tài liệu | [ví dụ: em tự tạo mật khẩu ứng dụng Gmail, chạy `npm run mail:test`, đặt thử một đơn và kiểm tra thư ...] |
 
 Cách em kiểm soát việc dùng AI: [ví dụ: không chấp nhận mã khi chưa chạy kiểm thử; tự tay làm lại luồng đặt hàng trên trình duyệt; đọc và ghi chú lại các tệp quan trọng như `services/orders.js`, `services/pricing.js`, `middleware/auth.js`; với những đoạn chưa hiểu thì hỏi lại hoặc tra tài liệu ...]
@@ -636,6 +664,8 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Trang tải nhanh hay chậm trên máy em không nói lên nhiều. Phải giả lập mạng và CPU yếu thì mới thấy trang chi tiết bị xê dịch bố cục rất mạnh (CLS 0,731).
 - Trước khi xóa CSS cũ, em không đoán file nào còn dùng mà cho trình duyệt liệt kê, rồi so ảnh trước và sau theo từng điểm ảnh. Nhờ vậy em biết chắc chỗ nào thay đổi, và thay đổi đó có phải do mình chủ ý hay không.
 - Sửa cho trang nhanh hơn có thể làm lộ lỗi khác, vì thứ tự các phần tải xong bị đổi. Sau mỗi lần sửa hiệu năng phải đo lại toàn bộ chứ không chỉ chỉ số mình đang nhắm tới.
+- Đổi mật khẩu chưa chắc đã đuổi được người lạ ra khỏi tài khoản. Với phiên đăng nhập kiểu JWT, máy chủ phải tự ghi lại lúc đổi mật khẩu thì mới hủy được các phiên cũ.
+- Kiểm thử trên trình duyệt phải kiểm tra phần tử có thật sự hiện trên màn hình hay không, chứ không chỉ đọc thuộc tính trong mã.
 - Việc phụ như gửi email nên làm sau khi đơn đã lưu xong, và lỗi của nó không được làm hỏng việc chính. Máy chủ thư ở ngoài, mình không kiểm soát được nó chậm hay hỏng lúc nào.
 - Thay đổi lớn nên chia thành nhiều bước nhỏ, mỗi bước một commit và chạy lại kiểm thử. Khi có lỗi thì biết ngay bước nào gây ra.
 - [Thêm điều bạn tự rút ra]
@@ -670,7 +700,7 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 
 Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản giao diện tĩnh, đơn chỉ nằm trên máy khách, sang một hệ thống có máy chủ và cơ sở dữ liệu. Cửa hàng nhận được đơn, quản lý được giá, kho và mã giảm giá. Các phần quan trọng như tính tiền, trừ kho và phân quyền đều có kiểm thử tự động đi kèm.
 
-Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, và email báo đơn mới cho cửa hàng. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
+Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, email báo đơn mới cho cửa hàng, và chức năng quên mật khẩu cho khách. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
 
 Website chưa được đưa lên máy chủ thật. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
 
@@ -732,7 +762,7 @@ Kế hoạch 8 tuần theo người hướng dẫn. Cột thời gian và trạn
 | Phase 3 | Làm theo kế hoạch (11 bước), báo cáo doanh thu | 12 commit | [ ] | [ ] |
 | Phase 4 | Rà soát 3 khổ màn hình, sửa lỗi truy cập và hiệu năng | `npm run test:audit`, `docs/04` mục 4.1 | [ ] | [ ] |
 | Phase 5 | Rà soát cuối | `docs/10` | [ ] | [ ] |
-| Sau Phase 5 | Nén gzip, chuyển 7 trang phụ sang CSS mới, email báo đơn mới | `npm test`, `docs/05` mục 2 | [ ] | [ ] |
+| Sau Phase 5 | Nén gzip, chuyển 7 trang phụ sang CSS mới, email báo đơn mới, quên mật khẩu | `npm test`, `docs/05` mục 2 | [ ] | [ ] |
 
 ### Phụ lục B. Cài đặt nhanh
 
@@ -756,6 +786,7 @@ Thư mục `docs/images/`:
 - trang quản trị: tổng quan, chi tiết đơn, sản phẩm, sửa giá, kho, mã giảm giá, tài khoản;
 - bốn trang ở khổ điện thoại;
 - ảnh 30–37: giao diện sau đợt cải tiến, gồm trang chủ, thực đơn, chi tiết, thanh toán, tài khoản, báo cáo doanh thu và hai trang ở khổ điện thoại;
-- ảnh 38: email báo đơn mới, dựng từ dữ liệu kiểm thử.
+- ảnh 38: email báo đơn mới, dựng từ dữ liệu kiểm thử;
+- ảnh 39–40: trang Quên mật khẩu và trang Đặt mật khẩu mới.
 
-Ảnh 01–23 chụp ở cuối đợt đầu nên vẫn là giao diện cũ. Ảnh chụp đủ 23 trang ở 3 khổ màn hình được tạo lại mỗi lần chạy `npm run test:audit`, nằm trong `server/tests/e2e/shots/audit/`.
+Ảnh 01–23 chụp ở cuối đợt đầu nên vẫn là giao diện cũ. Ảnh chụp đủ 25 trang ở 3 khổ màn hình được tạo lại mỗi lần chạy `npm run test:audit`, nằm trong `server/tests/e2e/shots/audit/`.
