@@ -166,6 +166,7 @@ Danh sách đầy đủ 28 chức năng (mã F01–F28) cùng mức ưu tiên n�
 | Thư viện | `mysql2`, `jsonwebtoken`, `cookie-parser`, `dotenv`, `nodemailer` | Mỗi thư viện làm một việc: kết nối MySQL, tạo phiên đăng nhập, đọc cookie, đọc file cấu hình, gửi email qua SMTP. `nodemailer` thêm sau cùng, khi làm email báo đơn mới (mục 5.8) |
 | Kiểm thử | `node:test` (có sẵn trong Node), `supertest` | Không cần cài thêm khung kiểm thử lớn. `supertest` gửi request thẳng vào ứng dụng mà không cần mở cổng |
 | Kiểm thử trên trình duyệt | Chrome điều khiển qua Chrome DevTools Protocol | Dùng Chrome có sẵn trên máy, gửi lệnh qua WebSocket. Không phải cài Puppeteer hay Playwright |
+| Bản demo trên mạng | Render (gói Free), TiDB Cloud Starter (gói miễn phí, tương thích MySQL) | Có link cho thầy cô và doanh nghiệp xem mà không tốn tiền. Máy chủ Node chạy liên tục nên chọn Render thay vì các nền tảng chạy theo từng request như Vercel (mục 6.6) |
 | Công cụ | Visual Studio Code, Git, XAMPP, Chrome DevTools | |
 
 Một số khái niệm em phải tìm hiểu trong quá trình làm:
@@ -482,14 +483,14 @@ Chi tiết trong `docs/04-kiem-thu.md` và `docs/05-cai-dat-va-trien-khai.md`.
 
 ### 6.1. Kiểm thử tự động
 
-| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) | Thêm email báo đơn, quên mật khẩu (20/12/2026) |
+| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) | Thêm email báo đơn, quên mật khẩu, chuẩn bị bản demo (20/12/2026) |
 |---|---|---|---|---|
-| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip, nội dung email) | `npm test` | 19 / 19 đạt | 26 / 26 đạt | 32 / 32 đạt |
+| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip, nội dung email) | `npm test` | 19 / 19 đạt | 26 / 26 đạt | 34 / 34 đạt |
 | Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) | 44 / 44 đạt (TC-01 đến TC-84) |
 | Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 67 / 67 đạt |
 | Rà soát các trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 23 trang, 0 lỗi | 25 trang, 0 lỗi |
 
-Ở cả ba lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào.
+Ở cả ba lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào. Ở lần thứ ba, em còn chạy lại toàn bộ kiểm thử với chế độ SQL chặt giống cơ sở dữ liệu dùng cho bản demo (mục 6.6), và cũng đạt hết.
 
 Kiểm thử API chạy trên một cơ sở dữ liệu riêng (`doca_pet_test`). Cơ sở dữ liệu này bị xóa và tạo lại mỗi lần chạy, nên không đụng đến dữ liệu đang dùng.
 
@@ -576,8 +577,9 @@ Kết quả đối chiếu và danh sách việc cửa hàng cần làm trước
 | 18 | Hủy đơn thất bại ở trang theo dõi thì hiện hộp `alert` của trình duyệt | Mã cũ | Đổi sang thông báo trong trang như các chỗ khác |
 | 19 | Sau khi bật gzip, CLS trang thực đơn trên điện thoại tăng từ 0,065 lên 0,414: dòng "106 sản phẩm" xuống hàng rồi lên lại | Dữ liệu về sớm hơn phông chữ. Lúc phông dự phòng còn hiện, tiêu đề rộng 251 px thay vì 227 px nên không còn chỗ cho số sản phẩm | Dưới 640 px, số sản phẩm luôn nằm dưới tiêu đề. CLS còn 0,001 |
 | 20 | Trang Quên mật khẩu: form vẫn hiện sau khi gửi, nằm chồng với thông báo | Lớp `.form-stack` đặt `display: flex`, đè lên cách trình duyệt ẩn phần tử có thuộc tính `hidden` | Thêm `.form-stack[hidden] { display: none }`; kiểm thử trên trình duyệt đổi sang đọc trạng thái hiển thị thật |
+| 21 | Mục Khách hàng trong trang quản trị không tải được khi cơ sở dữ liệu bật chế độ `ONLY_FULL_GROUP_BY` | Câu truy vấn `GROUP BY u.id` nhưng lấy thêm tên, email, số điện thoại. MariaDB trên máy em không bật chế độ này nên không báo lỗi | Liệt kê đủ các cột trong `GROUP BY`. Chạy lại toàn bộ kiểm thử ở chế độ chặt |
 
-Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp.
+Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp. Lỗi 21 có từ đầu nhưng không lộ ra trên máy em, vì cơ sở dữ liệu trên máy dễ tính hơn cơ sở dữ liệu trên mạng. Em chỉ tìm ra khi cố ý chạy kiểm thử với cấu hình giống nơi sẽ chạy thật.
 
 ### 6.6. Môi trường và triển khai
 
@@ -593,6 +595,23 @@ Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấ
 
 Trong kỳ thực tập, website mới chạy trên máy cá nhân. Hướng dẫn triển khai lên VPS (Nginx, PM2, HTTPS bằng Let's Encrypt, sao lưu cơ sở dữ liệu hằng ngày) em đã viết trong `docs/05-cai-dat-va-trien-khai.md`. Tên miền và máy chủ: [ ] (chờ doanh nghiệp quyết định).
 
+**Bản demo trên mạng.** Để thầy cô và doanh nghiệp mở xem được mà không cần máy em, em chuẩn bị một bản demo chạy miễn phí: website trên Render, cơ sở dữ liệu trên TiDB Cloud Starter, cả hai đặt ở Singapore cho gần Việt Nam. Bản này chỉ để xem thử, không phải cửa hàng chạy thật.
+
+Khi chọn nơi đặt, em phải xem lại giá và điều kiện của từng dịch vụ vào đúng thời điểm làm, vì các gói miễn phí thay đổi nhiều:
+- Aiven, nơi em định dùng làm cơ sở dữ liệu, đã bỏ gói MySQL miễn phí (ngừng hẳn ngày 21/12/2026). PlanetScale cũng không còn gói miễn phí. Em chọn TiDB Cloud vì vẫn miễn phí và tương thích với MySQL.
+- Gói Free của Render ngủ sau 15 phút không có ai truy cập, lần mở sau mất khoảng một phút. Trước buổi demo phải mở link trước vài phút.
+- Gói Free của Render chặn gửi thư qua SMTP. Vì vậy trên bản demo, email báo đơn mới (mục 5.8) và quên mật khẩu (mục 5.9) không gửi được, trang Quên mật khẩu báo "chưa bật". Hai chức năng này em demo trên máy cá nhân.
+
+Phần mã em phải sửa để chạy được trên mạng:
+- TiDB Cloud chỉ nhận kết nối mã hóa, nên em thêm tùy chọn `DB_SSL=true`. Máy chủ kiểm tra chứng chỉ của cơ sở dữ liệu trước khi gửi mật khẩu.
+- Ba lệnh `npm run cloud:reset`, `cloud:init`, `cloud:password` để tạo bảng, nạp dữ liệu mẫu và đặt mật khẩu quản trị trên cơ sở dữ liệu ở xa, ngay từ máy em. Thông tin kết nối nằm trong file `.env.cloud`, không đưa lên GitHub.
+- Tùy chọn `SITE_NOINDEX=true`, để Google không đưa bản demo mang tên DOCA PET vào kết quả tìm kiếm, tránh khách tưởng là cửa hàng thật và đặt hàng.
+- Thẻ chia sẻ (Open Graph) cho trang chủ, để khi dán link vào Zalo hay Messenger thì hiện tên và mô tả của cửa hàng.
+
+Trước khi đưa lên, em chạy lại toàn bộ kiểm thử với chế độ SQL chặt giống TiDB, và tìm ra lỗi 21 ở mục 6.5. Sau khi sửa, `npm test` (78 kiểm thử) và kiểm thử trên trình duyệt (67 bước) đều đạt. Các bước tạo tài khoản và cấu hình em ghi trong `docs/05`, mục 3. Em cũng đã chạy thử máy chủ ở chế độ `production` trên máy, nhưng chưa chạy thử trên TiDB thật.
+
+Link bản demo: [ ] (điền sau khi đưa lên). Ngày đưa lên và kết quả kiểm tra trên link: [ ]
+
 Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản MySQL khác cài sẵn chiếm, nên MySQL của XAMPP không khởi động được. Em đổi XAMPP sang cổng 3307 và khai báo `DB_PORT=3307` trong `.env`.
 
 ---
@@ -603,7 +622,8 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 
 - Website chạy được: khách đặt hàng thì đơn vào cơ sở dữ liệu, nhân viên thấy và xử lý trong trang quản trị.
 - 16 trang bán hàng, 1 trang quản trị 10 mục, 53 đường dẫn API, 12 bảng dữ liệu.
-- 76 kiểm thử tự động (32 đơn vị, 44 API), 67 bước kiểm thử trên trình duyệt, 1 script rà soát 25 trang ở 3 khổ màn hình.
+- 78 kiểm thử tự động (34 đơn vị, 44 API), 67 bước kiểm thử trên trình duyệt, 1 script rà soát 25 trang ở 3 khổ màn hình.
+- Mã đã sẵn sàng để chạy bản demo trên mạng (Render và TiDB Cloud, mục 6.6). Link: [ ]
 - Khách quên mật khẩu tự đặt lại được qua link gửi email; đổi mật khẩu thì các máy khác bị đăng xuất.
 - Cửa hàng nhận email mỗi khi có đơn mới, bấm từ thư là mở đúng đơn trong trang quản trị (cần điền cấu hình email trong `.env`).
 - Giao diện thống nhất một bộ màu, chữ, header, footer và giỏ hàng trên mọi trang; trang sản phẩm có dữ liệu cho Google và mạng xã hội.
@@ -624,7 +644,7 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 | Ảnh sản phẩm thật | Đang dùng ảnh nguyên liệu từ Unsplash, chờ cửa hàng chụp ảnh |
 | Trang chính sách giao hàng, đổi trả, bảo mật | Chờ cửa hàng gửi nội dung |
 | Nội dung cần cửa hàng xác nhận | Số liệu dinh dưỡng từng món, mức phí giao, quy trình và thời hạn bảo quản; liệt kê trong `docs/09` |
-| Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền |
+| Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền. Đã chuẩn bị bản demo miễn phí trên Render và TiDB Cloud (mục 6.6), nhưng gói miễn phí có giới hạn, không dùng để bán hàng thật |
 | Khảo sát có số liệu | [ ] |
 
 ### 7.3. Phần có sử dụng AI hỗ trợ
@@ -644,6 +664,7 @@ Theo yêu cầu của doanh nghiệp và nhà trường, em ghi lại các phầ
 | Kế hoạch giao diện (Phase 2) | AI viết bản kế hoạch `docs/08` và đưa ra 4 câu hỏi cần quyết định | [ví dụ: em và người hướng dẫn chọn phương án cho 4 câu hỏi] |
 | Làm theo kế hoạch, báo cáo doanh thu (Phase 3) | AI viết phần lớn mã, mỗi bước một commit | [ ] |
 | Rà soát giao diện, hiệu năng (Phase 4) và rà soát cuối (Phase 5) | AI viết script rà soát, đo hiệu năng, sửa lỗi và viết `docs/10` | [ví dụ: em xem lại ảnh chụp ở 3 khổ màn hình ...] |
+| Chuẩn bị bản demo trên mạng (mục 6.6) | AI tra cứu điều kiện các gói miễn phí, đề xuất Render và TiDB Cloud, sửa mã và viết hướng dẫn | [ví dụ: em tự tạo tài khoản Render, TiDB Cloud, điền cấu hình, mở link kiểm tra ...] |
 | Quên mật khẩu (mục 5.9) | AI viết mã, kiểm thử và tài liệu; AI đề xuất thêm việc đăng xuất máy khác khi đổi mật khẩu | [ví dụ: em tự thử quên mật khẩu bằng email thật, mở link trên điện thoại ...] |
 | Email báo đơn mới (mục 5.8) | AI viết mã gửi thư, kiểm thử và tài liệu | [ví dụ: em tự tạo mật khẩu ứng dụng Gmail, chạy `npm run mail:test`, đặt thử một đơn và kiểm tra thư ...] |
 
@@ -666,6 +687,8 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Sửa cho trang nhanh hơn có thể làm lộ lỗi khác, vì thứ tự các phần tải xong bị đổi. Sau mỗi lần sửa hiệu năng phải đo lại toàn bộ chứ không chỉ chỉ số mình đang nhắm tới.
 - Đổi mật khẩu chưa chắc đã đuổi được người lạ ra khỏi tài khoản. Với phiên đăng nhập kiểu JWT, máy chủ phải tự ghi lại lúc đổi mật khẩu thì mới hủy được các phiên cũ.
 - Kiểm thử trên trình duyệt phải kiểm tra phần tử có thật sự hiện trên màn hình hay không, chứ không chỉ đọc thuộc tính trong mã.
+- Chạy được trên máy mình chưa chắc đã chạy được trên máy chủ. Cơ sở dữ liệu trên máy em dễ tính hơn nên che mất một lỗi SQL. Trước khi đưa lên, phải chạy kiểm thử với cấu hình giống nơi sẽ chạy.
+- Điều kiện của các dịch vụ miễn phí thay đổi liên tục. Trước khi chọn phải đọc lại trang giá vào đúng thời điểm, không dựa vào bài hướng dẫn cũ.
 - Việc phụ như gửi email nên làm sau khi đơn đã lưu xong, và lỗi của nó không được làm hỏng việc chính. Máy chủ thư ở ngoài, mình không kiểm soát được nó chậm hay hỏng lúc nào.
 - Thay đổi lớn nên chia thành nhiều bước nhỏ, mỗi bước một commit và chạy lại kiểm thử. Khi có lỗi thì biết ngay bước nào gây ra.
 - [Thêm điều bạn tự rút ra]
@@ -702,11 +725,11 @@ Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản gia
 
 Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, email báo đơn mới cho cửa hàng, và chức năng quên mật khẩu cho khách. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
 
-Website chưa được đưa lên máy chủ thật. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
+Website chưa được đưa lên máy chủ thật. Em đã chuẩn bị một bản demo miễn phí trên mạng để thầy cô và doanh nghiệp xem thử. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
 
 ### 8.2. Hướng phát triển
 
-1. Triển khai lên VPS có HTTPS, sao lưu cơ sở dữ liệu hằng ngày.
+1. Triển khai lên VPS có HTTPS, sao lưu cơ sở dữ liệu hằng ngày. Bản demo miễn phí trên Render chỉ dùng để xem thử: nó ngủ khi không có người truy cập và không gửi được email.
 2. Gửi email cập nhật trạng thái đơn cho khách, thêm thông báo qua Zalo OA. Email báo đơn mới cho cửa hàng đã làm (mục 5.8).
 3. Tích hợp cổng thanh toán (VNPay hoặc MoMo), dùng môi trường thử nghiệm (sandbox) trước.
 4. Tải ảnh sản phẩm lên máy chủ thay cho việc dán đường dẫn.
@@ -732,7 +755,12 @@ Website chưa được đưa lên máy chủ thật. Còn thiếu thanh toán on
 11. Google Search Central. *Product structured data*. https://developers.google.com/search/docs/appearance/structured-data/product
 12. IETF. *RFC 4180: Common Format and MIME Type for Comma-Separated Values (CSV) Files*. https://www.rfc-editor.org/rfc/rfc4180
 13. OWASP. *CSV Injection*. https://owasp.org/www-community/attacks/CSV_Injection
-14. [ ]
+14. Render. *Deploy for Free*. https://render.com/docs/free
+15. Render. *Can I send email over SMTP from Render?* https://render.com/articles/can-i-send-email-over-smtp-from-render
+16. Aiven. *Aiven for MySQL free tier is being retired on 21 December 2026*. https://aiven.io/changelog/507f8b1b-dd8f-4841-ac4a-940ac492b688
+17. PingCAP. *TiDB Cloud Starter Pricing Details*. https://www.pingcap.com/tidb-cloud-starter-pricing-details/
+18. PingCAP. *MySQL Compatibility*. https://docs.pingcap.com/tidb/stable/mysql-compatibility
+19. [ ]
 
 ---
 
@@ -762,7 +790,7 @@ Kế hoạch 8 tuần theo người hướng dẫn. Cột thời gian và trạn
 | Phase 3 | Làm theo kế hoạch (11 bước), báo cáo doanh thu | 12 commit | [ ] | [ ] |
 | Phase 4 | Rà soát 3 khổ màn hình, sửa lỗi truy cập và hiệu năng | `npm run test:audit`, `docs/04` mục 4.1 | [ ] | [ ] |
 | Phase 5 | Rà soát cuối | `docs/10` | [ ] | [ ] |
-| Sau Phase 5 | Nén gzip, chuyển 7 trang phụ sang CSS mới, email báo đơn mới, quên mật khẩu | `npm test`, `docs/05` mục 2 | [ ] | [ ] |
+| Sau Phase 5 | Nén gzip, chuyển 7 trang phụ sang CSS mới, email báo đơn mới, quên mật khẩu, chuẩn bị bản demo trên mạng | `npm test`, `docs/05` mục 2 | [ ] | [ ] |
 
 ### Phụ lục B. Cài đặt nhanh
 
@@ -776,7 +804,8 @@ npm test
 
 ### Phụ lục C. Mã nguồn
 
-- Kho mã nguồn: [địa chỉ GitHub]
+- Kho mã nguồn: https://github.com/phamquangtoan1810-gif/doca-pet (nhánh `main`)
+- Bản demo trên mạng: [ ] (điền link Render sau khi đưa lên)
 - Cấu trúc thư mục: xem `README.md`
 
 ### Phụ lục D. Ảnh chụp màn hình
