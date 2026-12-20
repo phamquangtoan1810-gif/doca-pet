@@ -155,3 +155,6 @@
   .order-row { flex-direction: column; align-items: stretch; }
   .order-row-actions .btn { flex: 1; }
 }
+
+/* Thông báo sau khi đặt mật khẩu mới từ link quên mật khẩu */
+#accountNotice { margin-bottom: var(--sp-4); }

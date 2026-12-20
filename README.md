@@ -37,7 +37,7 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 | `npm test` | Chạy kiểm thử (kiểm thử API dùng CSDL riêng `DB_NAME_TEST`, bị xóa mỗi lần chạy) |
 | `npm run test:unit` | Chỉ kiểm thử đơn vị, không cần MySQL |
 | `npm run test:e2e` | Kiểm thử trên Chrome thật (cần MySQL, Chrome) |
-| `npm run test:audit` | Rà soát 23 trang ở 1440 / 1024 / 390 px: truy cập, tương phản, SEO, hiệu năng; ảnh và báo cáo trong `server/tests/e2e/shots/audit/` |
+| `npm run test:audit` | Rà soát 25 trang ở 1440 / 1024 / 390 px: truy cập, tương phản, SEO, hiệu năng; ảnh và báo cáo trong `server/tests/e2e/shots/audit/` |
 
 ## Tài liệu
 
@@ -84,10 +84,11 @@ doca-pet/
 │   │   ├── middleware/         # auth.js (đăng nhập, phân quyền), security.js, compression.js (nén gzip)
 │   │   ├── routes/             # shop.js, auth.js, addresses.js, orders.js, admin.js, pages.js (SEO)
 │   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js, reports.js, seo.js,
-│   │   │                       # mailer.js (gửi thư SMTP), notify.js (email báo đơn mới)
+│   │   │                       # mailer.js (gửi thư SMTP), notify.js (email báo đơn mới),
+│   │   │                       # password-reset.js (quên mật khẩu)
 │   │   └── utils/              # password.js, validate.js, http-error.js
 │   ├── database/
-│   │   ├── schema.sql          # 11 bảng
+│   │   ├── schema.sql          # 12 bảng
 │   │   ├── init.js, migrate.js # tạo bảng; thêm bảng/cột mới cho CSDL cũ
 │   │   ├── reset-admin-password.js  # npm run admin:password
 │   │   └── seed/               # catalog-data.js (100 món), accessories.js (6 mẫu), seed.js
@@ -135,6 +136,10 @@ Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ
 ## Email báo đơn mới
 
 Điền `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` và `ORDER_NOTIFY_EMAILS` trong `.env` (Gmail cần mật khẩu ứng dụng), chạy `npm run mail:test` để thử. Từ đó mỗi đơn mới có một thư gửi cửa hàng: thông tin khách, món, tiền, nút mở đúng đơn trong trang quản trị. Thư gửi nền sau khi đơn đã lưu, gửi lỗi không ảnh hưởng đơn. Để trống thì không gửi. Chi tiết: `docs/05-cai-dat-va-trien-khai.md`, mục 2.
+
+## Quên mật khẩu
+
+Khách bấm **Quên mật khẩu?** ở trang đăng nhập, nhận link qua email (hiệu lực 30 phút, dùng một lần), đặt mật khẩu mới rồi được đăng nhập luôn. Cần các biến `SMTP_*` như mục trên (không cần `ORDER_NOTIFY_EMAILS`) và `SITE_URL` khi chạy thật để link trong thư đúng tên miền. CSDL chỉ lưu SHA-256 của mã trong link. Đổi hoặc đặt lại mật khẩu thì các máy khác bị đăng xuất. Chỉ áp dụng cho tài khoản khách hàng. Quản trị viên dùng `npm run admin:password`.
 
 ## Thanh toán VietQR
 

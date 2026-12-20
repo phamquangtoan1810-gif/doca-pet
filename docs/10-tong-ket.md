@@ -56,9 +56,9 @@ Tài liệu này dành cho người hướng dẫn và chủ cửa hàng. Nội 
 
 | Bộ kiểm thử | Lệnh | Kết quả |
 |---|---|---|
-| Đơn vị và API (CSDL kiểm thử riêng) | `npm test` | 73 / 73 đạt (32 đơn vị, 41 API) |
-| Trình duyệt Chrome, thao tác như người dùng | `npm run test:e2e` | 64 / 64 đạt, không có lỗi JavaScript hay lỗi mạng |
-| Rà soát 23 trang × 3 khổ (1440, 1024, 390 px) | `npm run test:audit` | 0 lỗi về tương phản, tên cho trình đọc màn hình, tiêu đề, vùng bấm, SEO, tràn ngang |
+| Đơn vị và API (CSDL kiểm thử riêng) | `npm test` | 76 / 76 đạt (32 đơn vị, 44 API) |
+| Trình duyệt Chrome, thao tác như người dùng | `npm run test:e2e` | 67 / 67 đạt, không có lỗi JavaScript hay lỗi mạng |
+| Rà soát 25 trang × 3 khổ (1440, 1024, 390 px) | `npm run test:audit` | 0 lỗi về tương phản, tên cho trình đọc màn hình, tiêu đề, vùng bấm, SEO, tràn ngang |
 | Liên kết nội bộ | (Phase 5, chạy một lần) | 87 địa chỉ trên 17 trang, không có liên kết hỏng |
 | Lỗ hổng thư viện | `npm audit --omit=dev` | 0 |
 | Bàn phím | (Phase 5, chạy một lần) | 25 lần Tab trên 7 trang chính, lần nào cũng thấy viền focus |

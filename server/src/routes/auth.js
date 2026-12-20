@@ -10,6 +10,7 @@ const { HttpError, asyncHandler } = require('../utils/http-error');
 const v = require('../utils/validate');
 const { issueSession, clearSession, requireLogin } = require('../middleware/auth');
 const { rateLimit } = require('../middleware/security');
+const passwordReset = require('../services/password-reset');
 
 const router = express.Router();
 
@@ -96,8 +97,49 @@ router.put('/password', requireLogin, loginLimiter, asyncHandler(async (req, res
     throw new HttpError(400, 'Mật khẩu hiện tại không đúng.');
   }
   const newPassword = checkPasswordStrength(req.body.newPassword);
-  await db.query('UPDATE users SET password_hash = ? WHERE id = ?', [await hashPassword(newPassword), req.user.id]);
-  res.json({ message: 'Đã đổi mật khẩu.' });
+  const changedAt = new Date(Math.floor(Date.now() / 1000) * 1000);
+  await db.query('UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?',
+    [await hashPassword(newPassword), changedAt, req.user.id]);
+  // Các máy khác bị đăng xuất; máy đang dùng nhận phiên mới để không bị đăng xuất theo
+  issueSession(res, req.user);
+  await passwordReset.afterPasswordChanged(req.user, changedAt);
+  res.json({ message: 'Đã đổi mật khẩu. Các thiết bị khác đã bị đăng xuất.' });
+}));
+
+// ---------- Quên mật khẩu (chỉ tài khoản khách hàng) ----------
+
+const FORGOT_MESSAGE = 'Nếu email này đã đăng ký tài khoản khách hàng, bạn sẽ nhận được thư có link đặt lại mật khẩu trong vài phút. '
+  + `Link có hiệu lực ${passwordReset.TOKEN_TTL_MINUTES} phút. Nhớ xem cả mục Spam.`;
+
+router.post('/forgot-password',
+  rateLimit({ windowMs: 15 * 60 * 1000, max: 5, message: 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau 15 phút.' }),
+  asyncHandler(async (req, res) => {
+    if (!passwordReset.isEnabled()) {
+      throw new HttpError(503, 'Cửa hàng chưa bật chức năng lấy lại mật khẩu qua email. Bạn vui lòng liên hệ cửa hàng để được hỗ trợ.');
+    }
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!v.isValidEmail(email)) throw new HttpError(400, 'Email không hợp lệ.');
+    await passwordReset.requestReset(email, req.ip);
+    // Cùng một câu trả lời dù email có tài khoản hay không, để không dò được email nào đã đăng ký
+    res.json({ message: FORGOT_MESSAGE });
+  }));
+
+const resetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Quá nhiều lần thử. Vui lòng thử lại sau 15 phút.' });
+const BAD_LINK = 'Link đặt lại mật khẩu không đúng, đã hết hạn hoặc đã được dùng. Bạn hãy gửi yêu cầu mới.';
+
+router.post('/reset-password/check', resetLimiter, asyncHandler(async (req, res) => {
+  if (!(await passwordReset.checkToken(req.body.token))) throw new HttpError(400, BAD_LINK);
+  res.json({ ok: true });
+}));
+
+router.post('/reset-password', resetLimiter, asyncHandler(async (req, res) => {
+  const token = req.body.token;
+  if (!(await passwordReset.checkToken(token))) throw new HttpError(400, BAD_LINK);
+  const password = checkPasswordStrength(req.body.password);
+  const user = await passwordReset.resetPassword(token, await hashPassword(password));
+  if (!user) throw new HttpError(400, BAD_LINK);
+  issueSession(res, user);
+  res.json({ message: 'Đã đặt mật khẩu mới. Các thiết bị khác đã bị đăng xuất.', user: publicUser(user) });
 }));
 
 module.exports = router;

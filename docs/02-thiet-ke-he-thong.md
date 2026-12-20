@@ -19,7 +19,7 @@ flowchart LR
     MW["Middleware<br/>header bảo mật, đọc cookie,<br/>xác thực, giới hạn tần suất"]
     SV["Services<br/>pricing, catalog, orders"]
   end
-  DB[("MySQL<br/>11 bảng")]
+  DB[("MySQL<br/>12 bảng")]
   UI -- "fetch JSON + cookie" --> API
   ADM -- "fetch JSON + cookie" --> API
   UI --- LS
@@ -164,6 +164,7 @@ Máy chủ chặn chuyển trạng thái không theo sơ đồ (ví dụ nhảy 
 erDiagram
   users ||--o{ orders : "đặt"
   users ||--o{ user_addresses : "lưu"
+  users ||--o{ password_resets : "quên mật khẩu"
   users ||--o{ order_status_history : "đổi trạng thái"
   users ||--o{ inventory_logs : "thực hiện"
   categories ||--o{ products : "gồm"
@@ -181,6 +182,14 @@ erDiagram
     varchar password_hash
     enum role "customer|staff|admin"
     tinyint is_active
+    datetime password_changed_at
+  }
+  password_resets {
+    int id PK
+    int user_id FK
+    char token_hash UK "SHA-256 của mã trong link"
+    datetime expires_at
+    datetime used_at
   }
   categories {
     int id PK
@@ -277,6 +286,8 @@ erDiagram
 - Tiền lưu bằng số nguyên (đồng), không dùng số thực, tránh sai số làm tròn.
 - `inventory_logs` ghi mọi lần kho thay đổi, có lý do và người thực hiện, để đối chiếu khi số liệu lệch.
 - Thời gian lưu theo giờ UTC, trình duyệt tự đổi sang giờ Việt Nam khi hiển thị.
+- `password_resets` chỉ lưu SHA-256 của mã trong link quên mật khẩu. Người đọc được CSDL (ví dụ bản sao lưu bị lộ) cũng không dùng được link. Mỗi link hết hạn sau 30 phút, dùng một lần.
+- `users.password_changed_at`: phiên đăng nhập (JWT) không lưu trên máy chủ nên không xóa từng phiên được. Thay vào đó, máy chủ ghi lại lúc đổi mật khẩu và từ chối mọi phiên tạo trước mốc đó. Đổi hoặc đặt lại mật khẩu vì thế đăng xuất các máy khác.
 
 ## 8. Cấu trúc thư mục
 

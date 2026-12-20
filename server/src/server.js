@@ -47,6 +47,9 @@ async function start() {
   } else {
     console.log('Email báo đơn mới: chưa bật (điền SMTP_* và ORDER_NOTIFY_EMAILS trong .env để bật).');
   }
+  if (!mailer.isConfigured()) {
+    console.log('Quên mật khẩu qua email: chưa bật (điền SMTP_* trong .env để bật).');
+  }
 
   const app = createApp();
   app.listen(config.port, () => {

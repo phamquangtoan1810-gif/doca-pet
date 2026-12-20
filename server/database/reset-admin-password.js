@@ -31,7 +31,9 @@ async function resetAdminPassword() {
     throw new Error(`Email ${email} đang là tài khoản ${rows[0].role}, không phải quản trị viên. Đổi ADMIN_EMAIL trong .env hoặc nâng quyền trong trang quản trị.`);
   }
   // Mở khóa luôn nếu tài khoản đang bị khóa
-  await db.query('UPDATE users SET password_hash = ?, is_active = 1 WHERE id = ?', [hash, rows[0].id]);
+  // password_changed_at: các phiên đăng nhập cũ của tài khoản này bị hủy
+  await db.query('UPDATE users SET password_hash = ?, is_active = 1, password_changed_at = ? WHERE id = ?',
+    [hash, new Date(Math.floor(Date.now() / 1000) * 1000), rows[0].id]);
   return `Đã đặt lại mật khẩu cho ${email} trong CSDL ${config.db.database} (lấy từ ADMIN_PASSWORD trong .env).`;
 }
 

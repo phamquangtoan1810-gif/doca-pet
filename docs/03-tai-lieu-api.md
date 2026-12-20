@@ -20,7 +20,7 @@ Kiểm thử bằng Postman: tạo request `POST /api/auth/login` trước, Post
 
 | Phương thức | Đường dẫn | Mô tả |
 |---|---|---|
-| GET | `/config` | Ngưỡng miễn ship, phí ship, cách giao mặc định `defaultShipping`, mức giảm giao định kỳ, tài khoản nhận chuyển khoản (nếu đã cấu hình), thông tin cửa hàng `shop` (tên, địa chỉ, hotline, email, giờ mở cửa; chuỗi rỗng nếu chưa cấu hình) |
+| GET | `/config` | Ngưỡng miễn ship, phí ship, cách giao mặc định `defaultShipping`, mức giảm giao định kỳ, tài khoản nhận chuyển khoản (nếu đã cấu hình), thông tin cửa hàng `shop` (tên, địa chỉ, hotline, email, giờ mở cửa; chuỗi rỗng nếu chưa cấu hình), `accountRecovery` (cửa hàng đã cấu hình email để khách lấy lại mật khẩu chưa) |
 | GET | `/categories` | Danh mục đang hiển thị |
 | GET | `/products` | `{ labels, categories, products }` — toàn bộ sản phẩm đang bán, kèm quy cách, giá, tồn kho |
 | GET | `/products/:code` | Một sản phẩm theo mã, vd `dp-001`. Mỗi quy cách có `compareAtPrice` (giá gốc khi đang giảm, không giảm thì `null`) |
@@ -48,7 +48,10 @@ POST /api/vouchers/check
 | POST | `/auth/logout` | | Xóa cookie |
 | GET | `/auth/me` | | `{ user }` hoặc `{ user: null }` |
 | PUT | `/auth/me` | `fullName, phone?, address?` | Cần đăng nhập. Không gửi `address` thì giữ nguyên địa chỉ cũ (địa chỉ giao hàng nay nằm trong sổ địa chỉ) |
-| PUT | `/auth/password` | `currentPassword, newPassword` | Cần đăng nhập |
+| PUT | `/auth/password` | `currentPassword, newPassword` | Cần đăng nhập. Đổi xong thì các máy khác bị đăng xuất, máy đang dùng nhận phiên mới; có thư báo nếu đã cấu hình email |
+| POST | `/auth/forgot-password` | `email` | Gửi link đặt lại mật khẩu (hiệu lực 30 phút) nếu email là tài khoản **khách hàng** đang hoạt động. Luôn trả cùng một câu, dù email có tài khoản hay không. Tối đa 3 thư / giờ / tài khoản, 5 yêu cầu / 15 phút / IP. Chưa cấu hình email thì 503 |
+| POST | `/auth/reset-password/check` | `token` | Link còn dùng được không: 200 hoặc 400 |
+| POST | `/auth/reset-password` | `token, password` | Đặt mật khẩu mới, đăng nhập luôn, hủy các phiên cũ và mọi link khác của tài khoản. Link sai / hết hạn / đã dùng: 400 |
 
 ### Sổ địa chỉ
 

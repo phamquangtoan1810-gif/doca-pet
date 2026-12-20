@@ -103,6 +103,7 @@ Mức ưu tiên: **B** = bắt buộc, **M** = mở rộng.
 | F25 | Giá gốc gạch ngang khi giảm giá, nhập ở trang quản trị | M | Đã làm (Phase 3) |
 | F26 | Báo cáo doanh thu theo khoảng ngày, xuất CSV | M | Đã làm (Phase 3) |
 | F27 | SEO: thẻ chia sẻ và dữ liệu cấu trúc cho từng sản phẩm, sitemap, robots | M | Đã làm (Phase 3) |
+| F28 | Khách quên mật khẩu tự đặt lại qua link gửi email | M | Đã làm (cần cấu hình SMTP trong `.env`) |
 
 ## 10. Yêu cầu phi chức năng
 

@@ -99,6 +99,8 @@ Cách hoạt động:
 - Mọi chữ khách nhập (tên, địa chỉ, ghi chú) đều được mã hóa trước khi đưa vào thư. Ký tự xuống dòng bị bỏ khỏi tiêu đề, nên khách không chèn được thêm người nhận.
 - Khi chạy kiểm thử (`NODE_ENV=test`), máy chủ không gửi thư thật. Thư được giữ trong bộ nhớ để bài kiểm thử đọc lại (TC-81 và kiểm thử giao diện).
 
+Cấu hình `SMTP_*` này cũng dùng cho chức năng **quên mật khẩu** của khách (thư có link đặt lại mật khẩu). Chức năng đó chỉ cần `SMTP_*`, không cần `ORDER_NOTIFY_EMAILS`. Chưa cấu hình thì trang Quên mật khẩu báo khách liên hệ cửa hàng. Khi chạy thật, nhớ đặt `SITE_URL` để link trong thư trỏ đúng tên miền.
+
 Thư viện thêm vào: `nodemailer` (bản 10, không kéo thêm thư viện con, `npm audit` báo 0 lỗ hổng). Tự viết giao thức SMTP và TLS thì dễ sai, nên dùng thư viện này.
 
 ## 3. Triển khai lên máy chủ (VPS Ubuntu)
@@ -177,6 +179,7 @@ pm2 restart doca-pet
 - [ ] `https://[tên miền]/api/health` trả `{"ok":true}`
 - [ ] Đăng nhập admin, đổi mật khẩu admin mặc định
 - [ ] Đặt thử một đơn COD, hủy đơn đó, kiểm tra tồn kho trở về như cũ
+- [ ] Thử quên mật khẩu với một tài khoản khách: thư tới, link mở đúng tên miền `https://`, đặt mật khẩu mới được
 - [ ] Nếu dùng email báo đơn: điền `SMTP_*`, `ORDER_NOTIFY_EMAILS`, chạy `npm run mail:test`; đặt thử một đơn và xem thư tới, nút trong thư mở đúng đơn. Nhớ đặt `SITE_URL` để link trong thư trỏ đúng tên miền
 - [ ] Nếu dùng VietQR: điền `BANK_*` trong `.env`, đặt thử đơn nhỏ, quét QR kiểm tra đúng tài khoản và số tiền
 - [ ] Ẩn hoặc xóa 6 sản phẩm mẫu (mã `MAU-...`) nếu doanh nghiệp chưa bán phụ kiện

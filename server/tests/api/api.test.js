@@ -637,3 +637,116 @@ test('TC-81 email báo đơn mới: đặt hàng xong có một thư cho bếp; 
     console.error = realError;
   }
 });
+
+// ---------- Quên mật khẩu ----------
+const crypto = require('crypto');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const mailsTo = (email) => mailer.outbox.filter((m) => m.to === email);
+const tokenOf = (mail) => (mail.text.match(/#token=([A-Za-z0-9_-]{43})/) || [])[1];
+
+test('TC-82 quên mật khẩu: cùng một câu trả lời cho mọi email; chỉ gửi thư cho khách hàng đang hoạt động; tối đa 3 thư/giờ', async () => {
+  const email = 'quenmk@example.com';
+  await request(app).post('/api/auth/register').send({ fullName: 'Quên Mật Khẩu', email, password: 'matkhau123' }).expect(201);
+  const send = (e) => request(app).post('/api/auth/forgot-password').send({ email: e });
+
+  const unknown = await send('chua-dang-ky@example.com').expect(200);
+  const known = await send(email.toUpperCase()).expect(200);
+  const staff = await send('admin.test@docapet.local').expect(200);
+  assert.equal(known.body.message, unknown.body.message);
+  assert.equal(staff.body.message, unknown.body.message);
+  await send('khong-phai-email').expect(400);
+  await wait(50);
+
+  assert.equal(mailsTo('chua-dang-ky@example.com').length, 0);
+  assert.equal(mailsTo('admin.test@docapet.local').length, 0);
+  const mails = mailsTo(email);
+  assert.equal(mails.length, 1);
+  const token = tokenOf(mails[0]);
+  assert.ok(token, mails[0].text);
+  assert.ok(mails[0].html.includes(`/reset-password.html#token=${token}`));
+  assert.match(mails[0].text, /30 phút/);
+
+  // CSDL chỉ giữ SHA-256 của mã, không giữ mã gốc
+  const rows = await db.query('SELECT r.token_hash FROM password_resets r JOIN users u ON u.id = r.user_id WHERE u.email = ?', [email]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].token_hash, crypto.createHash('sha256').update(token).digest('hex'));
+  assert.notEqual(rows[0].token_hash, token);
+
+  // Gửi thêm 3 lần trong một giờ: chỉ thêm 2 thư (tổng 3), câu trả lời vẫn như cũ
+  for (let i = 0; i < 3; i++) assert.equal((await send(email).expect(200)).body.message, unknown.body.message);
+  await wait(50);
+  assert.equal(mailsTo(email).length, 3);
+
+  // Tài khoản bị khóa: không gửi
+  await request(app).post('/api/auth/register').send({ fullName: 'Bị Khóa', email: 'bikhoa@example.com', password: 'matkhau123' }).expect(201);
+  await db.query("UPDATE users SET is_active = 0 WHERE email = 'bikhoa@example.com'");
+  await send('bikhoa@example.com').expect(200);
+  await wait(50);
+  assert.equal(mailsTo('bikhoa@example.com').length, 0);
+});
+
+test('TC-83 đặt mật khẩu mới bằng link: đăng nhập được bằng mật khẩu mới; link dùng một lần, hết hạn sau 30 phút', async () => {
+  const email = 'datlaimk@example.com';
+  await request(app).post('/api/auth/register').send({ fullName: 'Đặt Lại', email, password: 'matkhau123' }).expect(201);
+  await request(app).post('/api/auth/forgot-password').send({ email }).expect(200);
+  await request(app).post('/api/auth/forgot-password').send({ email }).expect(200);
+  await wait(50);
+  const [first, second] = mailsTo(email).map(tokenOf);
+  assert.ok(first && second && first !== second);
+
+  await request(app).post('/api/auth/reset-password/check').send({ token: 'abc' }).expect(400);
+  await request(app).post('/api/auth/reset-password/check').send({ token: 'x'.repeat(43) }).expect(400);
+  await request(app).post('/api/auth/reset-password/check').send({ token: second }).expect(200);
+
+  // Mật khẩu yếu: báo lỗi, link vẫn dùng được
+  await request(app).post('/api/auth/reset-password').send({ token: second, password: '12345678' }).expect(400);
+
+  const b = browser();
+  const ok = await b.post('/api/auth/reset-password').send({ token: second, password: 'matkhaumoi456' }).expect(200);
+  assert.equal(ok.body.user.email, email);
+  assert.equal((await b.get('/api/auth/me').expect(200)).body.user.email, email); // đăng nhập luôn
+
+  await request(app).post('/api/auth/login').send({ email, password: 'matkhau123' }).expect(401);
+  await request(app).post('/api/auth/login').send({ email, password: 'matkhaumoi456' }).expect(200);
+
+  // Dùng lại link, hoặc dùng link cũ hơn của cùng tài khoản: đều hết hiệu lực
+  await request(app).post('/api/auth/reset-password').send({ token: second, password: 'matkhaukhac789' }).expect(400);
+  await request(app).post('/api/auth/reset-password').send({ token: first, password: 'matkhaukhac789' }).expect(400);
+
+  // Có thư báo "mật khẩu đã được đổi"
+  await wait(50);
+  assert.ok(mailsTo(email).some((m) => /đã được đổi/.test(m.subject)));
+
+  // Link quá 30 phút
+  await request(app).post('/api/auth/forgot-password').send({ email }).expect(200);
+  await wait(50);
+  const third = tokenOf(mailsTo(email).filter((m) => /Đặt lại/.test(m.subject)).pop());
+  await db.query('UPDATE password_resets SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE token_hash = ?',
+    [crypto.createHash('sha256').update(third).digest('hex')]);
+  await request(app).post('/api/auth/reset-password').send({ token: third, password: 'matkhaukhac789' }).expect(400);
+  await request(app).post('/api/auth/login').send({ email, password: 'matkhaumoi456' }).expect(200);
+});
+
+test('TC-84 đổi hoặc đặt lại mật khẩu thì các phiên đăng nhập cũ ở máy khác bị đăng xuất', async () => {
+  const email = 'nhieumay@example.com';
+  const phone = browser();
+  const laptop = browser();
+  await phone.post('/api/auth/register').send({ fullName: 'Nhiều Máy', email, password: 'matkhau123' }).expect(201);
+  await laptop.post('/api/auth/login').send({ email, password: 'matkhau123' }).expect(200);
+  await wait(1100); // phiên được tính theo giây, cần phiên cũ tạo trước lần đổi ít nhất 1 giây
+
+  // Tự đổi mật khẩu trên điện thoại: điện thoại vẫn đăng nhập, laptop bị đăng xuất
+  await phone.put('/api/auth/password').send({ currentPassword: 'matkhau123', newPassword: 'matkhau234' }).expect(200);
+  assert.equal((await phone.get('/api/auth/me')).body.user.email, email);
+  assert.equal((await laptop.get('/api/auth/me')).body.user, null);
+  await laptop.get('/api/account/addresses').expect(401);
+
+  // Đặt lại bằng link quên mật khẩu: điện thoại cũng bị đăng xuất
+  await wait(1100);
+  await request(app).post('/api/auth/forgot-password').send({ email }).expect(200);
+  await wait(50);
+  const token = tokenOf(mailsTo(email).filter((m) => /Đặt lại/.test(m.subject)).pop());
+  await request(app).post('/api/auth/reset-password').send({ token, password: 'matkhau345' }).expect(200);
+  assert.equal((await phone.get('/api/auth/me')).body.user, null);
+  await request(app).post('/api/auth/login').send({ email, password: 'matkhau345' }).expect(200);
+});

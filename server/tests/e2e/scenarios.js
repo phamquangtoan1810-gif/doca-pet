@@ -381,6 +381,7 @@ async function customerAccount({ b, check, shot }) {
     await b.waitFor('location.pathname.endsWith("account.html") && /Xin chào/.test(document.getElementById("accountHello").textContent)', 10000);
     await b.waitFor('!/Đang tải/.test(document.getElementById("ordersBox").textContent)');
     await shot('09-tai-khoan');
+    state.customerEmail = email;
     return email;
   });
   await check('Sổ địa chỉ: báo lỗi từng ô, thêm hai địa chỉ, đổi mặc định', async () => {
@@ -467,6 +468,54 @@ async function customerAccount({ b, check, shot }) {
   });
   await b.go('/index.html', 'đăng xuất');
   await b.evaluate('fetch("/api/auth/logout", { method: "POST" })');
+}
+
+async function forgotPassword({ b, check, shot }) {
+  b.expectedFailures.push(/\/api\/auth\/reset-password\/check/); // bước cuối cố ý dùng lại link đã dùng
+  const email = state.customerEmail;
+  let link = '';
+  await check('Quên mật khẩu: từ trang đăng nhập gửi yêu cầu, nhận thư có link', async () => {
+    await b.evaluate('fetch("/api/auth/logout", { method: "POST" }).then(() => 1)');
+    await b.go('/login.html', 'đăng nhập (quên mật khẩu)');
+    await b.evaluate('document.querySelector(".auth-forgot a").click()');
+    // Chờ trang mới tải xong hẳn (script đã gắn xử lý form) rồi mới điền
+    await b.waitFor('location.pathname === "/forgot-password.html" && document.readyState === "complete"');
+    await b.evaluate(`document.getElementById("forgotEmail").value = ${JSON.stringify(email)}; document.querySelector("#forgotForm button").click()`);
+    // Kiểm tra thật sự ẩn trên màn hình (CSS display có thể đè thuộc tính hidden)
+    await b.waitFor('!document.getElementById("forgotDone").hidden && getComputedStyle(document.getElementById("forgotForm")).display === "none"');
+    await shot('36-quen-mat-khau');
+    await new Promise((r) => setTimeout(r, 100));
+    const mail = require('../../src/services/mailer').outbox.filter((m) => m.to === email).pop();
+    if (!mail) throw new Error('không có thư đặt lại mật khẩu');
+    link = (mail.text.match(/https?:\/\/\S+#token=[A-Za-z0-9_-]{43}/) || [])[0] || '';
+    if (!link) throw new Error('thư không có link');
+    return mail.subject;
+  });
+  await check('Mở link trong thư: mã bị xóa khỏi thanh địa chỉ, đặt mật khẩu mới xong vào trang tài khoản', async () => {
+    await b.go('/reset-password.html' + link.slice(link.indexOf('#')), 'đặt mật khẩu mới');
+    await b.waitFor('!document.getElementById("resetForm").hidden');
+    const hash = await b.evaluate('location.hash');
+    if (hash) throw new Error('mã vẫn còn trên thanh địa chỉ: ' + hash);
+    await b.evaluate('document.getElementById("resetPassword").value = "MatKhauMoi456"; document.getElementById("resetPassword2").value = "MatKhauKhac"; document.querySelector("#resetForm button").click()');
+    await b.waitFor('/không khớp/.test(document.getElementById("formError").textContent)');
+    await shot('37-dat-mat-khau-moi');
+    await b.evaluate('document.getElementById("resetPassword2").value = "MatKhauMoi456"; document.querySelector("#resetForm button").click()');
+    await b.waitFor('location.pathname === "/account.html" && !document.getElementById("accountNotice").hidden', 10000);
+    await b.waitFor('document.querySelectorAll("#ordersBox .order-row").length > 0 && document.getElementById("addressList").children.length > 0');
+    return b.evaluate('document.getElementById("accountNotice").textContent');
+  });
+  await check('Đăng nhập lại bằng mật khẩu mới; mở lại link cũ thì báo link đã dùng', async () => {
+    await b.evaluate('fetch("/api/auth/logout", { method: "POST" }).then(() => 1)');
+    await b.go('/login.html', 'đăng nhập mật khẩu mới');
+    await b.evaluate(`document.getElementById("loginEmail").value = ${JSON.stringify(email)}; document.getElementById("loginPassword").value = "MatKhauMoi456"; document.querySelector("#loginForm button").click()`);
+    // Chờ trang tài khoản tải xong đơn và địa chỉ rồi mới đăng xuất, tránh request bị 401 giữa chừng
+    await b.waitFor('location.pathname === "/account.html" && document.querySelectorAll("#ordersBox .order-row").length > 0 && document.getElementById("addressList").children.length > 0', 10000);
+    await b.evaluate('fetch("/api/auth/logout", { method: "POST" }).then(() => 1)');
+    await b.go('/reset-password.html' + link.slice(link.indexOf('#')), 'link đã dùng');
+    await b.waitFor('!document.getElementById("resetBad").hidden && !document.getElementById("resetAgain").hidden');
+    if (await b.evaluate('getComputedStyle(document.getElementById("resetForm")).display') !== 'none') throw new Error('form vẫn hiện khi link hỏng');
+    return b.evaluate('document.getElementById("resetBad").textContent');
+  });
 }
 
 async function adminPanel({ b, check, shot, sleep, admin }) {
@@ -694,4 +743,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, listing, sharedLayout, customerAccount, adminPanel, mobile];
+module.exports = [homepage, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, mobile];
