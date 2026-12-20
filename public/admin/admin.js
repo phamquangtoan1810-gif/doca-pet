@@ -1084,7 +1084,13 @@
   };
 
   function route() {
-    let key = location.hash.replace('#', '') || 'dashboard';
+    // #orders?q=DC261216-1428: link trong email báo đơn mới, mở danh sách đơn đã lọc sẵn theo mã
+    const [hashKey, hashQuery] = location.hash.replace('#', '').split('?');
+    let key = hashKey || 'dashboard';
+    if (key === 'orders' && hashQuery) {
+      const q = (new URLSearchParams(hashQuery).get('q') || '').trim().slice(0, 40);
+      if (q) { ordersState.q = q; ordersState.status = ''; ordersState.page = 1; }
+    }
     if (!SECTIONS[key] || (SECTIONS[key].adminOnly && !isAdmin())) key = 'dashboard';
     routeGen += 1;
     closeDialog();

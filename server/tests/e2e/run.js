@@ -16,6 +16,8 @@ const path = require('path');
 process.env.NODE_ENV = 'test';
 process.env.ADMIN_EMAIL = 'admin.e2e@docapet.local';
 process.env.ADMIN_PASSWORD = crypto.randomBytes(12).toString('base64url');
+// Email báo đơn mới: khi NODE_ENV=test thư không gửi thật mà nằm trong mailer.outbox
+process.env.ORDER_NOTIFY_EMAILS = 'bep.e2e@docapet.local';
 
 const { initDatabase } = require('../../database/init');
 const { seed } = require('../../database/seed/seed');

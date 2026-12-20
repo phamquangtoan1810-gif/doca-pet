@@ -512,7 +512,21 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     await shot('12-admin-chi-tiet-don');
     await b.evaluate('document.querySelector("#admDialogBody [data-next=confirmed]").click()');
     await b.waitFor('/Đã xác nhận/.test(document.querySelector("#admDialogBody .adm-kv").textContent)');
+    state.adminOrderCode = code;
     return code + ' → Đã xác nhận';
+  });
+  await check('Email báo đơn mới: có thư cho bếp, link trong thư mở đúng đơn', async () => {
+    const code = state.adminOrderCode;
+    const mail = require('../../src/services/mailer').outbox.find((m) => m.subject.includes(code));
+    if (!mail) throw new Error('không có thư báo đơn ' + code);
+    const link = (mail.text.match(/Xử lý đơn: (\S+)/) || [])[1] || '';
+    const hash = link.slice(link.indexOf('#'));
+    if (hash !== '#orders?q=' + code) throw new Error('link sai: ' + link);
+    await b.go('/admin/' + hash, 'admin link email');
+    await b.waitFor(`document.querySelectorAll('#orderList [data-order]').length === 1 && !!document.querySelector('#orderList [data-order="${code}"]')`);
+    const q = await b.evaluate('document.getElementById("orderSearch").value');
+    if (q !== code) throw new Error('ô tìm kiếm: ' + q);
+    return mail.to + ' · ' + mail.subject;
   });
   await check('Quản trị: sửa giá một quy cách rồi trả lại', async () => {
     await b.go('/admin/#products', 'admin sản phẩm');

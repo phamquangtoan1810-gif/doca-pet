@@ -22,9 +22,10 @@ Kiểm tra các hàm tính toán và kiểm tra dữ liệu, không cần CSDL.
 | validate.test.js | SĐT Việt Nam; email; chuỗi bắt buộc; số nguyên; băm mật khẩu (đúng/sai, hai lần băm khác nhau); đọc dữ liệu đặt hàng (gộp dòng trùng, chuẩn hóa SĐT); dữ liệu sai bị từ chối; định dạng mã đơn | Đạt |
 | security.test.js | Giới hạn tần suất trả 429 sau số lần cho phép; header bảo mật có trên mọi phản hồi | Đạt |
 | compression.test.js | Đọc `Accept-Encoding` (kể cả `gzip;q=0`); phản hồi ghi nhiều lần được nén và giải nén ra đúng nội dung; không nén phản hồi dưới 1 KB và ảnh | Đạt |
+| notify.test.js | Email báo đơn mới: gửi đủ người nhận; tiêu đề có mã đơn, tổng tiền, tên khách; giờ Việt Nam; từng món (có giao định kỳ); dòng giảm giá kèm mã, phí giao hoặc "Miễn phí"; link mở đúng đơn trong trang quản trị; chữ khách nhập không chèn được HTML, không chèn được dòng mới vào tiêu đề; tên quá dài bị cắt | Đạt |
 | reports.test.js | Khoảng ngày báo cáo đổi đúng sang mốc UTC theo giờ Việt Nam; ngày không có thật, ngày đảo ngược, khoảng quá 366 ngày bị từ chối; ô CSV bọc dấu phẩy/nháy kép/xuống dòng, chặn công thức, giữ số 0 đầu SĐT; file có BOM và CRLF | Đạt |
 
-Tổng: 26 / 26 đạt (chạy ngày 16/12/2026).
+Tổng: 32 / 32 đạt (chạy ngày 20/12/2026).
 
 ## 3. Kiểm thử API (`server/tests/api/api.test.js`)
 
@@ -67,14 +68,15 @@ Tổng: 26 / 26 đạt (chạy ngày 16/12/2026).
 | TC-78 | Tải CSV từng đơn, tên khách có `=HYPERLINK(...)` và dấu phẩy, nháy kép | Có cả đơn hủy; ô được bọc đúng; công thức bị vô hiệu bằng `'`; SĐT giữ số 0 đầu | Đạt |
 | TC-79 | Gọi `/api/products`, trang chi tiết, `/api/health` với và không với `Accept-Encoding: gzip` | Có gzip thì nén (kèm `Vary: Accept-Encoding`), dữ liệu giải nén đúng; không gzip thì gửi thường; phản hồi dưới 1 KB không nén | Đạt |
 | TC-80 | File CSS có `If-None-Match`, request HEAD, video có `Range` | CSS nén, ETag yếu `W/...` vẫn trả 304; HEAD và video 206 không nén | Đạt |
+| TC-81 | Đặt một đơn hợp lệ, một đơn không hợp lệ; rồi giả lập máy chủ thư hỏng và đặt thêm một đơn | Đơn hợp lệ có đúng 1 thư gửi `ORDER_NOTIFY_EMAILS`, tiêu đề có mã đơn và tên khách, có link `#orders?q=mã đơn`; đơn lỗi không có thư; thư lỗi thì đơn vẫn tạo được (201, trạng thái Chờ xác nhận), lỗi ghi vào log kèm mã đơn | Đạt |
 
-Tổng: 40 / 40 đạt (chạy ngày 16/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 66 kiểm thử (26 đơn vị + 40 API) trong khoảng 12 giây.
+Tổng: 41 / 41 đạt (chạy ngày 20/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 73 kiểm thử (32 đơn vị + 41 API).
 
 ## 4. Kiểm thử giao diện tự động (trình duyệt)
 
-Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy ngày 16/12/2026: **63 / 63 đạt, không có lỗi JavaScript**. Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
+Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy ngày 20/12/2026: **64 / 64 đạt, không có lỗi JavaScript**. Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
 
-Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; báo cáo doanh thu tháng này khớp API, chọn ngày đảo ngược bị báo lỗi, hai nút tải CSV tạo đúng tên file và nội dung; các trang ở khổ điện thoại 390px (kể cả trang báo cáo) không bị tràn ngang.
+Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; báo cáo doanh thu tháng này khớp API, chọn ngày đảo ngược bị báo lỗi, hai nút tải CSV tạo đúng tên file và nội dung; đặt đơn xong có email báo đơn cho bếp, mở link trong thư thì trang quản trị lọc đúng đơn đó; các trang ở khổ điện thoại 390px (kể cả trang báo cáo) không bị tràn ngang.
 
 Ảnh chụp màn hình từ lần chạy này nằm trong `docs/images/` (dữ liệu trong ảnh là dữ liệu kiểm thử).
 
