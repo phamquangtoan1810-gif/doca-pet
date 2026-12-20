@@ -113,7 +113,9 @@ Giới hạn của gói miễn phí (thông tin tháng 12/2026, nên xem lại t
 - TiDB Cloud Starter miễn phí 5 GiB dữ liệu mỗi CSDL, dư cho bản demo.
 - Aiven không còn gói MySQL miễn phí (tắt từ 21/12/2026), PlanetScale cũng không có gói miễn phí, nên dùng TiDB.
 
-Mã đã sẵn sàng cho cách này: kết nối mã hóa bằng `DB_SSL=true`, chặn công cụ tìm kiếm bằng `SITE_NOINDEX=true`. Toàn bộ kiểm thử đã chạy đạt ở chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`). Chưa chạy thử trên TiDB thật.
+Mã đã sẵn sàng cho cách này: kết nối mã hóa bằng `DB_SSL=true`, chặn công cụ tìm kiếm bằng `SITE_NOINDEX=true`. Toàn bộ kiểm thử đã chạy đạt ở chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`). Đã thử trên TiDB thật (20/12/2026): `cloud:reset` tạo đủ 12 bảng và dữ liệu mẫu, kết nối TLS 1.3, máy chủ chạy trên máy nối vào TiDB trả về đúng trang chủ và API sản phẩm.
+
+Nếu `cloud:reset` báo `Access denied`: bấm **Reset Password** trong hộp thoại **Connect** của TiDB, chép mật khẩu và user bằng nút sao chép (không gõ tay), dán vào `.env.cloud`, lưu file rồi chạy lại.
 
 **Bước 1. Tạo CSDL trên TiDB Cloud**
 1. Đăng ký tại https://tidbcloud.com, tạo cluster loại **Starter**, vùng **AWS Singapore (ap-southeast-1)**.

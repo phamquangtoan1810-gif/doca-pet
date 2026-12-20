@@ -490,7 +490,7 @@ Chi tiết trong `docs/04-kiem-thu.md` và `docs/05-cai-dat-va-trien-khai.md`.
 | Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 67 / 67 đạt |
 | Rà soát các trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 23 trang, 0 lỗi | 25 trang, 0 lỗi |
 
-Ở cả ba lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào. Ở lần thứ ba, em còn chạy lại toàn bộ kiểm thử với chế độ SQL chặt giống cơ sở dữ liệu dùng cho bản demo (mục 6.6), và cũng đạt hết.
+Ở cả ba lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào. Ở lần thứ ba, em còn bật chế độ SQL chặt cho MariaDB trên máy (cùng các chế độ mà TiDB, cơ sở dữ liệu của bản demo, bật sẵn, xem mục 6.6) rồi chạy lại toàn bộ kiểm thử, và cũng đạt hết.
 
 Kiểm thử API chạy trên một cơ sở dữ liệu riêng (`doca_pet_test`). Cơ sở dữ liệu này bị xóa và tạo lại mỗi lần chạy, nên không đụng đến dữ liệu đang dùng.
 
@@ -577,9 +577,9 @@ Kết quả đối chiếu và danh sách việc cửa hàng cần làm trước
 | 18 | Hủy đơn thất bại ở trang theo dõi thì hiện hộp `alert` của trình duyệt | Mã cũ | Đổi sang thông báo trong trang như các chỗ khác |
 | 19 | Sau khi bật gzip, CLS trang thực đơn trên điện thoại tăng từ 0,065 lên 0,414: dòng "106 sản phẩm" xuống hàng rồi lên lại | Dữ liệu về sớm hơn phông chữ. Lúc phông dự phòng còn hiện, tiêu đề rộng 251 px thay vì 227 px nên không còn chỗ cho số sản phẩm | Dưới 640 px, số sản phẩm luôn nằm dưới tiêu đề. CLS còn 0,001 |
 | 20 | Trang Quên mật khẩu: form vẫn hiện sau khi gửi, nằm chồng với thông báo | Lớp `.form-stack` đặt `display: flex`, đè lên cách trình duyệt ẩn phần tử có thuộc tính `hidden` | Thêm `.form-stack[hidden] { display: none }`; kiểm thử trên trình duyệt đổi sang đọc trạng thái hiển thị thật |
-| 21 | Mục Khách hàng trong trang quản trị không tải được khi cơ sở dữ liệu bật chế độ `ONLY_FULL_GROUP_BY` | Câu truy vấn `GROUP BY u.id` nhưng lấy thêm tên, email, số điện thoại. MariaDB trên máy em không bật chế độ này nên không báo lỗi | Liệt kê đủ các cột trong `GROUP BY`. Chạy lại toàn bộ kiểm thử ở chế độ chặt |
+| 21 | Mục Khách hàng trong trang quản trị không tải được khi MariaDB bật chế độ `ONLY_FULL_GROUP_BY` | Câu truy vấn `GROUP BY u.id` nhưng lấy thêm tên, email, số điện thoại. Cấu hình mặc định của MariaDB trên máy em không bật chế độ này nên không báo lỗi | Liệt kê đủ các cột trong `GROUP BY`. Chạy lại toàn bộ kiểm thử ở chế độ chặt |
 
-Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp. Lỗi 21 có từ đầu nhưng không lộ ra trên máy em, vì cơ sở dữ liệu trên máy dễ tính hơn cơ sở dữ liệu trên mạng. Em chỉ tìm ra khi cố ý chạy kiểm thử với cấu hình giống nơi sẽ chạy thật.
+Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp. Lỗi 21 có từ đầu nhưng không lộ ra, vì cấu hình mặc định của MariaDB trên máy em không bật chế độ chặt. Em tìm ra khi cố ý bật chế độ này để thử trước cho bản demo. Sau đó, khi chạy câu truy vấn cũ trên TiDB thật, em thấy TiDB không báo lỗi: TiDB nhận ra `u.id` là khóa chính nên các cột còn lại chỉ có một giá trị cho mỗi nhóm. Như vậy lỗi này không làm hỏng bản demo, nhưng sẽ làm hỏng trang quản trị nếu cửa hàng chạy trên một máy chủ MariaDB bật chế độ chặt. Em giữ bản sửa vì nó chạy đúng ở cả hai nơi. Em cũng rút ra là chế độ giả lập chỉ gần giống chứ không giống hệt cơ sở dữ liệu thật, nên vẫn phải thử trên nơi chạy thật.
 
 ### 6.6. Môi trường và triển khai
 
@@ -608,7 +608,9 @@ Phần mã em phải sửa để chạy được trên mạng:
 - Tùy chọn `SITE_NOINDEX=true`, để Google không đưa bản demo mang tên DOCA PET vào kết quả tìm kiếm, tránh khách tưởng là cửa hàng thật và đặt hàng.
 - Thẻ chia sẻ (Open Graph) cho trang chủ, để khi dán link vào Zalo hay Messenger thì hiện tên và mô tả của cửa hàng.
 
-Trước khi đưa lên, em chạy lại toàn bộ kiểm thử với chế độ SQL chặt giống TiDB, và tìm ra lỗi 21 ở mục 6.5. Sau khi sửa, `npm test` (78 kiểm thử) và kiểm thử trên trình duyệt (67 bước) đều đạt. Các bước tạo tài khoản và cấu hình em ghi trong `docs/05`, mục 3. Em cũng đã chạy thử máy chủ ở chế độ `production` trên máy, nhưng chưa chạy thử trên TiDB thật.
+Trước khi đưa lên, em bật cho MariaDB trên máy các chế độ SQL chặt mà TiDB dùng, rồi chạy lại toàn bộ kiểm thử, và tìm ra lỗi 21 ở mục 6.5. Sau khi sửa, `npm test` (78 kiểm thử) và kiểm thử trên trình duyệt (67 bước) đều đạt. Các bước tạo tài khoản và cấu hình em ghi trong `docs/05`, mục 3.
+
+Ngày 20/12/2026 em tạo cơ sở dữ liệu trên TiDB Cloud và nạp dữ liệu bằng `npm run cloud:reset`. Lần đầu bị từ chối đăng nhập (`Access denied`). Em kiểm tra file cấu hình thì định dạng vẫn đúng, nên tạo lại mật khẩu trên TiDB, chép bằng nút sao chép thay vì gõ tay, và lần sau chạy được. Kiểm tra trên TiDB: kết nối mã hóa TLS 1.3, chế độ SQL có `ONLY_FULL_GROUP_BY` và `STRICT_TRANS_TABLES`, đủ 12 bảng, 106 sản phẩm, 311 quy cách, 6 danh mục, 1 tài khoản quản trị. Em chạy máy chủ trên máy nối thẳng vào TiDB: trang chủ và các API danh mục, sản phẩm đều trả về đúng.
 
 Link bản demo: [ ] (điền sau khi đưa lên). Ngày đưa lên và kết quả kiểm tra trên link: [ ]
 
@@ -687,7 +689,7 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Sửa cho trang nhanh hơn có thể làm lộ lỗi khác, vì thứ tự các phần tải xong bị đổi. Sau mỗi lần sửa hiệu năng phải đo lại toàn bộ chứ không chỉ chỉ số mình đang nhắm tới.
 - Đổi mật khẩu chưa chắc đã đuổi được người lạ ra khỏi tài khoản. Với phiên đăng nhập kiểu JWT, máy chủ phải tự ghi lại lúc đổi mật khẩu thì mới hủy được các phiên cũ.
 - Kiểm thử trên trình duyệt phải kiểm tra phần tử có thật sự hiện trên màn hình hay không, chứ không chỉ đọc thuộc tính trong mã.
-- Chạy được trên máy mình chưa chắc đã chạy được trên máy chủ. Cơ sở dữ liệu trên máy em dễ tính hơn nên che mất một lỗi SQL. Trước khi đưa lên, phải chạy kiểm thử với cấu hình giống nơi sẽ chạy.
+- Chạy được trên máy mình chưa chắc đã chạy được trên máy chủ. Cấu hình mặc định của cơ sở dữ liệu trên máy em che mất một lỗi SQL. Trước khi đưa lên, nên thử với cấu hình giống nơi sẽ chạy, rồi thử lại trên chính nơi đó, vì giả lập không giống hệt: câu SQL bị MariaDB chế độ chặt từ chối lại chạy được trên TiDB.
 - Điều kiện của các dịch vụ miễn phí thay đổi liên tục. Trước khi chọn phải đọc lại trang giá vào đúng thời điểm, không dựa vào bài hướng dẫn cũ.
 - Việc phụ như gửi email nên làm sau khi đơn đã lưu xong, và lỗi của nó không được làm hỏng việc chính. Máy chủ thư ở ngoài, mình không kiểm soát được nó chậm hay hỏng lúc nào.
 - Thay đổi lớn nên chia thành nhiều bước nhỏ, mỗi bước một commit và chạy lại kiểm thử. Khi có lỗi thì biết ngay bước nào gây ra.
