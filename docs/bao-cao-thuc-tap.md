@@ -612,7 +612,15 @@ Trước khi đưa lên, em bật cho MariaDB trên máy các chế độ SQL ch
 
 Ngày 20/12/2026 em tạo cơ sở dữ liệu trên TiDB Cloud và nạp dữ liệu bằng `npm run cloud:reset`. Lần đầu bị từ chối đăng nhập (`Access denied`). Em kiểm tra file cấu hình thì định dạng vẫn đúng, nên tạo lại mật khẩu trên TiDB, chép bằng nút sao chép thay vì gõ tay, và lần sau chạy được. Kiểm tra trên TiDB: kết nối mã hóa TLS 1.3, chế độ SQL có `ONLY_FULL_GROUP_BY` và `STRICT_TRANS_TABLES`, đủ 12 bảng, 106 sản phẩm, 311 quy cách, 6 danh mục, 1 tài khoản quản trị. Em chạy máy chủ trên máy nối thẳng vào TiDB: trang chủ và các API danh mục, sản phẩm đều trả về đúng.
 
-Link bản demo: [ ] (điền sau khi đưa lên). Ngày đưa lên và kết quả kiểm tra trên link: [ ]
+Ngày 20/12/2026 em tạo dịch vụ trên Render và bản demo chạy tại **https://doca-pet.onrender.com**. Lần đầu em điền nhầm cả đường link vào ô tên dịch vụ, nên Render tạo ra link `https-doca-pet-onrender-com.onrender.com`. Trang vẫn chạy, nhưng sitemap và thẻ chia sẻ của trang sản phẩm lại trỏ sang `doca-pet.onrender.com`, vì `SITE_URL` khai báo theo tên đúng. Em xóa dịch vụ đó, tạo lại với tên `doca-pet` để link gọn và khớp với `SITE_URL`.
+
+Kết quả kiểm tra trên link (không đăng nhập, không đặt đơn):
+- 13 trang công khai mở bằng Chrome ở khổ máy tính và điện thoại: không có lỗi JavaScript, không có request lỗi, không bị tràn ngang.
+- API trả về đủ 106 sản phẩm và 6 danh mục từ TiDB. Mỗi trang mất khoảng 0,2 đến 0,4 giây khi máy chủ đang thức.
+- `robots.txt` là `Disallow: /`, có tiêu đề `X-Robots-Tag: noindex, nofollow`. Thẻ canonical, `og:url` và sitemap đều trỏ đúng `https://doca-pet.onrender.com`.
+- Trang Quên mật khẩu báo chưa bật, đúng như dự kiến vì Render chặn gửi thư.
+
+Thời gian thức dậy sau khi máy chủ ngủ: [ ]. Đăng nhập trang quản trị trên bản demo: [ ]
 
 Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản MySQL khác cài sẵn chiếm, nên MySQL của XAMPP không khởi động được. Em đổi XAMPP sang cổng 3307 và khai báo `DB_PORT=3307` trong `.env`.
 
@@ -625,7 +633,7 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 - Website chạy được: khách đặt hàng thì đơn vào cơ sở dữ liệu, nhân viên thấy và xử lý trong trang quản trị.
 - 16 trang bán hàng, 1 trang quản trị 10 mục, 53 đường dẫn API, 12 bảng dữ liệu.
 - 78 kiểm thử tự động (34 đơn vị, 44 API), 67 bước kiểm thử trên trình duyệt, 1 script rà soát 25 trang ở 3 khổ màn hình.
-- Mã đã sẵn sàng để chạy bản demo trên mạng (Render và TiDB Cloud, mục 6.6). Link: [ ]
+- Bản demo trên mạng chạy tại https://doca-pet.onrender.com (Render và TiDB Cloud, mục 6.6).
 - Khách quên mật khẩu tự đặt lại được qua link gửi email; đổi mật khẩu thì các máy khác bị đăng xuất.
 - Cửa hàng nhận email mỗi khi có đơn mới, bấm từ thư là mở đúng đơn trong trang quản trị (cần điền cấu hình email trong `.env`).
 - Giao diện thống nhất một bộ màu, chữ, header, footer và giỏ hàng trên mọi trang; trang sản phẩm có dữ liệu cho Google và mạng xã hội.
@@ -646,7 +654,7 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 | Ảnh sản phẩm thật | Đang dùng ảnh nguyên liệu từ Unsplash, chờ cửa hàng chụp ảnh |
 | Trang chính sách giao hàng, đổi trả, bảo mật | Chờ cửa hàng gửi nội dung |
 | Nội dung cần cửa hàng xác nhận | Số liệu dinh dưỡng từng món, mức phí giao, quy trình và thời hạn bảo quản; liệt kê trong `docs/09` |
-| Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền. Đã chuẩn bị bản demo miễn phí trên Render và TiDB Cloud (mục 6.6), nhưng gói miễn phí có giới hạn, không dùng để bán hàng thật |
+| Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền. Đã có bản demo miễn phí tại https://doca-pet.onrender.com (Render và TiDB Cloud, mục 6.6), nhưng gói miễn phí có giới hạn, không dùng để bán hàng thật |
 | Khảo sát có số liệu | [ ] |
 
 ### 7.3. Phần có sử dụng AI hỗ trợ
@@ -727,7 +735,7 @@ Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản gia
 
 Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, email báo đơn mới cho cửa hàng, và chức năng quên mật khẩu cho khách. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
 
-Website chưa được đưa lên máy chủ thật. Em đã chuẩn bị một bản demo miễn phí trên mạng để thầy cô và doanh nghiệp xem thử. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
+Website chưa được đưa lên máy chủ thật. Em đã đưa một bản demo miễn phí lên mạng (https://doca-pet.onrender.com) để thầy cô và doanh nghiệp xem thử. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
 
 ### 8.2. Hướng phát triển
 
@@ -807,7 +815,7 @@ npm test
 ### Phụ lục C. Mã nguồn
 
 - Kho mã nguồn: https://github.com/phamquangtoan1810-gif/doca-pet (nhánh `main`)
-- Bản demo trên mạng: [ ] (điền link Render sau khi đưa lên)
+- Bản demo trên mạng: https://doca-pet.onrender.com (gói miễn phí, lần mở đầu tiên có thể mất khoảng một phút)
 - Cấu trúc thư mục: xem `README.md`
 
 ### Phụ lục D. Ảnh chụp màn hình
