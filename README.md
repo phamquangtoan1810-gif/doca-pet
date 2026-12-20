@@ -34,6 +34,7 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 | `npm run db:reset` | Xóa CSDL phát triển và tạo lại từ đầu |
 | `npm run admin:password` | Đặt lại mật khẩu quản trị theo `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` |
 | `npm run mail:test` | Gửi thư thử tới `ORDER_NOTIFY_EMAILS` để kiểm tra cấu hình email |
+| `npm run cloud:reset` / `cloud:init` / `cloud:password` | Như `db:reset` / `db:init` / `admin:password` nhưng dùng CSDL trên mạng khai báo trong `.env.cloud` (bản demo, xem `docs/05` mục 3) |
 | `npm test` | Chạy kiểm thử (kiểm thử API dùng CSDL riêng `DB_NAME_TEST`, bị xóa mỗi lần chạy) |
 | `npm run test:unit` | Chỉ kiểm thử đơn vị, không cần MySQL |
 | `npm run test:e2e` | Kiểm thử trên Chrome thật (cần MySQL, Chrome) |
@@ -136,6 +137,10 @@ Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ
 ## Email báo đơn mới
 
 Điền `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` và `ORDER_NOTIFY_EMAILS` trong `.env` (Gmail cần mật khẩu ứng dụng), chạy `npm run mail:test` để thử. Từ đó mỗi đơn mới có một thư gửi cửa hàng: thông tin khách, món, tiền, nút mở đúng đơn trong trang quản trị. Thư gửi nền sau khi đơn đã lưu, gửi lỗi không ảnh hưởng đơn. Để trống thì không gửi. Chi tiết: `docs/05-cai-dat-va-trien-khai.md`, mục 2.
+
+## Bản demo trên mạng
+
+Website chạy được trên Render (gói Free) với CSDL TiDB Cloud Starter (miễn phí, tương thích MySQL) để có link cho thầy cô, doanh nghiệp xem. Đặt `DB_SSL=true` để kết nối mã hóa và `SITE_NOINDEX=true` để Google không đưa bản demo vào kết quả tìm kiếm. Gói Free của Render ngủ sau 15 phút không có ai truy cập và chặn gửi thư qua SMTP. Các bước: `docs/05-cai-dat-va-trien-khai.md`, mục 3.
 
 ## Quên mật khẩu
 

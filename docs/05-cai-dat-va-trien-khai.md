@@ -103,7 +103,70 @@ Cấu hình `SMTP_*` này cũng dùng cho chức năng **quên mật khẩu** c�
 
 Thư viện thêm vào: `nodemailer` (bản 10, không kéo thêm thư viện con, `npm audit` báo 0 lỗ hổng). Tự viết giao thức SMTP và TLS thì dễ sai, nên dùng thư viện này.
 
-## 3. Triển khai lên máy chủ (VPS Ubuntu)
+## 3. Bản demo trên mạng (Render + TiDB Cloud, miễn phí)
+
+Dùng khi cần một link để thầy cô hoặc doanh nghiệp mở xem, chưa phải cửa hàng chạy thật. Website chạy trên **Render** (gói Free), CSDL trên **TiDB Cloud Starter** (gói miễn phí, tương thích MySQL). Cả hai chọn vùng **Singapore** cho gần Việt Nam. Link có dạng `https://ten-dich-vu.onrender.com`.
+
+Giới hạn của gói miễn phí (thông tin tháng 12/2026, nên xem lại trang giá của Render và TiDB trước khi dùng):
+- Render Free **ngủ sau 15 phút không có ai truy cập**. Lần mở tiếp theo mất khoảng một phút để thức dậy. Trước buổi demo, mở link trước vài phút.
+- Render Free **chặn gửi thư qua SMTP** (cổng 465, 587). Trên bản demo, email báo đơn mới và quên mật khẩu không gửi được: trang Quên mật khẩu báo "chưa bật". Hai chức năng này demo trên máy cá nhân.
+- TiDB Cloud Starter miễn phí 5 GiB dữ liệu mỗi CSDL, dư cho bản demo.
+- Aiven không còn gói MySQL miễn phí (tắt từ 21/12/2026), PlanetScale cũng không có gói miễn phí, nên dùng TiDB.
+
+Mã đã sẵn sàng cho cách này: kết nối mã hóa bằng `DB_SSL=true`, chặn công cụ tìm kiếm bằng `SITE_NOINDEX=true`. Toàn bộ kiểm thử đã chạy đạt ở chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`). Chưa chạy thử trên TiDB thật.
+
+**Bước 1. Tạo CSDL trên TiDB Cloud**
+1. Đăng ký tại https://tidbcloud.com, tạo cluster loại **Starter**, vùng **AWS Singapore (ap-southeast-1)**.
+2. Bấm **Connect**. Ghi lại host (dạng `gateway01.ap-southeast-1.prod.aws.tidbcloud.com`), cổng `4000`, user (dạng `xxxxxxxx.root`). Bấm tạo mật khẩu, tự chép mật khẩu vào file ở bước 2, không gửi qua tin nhắn.
+
+**Bước 2. Tạo bảng và dữ liệu mẫu từ máy cá nhân**
+
+Tạo file `.env.cloud` ở thư mục dự án (file này không lên GitHub vì `.gitignore` đã chặn `.env.*`):
+
+```
+DB_HOST=gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+DB_PORT=4000
+DB_USER=xxxxxxxx.root
+DB_PASSWORD=mật-khẩu-TiDB
+DB_NAME=doca_pet
+DB_SSL=true
+ADMIN_EMAIL=admin@docapet.local
+ADMIN_PASSWORD=mật-khẩu-quản-trị-mạnh
+```
+
+Rồi chạy:
+
+```bash
+npm run cloud:reset      # XÓA CSDL doca_pet trên TiDB rồi tạo bảng, nạp 106 sản phẩm, tài khoản quản trị
+npm run cloud:password   # (khi cần) đặt lại mật khẩu quản trị theo ADMIN_PASSWORD trong .env.cloud
+npm run cloud:init       # (sau khi cập nhật mã) thêm bảng, cột mới; không xóa dữ liệu
+```
+
+Bản demo trên mạng là nơi người khác vào được, nên mật khẩu quản trị phải mạnh và khác mật khẩu trên máy cá nhân.
+
+**Bước 3. Tạo dịch vụ trên Render**
+1. Đăng ký https://render.com bằng tài khoản GitHub. Chọn **New → Web Service**, chọn kho `doca-pet`, nhánh `main`.
+2. Điền: Region **Singapore**, Runtime **Node**, Build Command `npm ci --omit=dev`, Start Command `npm start`, Instance Type **Free**. Tên dịch vụ quyết định link, ví dụ `doca-pet` → `https://doca-pet.onrender.com` (nếu tên đã có người dùng, Render thêm vài ký tự).
+3. Mục **Environment Variables**, thêm:
+
+| Biến | Giá trị |
+|---|---|
+| `NODE_ENV` | `production` |
+| `JWT_SECRET` | chuỗi ngẫu nhiên mới, tạo bằng lệnh trong `.env.example` (không dùng lại của máy cá nhân) |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | giống `.env.cloud` |
+| `DB_SSL` | `true` |
+| `SITE_URL` | link Render của dịch vụ, ví dụ `https://doca-pet.onrender.com` |
+| `SITE_NOINDEX` | `true` |
+
+4. Bấm **Create Web Service**. Mục **Logs** hiện `DOCA PET đang chạy tại ...` là xong. Render tự triển khai lại mỗi khi có commit mới trên nhánh `main`.
+
+**Bước 4. Kiểm tra**
+- Mở link, xem trang chủ có sản phẩm. Đăng nhập `ADMIN_EMAIL` ở `/login.html`, vào trang quản trị.
+- Đặt thử một đơn, xác nhận trong trang quản trị, rồi hủy.
+- Dán link vào Zalo hoặc Messenger: bản xem trước hiện "DOCA PET — Bếp ăn chó mèo" và dòng mô tả.
+- Mở `https://.../robots.txt`: phải là `Disallow: /`.
+
+## 4. Triển khai lên máy chủ thật (VPS Ubuntu)
 
 Đây là hướng dẫn cho VPS Ubuntu 22.04. Nhà cung cấp, tên miền: [ ] (doanh nghiệp quyết định).
 
@@ -173,7 +236,7 @@ npm run db:init      # tạo bảng mới nếu có, không xóa dữ liệu
 pm2 restart doca-pet
 ```
 
-## 4. Kiểm tra sau khi triển khai
+## 5. Kiểm tra sau khi triển khai
 
 - [ ] Trang chủ mở được qua `https://`, không cảnh báo chứng chỉ
 - [ ] `https://[tên miền]/api/health` trả `{"ok":true}`

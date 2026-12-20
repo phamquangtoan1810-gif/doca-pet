@@ -13,6 +13,7 @@ function securityHeaders(req, res, next) {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.removeHeader('X-Powered-By');
+  if (config.noindex) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 }
 

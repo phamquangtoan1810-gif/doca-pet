@@ -32,13 +32,18 @@ module.exports = {
   // Địa chỉ website khi chạy thật (vd https://docapet.vn), dùng cho canonical, sitemap, Open Graph.
   // Bỏ trống thì lấy theo địa chỉ trình duyệt đang gọi.
   siteUrl: String(process.env.SITE_URL || '').trim().replace(/\/+$/, ''),
+  // Bản demo trên mạng: SITE_NOINDEX=true để công cụ tìm kiếm không đưa trang vào kết quả
+  noindex: process.env.SITE_NOINDEX === 'true',
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     // Khi chạy kiểm thử dùng CSDL riêng để không đụng dữ liệu đang phát triển
-    database: isTest ? (process.env.DB_NAME_TEST || 'doca_pet_test') : (process.env.DB_NAME || 'doca_pet')
+    database: isTest ? (process.env.DB_NAME_TEST || 'doca_pet_test') : (process.env.DB_NAME || 'doca_pet'),
+    // CSDL trên mạng (vd TiDB Cloud) bắt buộc kết nối mã hóa: đặt DB_SSL=true.
+    // Kiểm tra chứng chỉ của máy chủ CSDL bằng bộ chứng chỉ gốc có sẵn trong Node.
+    ssl: process.env.DB_SSL === 'true' ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined
   },
   jwt: {
     secret: jwtSecret,
