@@ -69,20 +69,23 @@ Tổng: 32 / 32 đạt (chạy ngày 20/12/2026).
 | TC-79 | Gọi `/api/products`, trang chi tiết, `/api/health` với và không với `Accept-Encoding: gzip` | Có gzip thì nén (kèm `Vary: Accept-Encoding`), dữ liệu giải nén đúng; không gzip thì gửi thường; phản hồi dưới 1 KB không nén | Đạt |
 | TC-80 | File CSS có `If-None-Match`, request HEAD, video có `Range` | CSS nén, ETag yếu `W/...` vẫn trả 304; HEAD và video 206 không nén | Đạt |
 | TC-81 | Đặt một đơn hợp lệ, một đơn không hợp lệ; rồi giả lập máy chủ thư hỏng và đặt thêm một đơn | Đơn hợp lệ có đúng 1 thư gửi `ORDER_NOTIFY_EMAILS`, tiêu đề có mã đơn và tên khách, có link `#orders?q=mã đơn`; đơn lỗi không có thư; thư lỗi thì đơn vẫn tạo được (201, trạng thái Chờ xác nhận), lỗi ghi vào log kèm mã đơn | Đạt |
+| TC-82 | Quên mật khẩu với email chưa đăng ký, email khách hàng (chữ hoa), email quản trị, email sai dạng, tài khoản bị khóa; gửi 4 lần trong một giờ | Ba email hợp lệ nhận cùng một câu trả lời; chỉ khách hàng đang hoạt động nhận thư; email sai dạng 400; CSDL chỉ lưu SHA-256 của mã; tối đa 3 thư / giờ | Đạt |
+| TC-83 | Mã sai dạng, mã không có; mật khẩu yếu; đặt mật khẩu đúng; dùng lại link, dùng link cũ hơn; link quá 30 phút | 400 với link sai; mật khẩu yếu 400 và link vẫn dùng được; đặt xong thì đăng nhập luôn, mật khẩu cũ 401, mật khẩu mới 200; có thư báo đã đổi; link đã dùng, link cũ hơn và link hết hạn đều 400 | Đạt |
+| TC-84 | Một tài khoản đăng nhập trên hai máy; tự đổi mật khẩu trên máy 1; sau đó đặt lại bằng link | Đổi mật khẩu: máy 1 vẫn đăng nhập, máy 2 bị đăng xuất (401); đặt lại bằng link: máy 1 cũng bị đăng xuất | Đạt |
 
-Tổng: 41 / 41 đạt (chạy ngày 20/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 73 kiểm thử (32 đơn vị + 41 API).
+Tổng: 44 / 44 đạt (chạy ngày 20/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 76 kiểm thử (32 đơn vị + 44 API).
 
 ## 4. Kiểm thử giao diện tự động (trình duyệt)
 
-Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy ngày 20/12/2026: **64 / 64 đạt, không có lỗi JavaScript**. Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
+Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy ngày 20/12/2026: **67 / 67 đạt, không có lỗi JavaScript**. Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
 
-Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; báo cáo doanh thu tháng này khớp API, chọn ngày đảo ngược bị báo lỗi, hai nút tải CSV tạo đúng tên file và nội dung; đặt đơn xong có email báo đơn cho bếp, mở link trong thư thì trang quản trị lọc đúng đơn đó; các trang ở khổ điện thoại 390px (kể cả trang báo cáo) không bị tràn ngang.
+Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; báo cáo doanh thu tháng này khớp API, chọn ngày đảo ngược bị báo lỗi, hai nút tải CSV tạo đúng tên file và nội dung; đặt đơn xong có email báo đơn cho bếp, mở link trong thư thì trang quản trị lọc đúng đơn đó; quên mật khẩu từ trang đăng nhập, mở link trong thư (mã bị xóa khỏi thanh địa chỉ), nhập hai mật khẩu không khớp bị báo lỗi, đặt mật khẩu mới rồi đăng nhập lại được, mở lại link cũ thì báo link đã dùng; các trang ở khổ điện thoại 390px (kể cả trang báo cáo) không bị tràn ngang.
 
 Ảnh chụp màn hình từ lần chạy này nằm trong `docs/images/` (dữ liệu trong ảnh là dữ liệu kiểm thử).
 
 ### 4.1. Rà soát toàn site (Phase 4, `npm run test:audit`)
 
-Script `server/tests/e2e/audit.js` mở 23 trang (cửa hàng, tài khoản, thanh toán, theo dõi đơn, 6 mục quản trị) ở 3 khổ màn hình 1440, 1024 và 390 px, chụp toàn trang vào `server/tests/e2e/shots/audit/` để xem bằng mắt và tự kiểm tra:
+Script `server/tests/e2e/audit.js` mở 25 trang (cửa hàng, tài khoản, thanh toán, theo dõi đơn, 6 mục quản trị) ở 3 khổ màn hình 1440, 1024 và 390 px, chụp toàn trang vào `server/tests/e2e/shots/audit/` để xem bằng mắt và tự kiểm tra:
 
 - tràn ngang; vùng cuộn ngang ẩn thanh cuộn trên máy tính (chuột không tới được phần bị khuất);
 - ảnh thiếu `alt`, ảnh lỗi, ảnh thiếu `width`/`height`;
@@ -94,7 +97,7 @@ Script `server/tests/e2e/audit.js` mở 23 trang (cửa hàng, tài khoản, tha
 
 Không dùng Lighthouse vì máy chưa cài và phải tải thêm gói; các phép đo trên lấy cùng chỉ số từ Chrome (PerformanceObserver). Ngoài ra đã bấm Tab 25 lần trên 7 trang chính: phần tử nào nhận focus cũng có viền.
 
-Kết quả ngày 16/12/2026: **0 lỗi** trên 23 trang × 3 khổ, không có lỗi console hay lỗi mạng. Lần chạy đầu có 192 dòng lỗi (gộp lại 10 vấn đề, xem mục 6, lỗi 10–19).
+Kết quả ngày 16/12/2026: **0 lỗi** trên 23 trang × 3 khổ, không có lỗi console hay lỗi mạng. Lần chạy đầu có 192 dòng lỗi (gộp lại 10 vấn đề, xem mục 6, lỗi 10–19). Ngày 20/12/2026 thêm hai trang Quên mật khẩu và Đặt mật khẩu mới (25 trang): vẫn 0 lỗi.
 
 Hiệu năng (390 px, 4G chậm, CPU × 4; ngưỡng "tốt": LCP ≤ 2,5 s, CLS ≤ 0,1, TBT ≤ 200 ms):
 

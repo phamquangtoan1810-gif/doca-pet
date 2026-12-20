@@ -25,6 +25,21 @@ const TABLES = [
   KEY idx_user_addresses_user (user_id),
   CONSTRAINT fk_user_addresses_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+  },
+  {
+    table: 'password_resets',
+    ddl: `CREATE TABLE IF NOT EXISTS password_resets (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT UNSIGNED NOT NULL,
+  token_hash  CHAR(64)     NOT NULL,
+  expires_at  DATETIME     NOT NULL,
+  used_at     DATETIME     NULL,
+  request_ip  VARCHAR(45)  NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_password_resets_token (token_hash),
+  KEY idx_password_resets_user (user_id, created_at),
+  CONSTRAINT fk_password_resets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
   }
 ];
 
@@ -34,6 +49,12 @@ const COLUMNS = [
     column: 'compare_at_price',
     // Giá gốc để hiện gạch ngang khi đang giảm giá; NULL = không giảm
     ddl: 'ALTER TABLE product_variants ADD COLUMN compare_at_price INT UNSIGNED NULL AFTER price'
+  },
+  {
+    table: 'users',
+    column: 'password_changed_at',
+    // Phiên đăng nhập tạo trước lần đổi mật khẩu gần nhất bị hủy
+    ddl: 'ALTER TABLE users ADD COLUMN password_changed_at DATETIME NULL AFTER is_active'
   }
 ];
 

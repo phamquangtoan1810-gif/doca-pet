@@ -31,6 +31,9 @@
   gap: 14px;
 }
 
+/* display:flex ở trên đè thuộc tính hidden của trình duyệt, nên phải ẩn lại tường minh */
+.form-stack[hidden] { display: none; }
+
 
 
 
@@ -75,6 +78,20 @@
 }
 
 .auth-switch a { color: var(--accent-clay); font-weight: 600; }
+
+/* Link "Quên mật khẩu?" ngay dưới ô mật khẩu */
+.auth-forgot {
+  margin-top: -6px;
+  text-align: right;
+  font-size: 0.9rem;
+}
+
+.auth-forgot a {
+  display: inline-block;
+  padding: 2px 0;
+  color: var(--accent-clay);
+  font-weight: 600;
+}
 
 /* ---------- Khung nội dung (trang Liên hệ) ---------- */
 .account-panel {

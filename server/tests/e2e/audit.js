@@ -48,6 +48,8 @@ const PAGES = [
   ['lien-he', '/contact.html', 'form', 'public'],
   ['dang-nhap', '/login.html', '#loginForm', 'noindex'],
   ['dang-ky', '/register.html', 'form', 'noindex'],
+  ['quen-mat-khau', '/forgot-password.html', '#forgotForm', 'noindex'],
+  ['dat-mat-khau-moi', '/reset-password.html', '#resetBad:not([hidden])', 'noindex'],
   ['404', '/trang-khong-co', 'main', 'noindex'],
   ['thanh-toan', '/checkout.html', '#checkoutForm', 'noindex', 'cart'],
   ['theo-doi-don', '/tracking.html?code={code}&phone={phone}', '#orderResultCard:not([hidden])', 'noindex', 'order'],

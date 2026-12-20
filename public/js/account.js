@@ -335,6 +335,13 @@
     $('pfName').value = user.fullName;
     $('pfPhone').value = user.phone;
     $('accountLayout').hidden = false;
+    // Vừa đặt mật khẩu mới từ link "quên mật khẩu"
+    const params = new URLSearchParams(location.search);
+    if (params.get('matkhau') === 'moi') {
+      $('accountNotice').textContent = 'Đã lưu mật khẩu mới. Các thiết bị khác đang đăng nhập tài khoản này đã bị đăng xuất.';
+      $('accountNotice').hidden = false;
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
     showPanel();
     loadOrders();
     loadAddresses();

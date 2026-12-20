@@ -32,6 +32,11 @@
       return Api.put('/api/auth/me', data).then(setUser);
     },
 
+    /** Đặt mật khẩu mới bằng link trong email quên mật khẩu; xong thì đăng nhập luôn */
+    resetPassword: function (token, password) {
+      return Api.post('/api/auth/reset-password', { token: token, password: password }).then(setUser);
+    },
+
     changePassword: function (currentPassword, newPassword) {
       return Api.put('/api/auth/password', { currentPassword: currentPassword, newPassword: newPassword });
     },

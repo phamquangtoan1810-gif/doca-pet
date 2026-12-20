@@ -38,11 +38,15 @@ async function loadUser(req, res, next) {
   try {
     const payload = jwt.verify(token, config.jwt.secret);
     const rows = await db.query(
-      'SELECT id, full_name, email, phone, address, role, is_active FROM users WHERE id = ?',
+      'SELECT id, full_name, email, phone, address, role, is_active, password_changed_at FROM users WHERE id = ?',
       [payload.sub]
     );
-    if (rows.length && rows[0].is_active) {
-      req.user = rows[0];
+    const u = rows[0];
+    // Phiên tạo trước lần đổi mật khẩu gần nhất thì hết hiệu lực (đổi mật khẩu = đăng xuất máy khác)
+    const changed = u && u.password_changed_at ? Math.floor(new Date(u.password_changed_at).getTime() / 1000) : 0;
+    if (u && u.is_active && !(payload.iat < changed)) {
+      delete u.password_changed_at;
+      req.user = u;
     } else {
       clearSession(res);
     }

@@ -27,7 +27,8 @@ Chọn VietQR thì trang theo dõi đơn hiện mã QR có sẵn số tiền và
 - Không bắt buộc có tài khoản để mua.
 - Có tài khoản thì xem được toàn bộ đơn đã đặt (kể cả đặt từ máy khác) và không phải gõ lại địa chỉ.
 - Đăng ký tại `register.html`. Mật khẩu ít nhất 8 ký tự, có cả chữ và số.
-- Trang **Tài khoản**: xem đơn, sửa thông tin, đổi mật khẩu, đăng xuất.
+- Trang **Tài khoản**: xem đơn, sửa thông tin, đổi mật khẩu, đăng xuất. Đổi mật khẩu xong thì các máy khác đang đăng nhập tài khoản này bị đăng xuất.
+- **Quên mật khẩu**: ở trang Đăng nhập, bấm **Quên mật khẩu?**, nhập email đã đăng ký rồi bấm gửi. Mở thư DOCA PET gửi tới (xem cả mục Spam), bấm **Đặt mật khẩu mới**, nhập mật khẩu mới hai lần rồi lưu. Link trong thư dùng được một lần, trong 30 phút. Quá hạn thì gửi yêu cầu lại. Chức năng này chỉ dùng được khi cửa hàng đã cấu hình email.
 
 ### Liên hệ
 Trang **Liên hệ** gửi câu hỏi thẳng vào hệ thống, nhân viên xem ở trang quản trị. Cần để lại ít nhất số điện thoại hoặc email.
@@ -103,4 +104,5 @@ Tin chưa xử lý nằm trên. Trả lời khách qua điện thoại / email x
 ### Tài khoản và phân quyền (quản trị viên)
 - **+ Tạo tài khoản nhân viên**: đặt mật khẩu tạm, gửi riêng cho nhân viên, nhắc đổi sau lần đăng nhập đầu (trang Tài khoản → Đổi mật khẩu).
 - Đổi vai trò hoặc khóa: chọn ở dòng tương ứng, bấm **Lưu**. Tài khoản bị khóa không đăng nhập được nữa.
+- Chức năng **Quên mật khẩu** chỉ dành cho khách hàng. Nhân viên quên mật khẩu thì quản trị viên tạo lại tài khoản hoặc đổi giúp. Quản trị viên quên mật khẩu thì dùng lệnh `npm run admin:password` trên máy chủ (xem `docs/05`).
 - Không tự khóa hoặc tự hạ quyền chính mình được, để hệ thống luôn còn ít nhất một quản trị viên.

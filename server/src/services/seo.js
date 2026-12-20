@@ -23,7 +23,7 @@ const PUBLIC_PAGES = [
 ];
 
 /** Trang không cho lập chỉ mục (cùng danh sách với thẻ noindex trong từng trang) */
-const DISALLOW = ['/admin/', '/api/', '/account.html', '/checkout.html', '/login.html', '/register.html', '/tracking.html'];
+const DISALLOW = ['/admin/', '/api/', '/account.html', '/checkout.html', '/login.html', '/register.html', '/forgot-password.html', '/reset-password.html', '/tracking.html'];
 
 /**
  * Địa chỉ gốc của website. Nên khai báo SITE_URL trong .env khi chạy thật;

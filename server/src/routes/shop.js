@@ -9,6 +9,7 @@ const config = require('../config');
 const db = require('../db');
 const catalog = require('../services/catalog');
 const pricing = require('../services/pricing');
+const passwordReset = require('../services/password-reset');
 const { HttpError, asyncHandler } = require('../utils/http-error');
 const v = require('../utils/validate');
 const { rateLimit } = require('../middleware/security');
@@ -24,7 +25,9 @@ router.get('/config', (req, res) => {
     subscriptionDiscount: pricing.SHOP_RULES.subscriptionDiscount,
     // Chỉ trả thông tin chuyển khoản khi đã cấu hình đủ trong .env
     bank: config.bank.bankId && config.bank.accountNo ? config.bank : null,
-    shop: config.shop
+    shop: config.shop,
+    // Trang quên mật khẩu báo sớm nếu cửa hàng chưa cấu hình email
+    accountRecovery: passwordReset.isEnabled()
   });
 });
 

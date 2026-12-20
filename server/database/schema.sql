@@ -15,9 +15,26 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   role          ENUM('customer', 'staff', 'admin') NOT NULL DEFAULT 'customer',
   is_active     TINYINT(1)   NOT NULL DEFAULT 1,
+  -- Lần đổi mật khẩu gần nhất (UTC). Phiên đăng nhập tạo trước mốc này bị hủy.
+  password_changed_at DATETIME NULL,
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Link đặt lại mật khẩu (quên mật khẩu). Chỉ lưu SHA-256 của mã trong link, không lưu mã gốc.
+-- Mỗi link dùng một lần, hết hạn sau 30 phút. Giữ khớp với server/database/migrate.js
+CREATE TABLE IF NOT EXISTS password_resets (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT UNSIGNED NOT NULL,
+  token_hash  CHAR(64)     NOT NULL,
+  expires_at  DATETIME     NOT NULL,
+  used_at     DATETIME     NULL,
+  request_ip  VARCHAR(45)  NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_password_resets_token (token_hash),
+  KEY idx_password_resets_user (user_id, created_at),
+  CONSTRAINT fk_password_resets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Sổ địa chỉ giao hàng của khách (mỗi khách tối đa 10 địa chỉ, một địa chỉ mặc định)
