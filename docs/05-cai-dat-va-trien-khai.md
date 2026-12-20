@@ -61,6 +61,8 @@ Lưu ý: từ khi có máy chủ, **không mở file HTML trực tiếp** hay d�
 | `npm run db:seed` | Nạp / cập nhật dữ liệu mẫu (chạy lại nhiều lần được, không nhân đôi) |
 | `npm run db:reset` | Xóa sạch CSDL phát triển rồi tạo lại |
 | `npm test` | Chạy toàn bộ kiểm thử |
+| `npm run admin:password` | Đặt lại mật khẩu quản trị theo `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` |
+| `npm run mail:test` | Gửi một thư thử tới `ORDER_NOTIFY_EMAILS` để kiểm tra cấu hình email |
 
 **Lỗi thường gặp**
 
@@ -71,6 +73,33 @@ Lưu ý: từ khi có máy chủ, **không mở file HTML trực tiếp** hay d�
 | `ECONNREFUSED 127.0.0.1:3306` | MySQL chưa chạy. Windows: mở Services, khởi động dịch vụ MySQL; XAMPP: bấm Start ở MySQL |
 | `EADDRINUSE :3000` | Cổng 3000 đang bị chương trình khác dùng; đổi `PORT` trong `.env` |
 | Trang chủ báo "Không kết nối được máy chủ" | Đang mở file bằng `file://` hoặc Live Server; hãy mở http://localhost:3000 |
+
+**Email báo đơn mới (không bắt buộc)**
+
+Khi khách đặt hàng xong, máy chủ gửi một email tới cửa hàng. Thư có mã đơn, giờ đặt, tên, số điện thoại, địa chỉ, từng món, tiền hàng, giảm giá, phí giao, tổng tiền, và nút mở thẳng đơn đó trong trang quản trị. Bỏ trống cấu hình thì web vẫn chạy như cũ, chỉ không có email.
+
+1. Điền vào `.env` (mẫu và chú thích có sẵn trong `.env.example`):
+
+   | Biến | Ví dụ với Gmail |
+   |---|---|
+   | `SMTP_HOST` | `smtp.gmail.com` |
+   | `SMTP_PORT` | `465` (cổng 587 cũng được, khi đó máy chủ dùng STARTTLS) |
+   | `SMTP_USER` | địa chỉ Gmail dùng để gửi |
+   | `SMTP_PASS` | mật khẩu ứng dụng 16 ký tự, **không phải** mật khẩu Gmail thường |
+   | `MAIL_FROM` | bỏ trống thì lấy `SMTP_USER`; có thể ghi `DOCA PET <địa chỉ gửi>` |
+   | `ORDER_NOTIFY_EMAILS` | địa chỉ nhận báo đơn, nhiều địa chỉ cách nhau bằng dấu phẩy |
+
+   Tạo mật khẩu ứng dụng Gmail: Tài khoản Google → Bảo mật → bật Xác minh 2 bước → Mật khẩu ứng dụng. Nên dùng một Gmail riêng của cửa hàng để gửi, không dùng Gmail cá nhân.
+2. Chạy `npm run mail:test`. Lệnh này kết nối máy chủ thư rồi gửi một thư mẫu có chữ `[THƯ THỬ]`. Nếu báo lỗi đăng nhập, kiểm tra lại `SMTP_USER` / `SMTP_PASS`.
+3. Khởi động lại máy chủ. Dòng đầu trong cửa sổ lệnh cho biết email báo đơn đã bật hay chưa. Nếu không đăng nhập được máy chủ thư, cũng có cảnh báo ngay lúc khởi động.
+
+Cách hoạt động:
+- Thư chỉ gửi **sau khi** đơn đã lưu xong vào CSDL, và chạy nền. Khách không phải chờ thư gửi xong mới thấy trang đặt hàng thành công.
+- Gửi thư lỗi (mất mạng, sai mật khẩu) **không** làm hỏng đơn. Lỗi được ghi ra log của máy chủ, có kèm mã đơn. Đơn vẫn hiện trong trang quản trị như bình thường.
+- Mọi chữ khách nhập (tên, địa chỉ, ghi chú) đều được mã hóa trước khi đưa vào thư. Ký tự xuống dòng bị bỏ khỏi tiêu đề, nên khách không chèn được thêm người nhận.
+- Khi chạy kiểm thử (`NODE_ENV=test`), máy chủ không gửi thư thật. Thư được giữ trong bộ nhớ để bài kiểm thử đọc lại (TC-81 và kiểm thử giao diện).
+
+Thư viện thêm vào: `nodemailer` (bản 10, không kéo thêm thư viện con, `npm audit` báo 0 lỗ hổng). Tự viết giao thức SMTP và TLS thì dễ sai, nên dùng thư viện này.
 
 ## 3. Triển khai lên máy chủ (VPS Ubuntu)
 
@@ -148,5 +177,6 @@ pm2 restart doca-pet
 - [ ] `https://[tên miền]/api/health` trả `{"ok":true}`
 - [ ] Đăng nhập admin, đổi mật khẩu admin mặc định
 - [ ] Đặt thử một đơn COD, hủy đơn đó, kiểm tra tồn kho trở về như cũ
+- [ ] Nếu dùng email báo đơn: điền `SMTP_*`, `ORDER_NOTIFY_EMAILS`, chạy `npm run mail:test`; đặt thử một đơn và xem thư tới, nút trong thư mở đúng đơn. Nhớ đặt `SITE_URL` để link trong thư trỏ đúng tên miền
 - [ ] Nếu dùng VietQR: điền `BANK_*` trong `.env`, đặt thử đơn nhỏ, quét QR kiểm tra đúng tài khoản và số tiền
 - [ ] Ẩn hoặc xóa 6 sản phẩm mẫu (mã `MAU-...`) nếu doanh nghiệp chưa bán phụ kiện

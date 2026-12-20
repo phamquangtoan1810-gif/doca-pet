@@ -32,6 +32,8 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 | `npm run db:init` | Tạo bảng nếu chưa có, thêm cột còn thiếu vào bảng cũ (máy chủ cũng tự làm việc này mỗi lần bật) |
 | `npm run db:seed` | Nạp / cập nhật dữ liệu mẫu (chạy lại không bị nhân đôi) |
 | `npm run db:reset` | Xóa CSDL phát triển và tạo lại từ đầu |
+| `npm run admin:password` | Đặt lại mật khẩu quản trị theo `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` |
+| `npm run mail:test` | Gửi thư thử tới `ORDER_NOTIFY_EMAILS` để kiểm tra cấu hình email |
 | `npm test` | Chạy kiểm thử (kiểm thử API dùng CSDL riêng `DB_NAME_TEST`, bị xóa mỗi lần chạy) |
 | `npm run test:unit` | Chỉ kiểm thử đơn vị, không cần MySQL |
 | `npm run test:e2e` | Kiểm thử trên Chrome thật (cần MySQL, Chrome) |
@@ -81,12 +83,15 @@ doca-pet/
 │   │   ├── server.js, app.js, config.js, db.js
 │   │   ├── middleware/         # auth.js (đăng nhập, phân quyền), security.js, compression.js (nén gzip)
 │   │   ├── routes/             # shop.js, auth.js, addresses.js, orders.js, admin.js, pages.js (SEO)
-│   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js, reports.js, seo.js
+│   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js, reports.js, seo.js,
+│   │   │                       # mailer.js (gửi thư SMTP), notify.js (email báo đơn mới)
 │   │   └── utils/              # password.js, validate.js, http-error.js
 │   ├── database/
 │   │   ├── schema.sql          # 11 bảng
 │   │   ├── init.js, migrate.js # tạo bảng; thêm bảng/cột mới cho CSDL cũ
+│   │   ├── reset-admin-password.js  # npm run admin:password
 │   │   └── seed/               # catalog-data.js (100 món), accessories.js (6 mẫu), seed.js
+│   ├── scripts/mail-test.js    # npm run mail:test
 │   └── tests/                  # unit/, api/, e2e/ (Chrome: run.js kịch bản, audit.js rà soát)
 ├── docs/
 ├── .env.example
@@ -126,6 +131,10 @@ Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ
 - `/sitemap.xml` tạo từ CSDL (trang công khai, danh mục, sản phẩm đang bán, trừ hàng mẫu); `/robots.txt` chặn trang quản trị, tài khoản, thanh toán, tra cứu đơn.
 - Khi chạy thật, điền `SITE_URL` trong `.env` (ví dụ `https://ten-mien.vn`) để link trong sitemap và Open Graph đúng tên miền.
 - HTML, CSS, JS: `Cache-Control: no-cache` (trình duyệt hỏi lại, file không đổi thì nhận 304). Ảnh, video trong `public/assets/`: giữ 7 ngày; thay ảnh thì nên đổi tên file.
+
+## Email báo đơn mới
+
+Điền `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` và `ORDER_NOTIFY_EMAILS` trong `.env` (Gmail cần mật khẩu ứng dụng), chạy `npm run mail:test` để thử. Từ đó mỗi đơn mới có một thư gửi cửa hàng: thông tin khách, món, tiền, nút mở đúng đơn trong trang quản trị. Thư gửi nền sau khi đơn đã lưu, gửi lỗi không ảnh hưởng đơn. Để trống thì không gửi. Chi tiết: `docs/05-cai-dat-va-trien-khai.md`, mục 2.
 
 ## Thanh toán VietQR
 

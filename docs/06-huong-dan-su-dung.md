@@ -54,6 +54,8 @@ Doanh thu (không tính đơn hủy), số đơn, giá trị trung bình, số �
 5. Mở file bằng Excel hoặc Google Sheets. Cột tiền là số thuần (không có dấu chấm) để cộng, lọc được.
 
 ### Xử lý đơn hàng
+Nếu cửa hàng đã bật email báo đơn mới (xem `docs/05`, mục 2), mỗi đơn mới có một thư gửi tới hộp thư của cửa hàng, tiêu đề dạng *Đơn mới DC… · tổng tiền · tên khách*. Bấm **Mở đơn trong trang quản trị** trong thư: trang quản trị mở mục Đơn hàng và tìm sẵn mã đơn đó (cần đăng nhập nếu chưa đăng nhập). Email chỉ để báo. Nếu thư không tới, đơn vẫn có trong trang quản trị.
+
 1. Vào **Đơn hàng**, chọn tab **Chờ xác nhận**.
 2. Bấm vào một đơn để xem chi tiết.
 3. Gọi xác nhận với khách, rồi bấm **Đã xác nhận**. Có thể ghi chú (vd: "Khách hẹn giao sau 17h").

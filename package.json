@@ -10,6 +10,8 @@
     "db:init": "node server/database/init.js",
     "db:seed": "node server/database/seed/seed.js",
     "db:reset": "node server/database/init.js --reset && node server/database/seed/seed.js",
+    "admin:password": "node server/database/reset-admin-password.js",
+    "mail:test": "node server/scripts/mail-test.js",
     "test": "node --test --test-concurrency=1 \"server/tests/**/*.test.js\"",
     "test:unit": "node --test \"server/tests/unit/*.test.js\"",
     "test:api": "node --test --test-concurrency=1 \"server/tests/api/*.test.js\"",
@@ -24,7 +26,8 @@
     "dotenv": "^18.0.10",
     "express": "^4.22.3",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.26.6"
+    "mysql2": "^3.26.6",
+    "nodemailer": "^10.6.8"
   },
   "devDependencies": {
     "supertest": "^7.3.2"

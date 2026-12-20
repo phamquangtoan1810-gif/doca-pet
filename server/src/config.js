@@ -66,5 +66,21 @@ module.exports = {
   admin: {
     email: process.env.ADMIN_EMAIL || 'admin@docapet.local',
     password: process.env.ADMIN_PASSWORD || ''
-  }
+  },
+  // Gửi email báo đơn mới cho cửa hàng (SMTP). Bỏ trống SMTP_HOST hoặc ORDER_NOTIFY_EMAILS thì không gửi.
+  mail: (() => {
+    const port = Number(process.env.SMTP_PORT) || 587;
+    const user = String(process.env.SMTP_USER || '').trim();
+    return {
+      host: String(process.env.SMTP_HOST || '').trim(),
+      port,
+      // 465 dùng TLS ngay từ đầu; 587 bắt đầu thường rồi nâng lên TLS (STARTTLS)
+      secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465,
+      user,
+      pass: process.env.SMTP_PASS || '',
+      from: String(process.env.MAIL_FROM || user).trim(),
+      orderNotifyTo: String(process.env.ORDER_NOTIFY_EMAILS || '')
+        .split(',').map((s) => s.trim()).filter(Boolean)
+    };
+  })()
 };

@@ -9,6 +9,7 @@
 process.env.NODE_ENV = 'test';
 process.env.ADMIN_EMAIL = 'admin.test@docapet.local';
 process.env.ADMIN_PASSWORD = 'AdminTest123';
+process.env.ORDER_NOTIFY_EMAILS = 'bep.test@docapet.local'; // thư không gửi thật, nằm trong mailer.outbox
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,6 +18,7 @@ const { initDatabase } = require('../../database/init');
 const { seed } = require('../../database/seed/seed');
 const db = require('../../src/db');
 const { createApp } = require('../../src/app');
+const mailer = require('../../src/services/mailer');
 
 const app = createApp();
 let product; // một món thức ăn có sẵn để đặt hàng
@@ -599,4 +601,39 @@ test('TC-80 nén gzip với file tĩnh: ETag yếu vẫn trả 304; không nén 
   const video = await request(app).get('/assets/video/hero.mp4').set('Accept-Encoding', 'gzip').set('Range', 'bytes=0-99').expect(206);
   assert.equal(video.headers['content-encoding'], undefined);
   assert.equal(video.headers['content-range'].startsWith('bytes 0-99/'), true);
+});
+
+test('TC-81 email báo đơn mới: đặt hàng xong có một thư cho bếp; gửi thư lỗi thì đơn vẫn tạo được', async () => {
+  const before = mailer.outbox.length;
+  const res = await request(app).post('/api/orders').send({ customer, items: [{ variantId: variant.id, quantity: 2 }] }).expect(201);
+  await new Promise((r) => setTimeout(r, 50)); // thư gửi nền sau khi đã trả kết quả cho khách
+  const sent = mailer.outbox.slice(before);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'bep.test@docapet.local');
+  assert.ok(sent[0].subject.includes(res.body.orderId), sent[0].subject);
+  assert.ok(sent[0].subject.includes(customer.name));
+  assert.ok(sent[0].text.includes(`#orders?q=${res.body.orderId}`));
+  assert.ok(sent[0].html.includes(product.name));
+
+  // Đơn không hợp lệ thì không có thư
+  await request(app).post('/api/orders').send({ customer, items: [] }).expect(400);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(mailer.outbox.length, before + 1);
+
+  // Máy chủ thư hỏng: khách vẫn đặt được, lỗi chỉ ghi vào log
+  const realSend = mailer.send;
+  const realError = console.error;
+  const logged = [];
+  mailer.send = async () => { throw new Error('SMTP giả lập hỏng'); };
+  console.error = (...args) => logged.push(args.join(' '));
+  try {
+    const ok = await request(app).post('/api/orders').send({ customer, items: [{ variantId: variant.id, quantity: 1 }] }).expect(201);
+    await new Promise((r) => setTimeout(r, 50));
+    assert.ok(logged.some((l) => l.includes(ok.body.orderId) && l.includes('SMTP giả lập hỏng')), JSON.stringify(logged));
+    const [row] = await db.query('SELECT status FROM orders WHERE order_code = ?', [ok.body.orderId]);
+    assert.equal(row.status, 'pending');
+  } finally {
+    mailer.send = realSend;
+    console.error = realError;
+  }
 });

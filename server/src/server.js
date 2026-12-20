@@ -9,6 +9,8 @@ const config = require('./config');
 const db = require('./db');
 const { createApp } = require('./app');
 const { migrate } = require('../database/migrate');
+const mailer = require('./services/mailer');
+const notify = require('./services/notify');
 
 async function start() {
   try {
@@ -32,6 +34,18 @@ async function start() {
   // Thiếu SITE_URL thì canonical, sitemap lấy tên miền từ header Host của yêu cầu (người gửi tự đặt được)
   if (config.isProduction && !config.siteUrl) {
     console.warn('Cảnh báo: chưa khai báo SITE_URL trong .env. Hãy điền tên miền thật (vd https://docapet.vn) cho sitemap và thẻ chia sẻ.');
+  }
+
+  // Email báo đơn mới: thử đăng nhập máy chủ thư ngay lúc bật để thấy lỗi cấu hình sớm
+  if (config.mail.orderNotifyTo.length && !config.mail.host) {
+    console.warn('Cảnh báo: đã có ORDER_NOTIFY_EMAILS nhưng thiếu SMTP_HOST trong .env, chưa gửi được email báo đơn mới.');
+  } else if (notify.isEnabled()) {
+    console.log(`Email báo đơn mới: gửi tới ${config.mail.orderNotifyTo.join(', ')}`);
+    mailer.verify().catch((err) => {
+      console.warn(`Cảnh báo: chưa đăng nhập được máy chủ thư (${err.message}). Đơn mới sẽ không được báo qua email. Kiểm tra SMTP_* trong .env rồi chạy "npm run mail:test".`);
+    });
+  } else {
+    console.log('Email báo đơn mới: chưa bật (điền SMTP_* và ORDER_NOTIFY_EMAILS trong .env để bật).');
   }
 
   const app = createApp();

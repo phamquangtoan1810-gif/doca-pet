@@ -66,7 +66,7 @@ Cần đăng nhập. Mọi lệnh trả về cả danh sách sau khi thay đổi
 
 | Phương thức | Đường dẫn | Ghi chú |
 |---|---|---|
-| POST | `/orders` | Đặt hàng. Không bắt buộc đăng nhập; nếu đã đăng nhập thì đơn gắn với tài khoản |
+| POST | `/orders` | Đặt hàng. Không bắt buộc đăng nhập; nếu đã đăng nhập thì đơn gắn với tài khoản. Tạo xong, nếu đã cấu hình email thì máy chủ gửi thư báo đơn mới tới `ORDER_NOTIFY_EMAILS` (chạy nền, gửi lỗi không ảnh hưởng kết quả trả về) |
 | GET | `/orders/me` | Đơn của tài khoản đang đăng nhập |
 | GET | `/orders/lookup?code=&phone=` | Tra cứu, phải đúng cả mã đơn và SĐT |
 | POST | `/orders/:code/cancel` | Body `{ phone }`. Chỉ hủy được khi đơn đang "Chờ xác nhận" |
