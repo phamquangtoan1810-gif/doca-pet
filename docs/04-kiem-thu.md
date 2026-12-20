@@ -76,7 +76,7 @@ Tổng: 34 / 34 đạt (chạy ngày 20/12/2026).
 
 Tổng: 44 / 44 đạt (chạy ngày 20/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 78 kiểm thử (34 đơn vị + 44 API).
 
-Trước khi đưa bản demo lên TiDB Cloud, toàn bộ `npm test` và `npm run test:e2e` được chạy thêm một lần với chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`): đều đạt, sau khi sửa câu truy vấn danh sách khách hàng ở trang quản trị (`GROUP BY u.id` lấy thêm cột không nằm trong `GROUP BY`; MariaDB chế độ chặt báo lỗi).
+Trước khi đưa bản demo lên TiDB Cloud, toàn bộ `npm test` và `npm run test:e2e` được chạy thêm một lần với chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`): đều đạt, sau khi sửa câu truy vấn danh sách khách hàng ở trang quản trị (`GROUP BY u.id` lấy thêm cột không nằm trong `GROUP BY`; MariaDB chế độ chặt báo lỗi). Khi thử câu truy vấn cũ trên TiDB thật thì TiDB không báo lỗi, vì nó nhận ra `u.id` là khóa chính; bản sửa chạy đúng ở cả hai.
 
 ## 4. Kiểm thử giao diện tự động (trình duyệt)
 
