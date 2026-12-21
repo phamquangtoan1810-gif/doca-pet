@@ -100,14 +100,14 @@ async function getProductByCode(code) {
 
 async function listCategories({ includeInactive = false } = {}) {
   const rows = await db.query(
-    `SELECT c.id, c.slug, c.name, c.description, c.is_food, c.sort_order, c.is_active,
+    `SELECT c.id, c.slug, c.name, c.description, c.is_food, c.group_name, c.sort_order, c.is_active,
             (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_active = 1) AS product_count
      FROM categories c ${includeInactive ? '' : 'WHERE c.is_active = 1'}
      ORDER BY c.sort_order, c.id`
   );
   return rows.map((c) => ({
     id: c.id, slug: c.slug, name: c.name, description: c.description,
-    isFood: Boolean(c.is_food), sortOrder: c.sort_order, isActive: Boolean(c.is_active),
+    isFood: Boolean(c.is_food), group: c.group_name || null, sortOrder: c.sort_order, isActive: Boolean(c.is_active),
     productCount: c.product_count
   }));
 }

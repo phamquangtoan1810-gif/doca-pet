@@ -59,7 +59,10 @@
     $('detailSubtitle').textContent = product.shortDesc;
     if (product.isSample) {
       $('detailSubtitle').insertAdjacentHTML('afterend',
-        '<p class="alert alert-info">Sản phẩm mẫu, thêm vào để thử chức năng quản lý nhiều danh mục.</p>');
+        '<p class="alert alert-info">Sản phẩm mẫu để thử giao diện và chức năng: giá, tồn kho là giả định, ảnh chỉ để minh họa.</p>');
+      if (!document.querySelector('.pd-image-note')) {
+        $('mainProductImg').parentElement.insertAdjacentHTML('beforeend', '<span class="pd-image-note">Ảnh minh họa</span>');
+      }
     }
 
     const img = $('mainProductImg');
@@ -69,7 +72,7 @@
     if (img.getAttribute('src') !== product.image) img.src = product.image;
     if (img.complete && img.naturalWidth) img.parentElement.classList.remove('skeleton');
     else if (img.complete && img.getAttribute('src')) img.onerror();
-    img.alt = product.name;
+    img.alt = product.isSample ? 'Ảnh minh họa cho ' + product.name : product.name;
     img.hidden = false;
     $('productDetailContainer').removeAttribute('aria-busy');
 
@@ -180,7 +183,9 @@
   function renderInfo(product) {
     $('productInfo').hidden = false;
     // Nhóm Sức khỏe: chỉ bán hàng không kê đơn, không ghi liều dùng trên web
-    if (product.category === 'suc-khoe' && !$('healthNote')) {
+    const cat = (DocaCatalog.categories || []).find((c) => c.slug === product.category);
+    const isHealth = product.category === 'suc-khoe' || (cat && cat.group === 'Sức khỏe');
+    if (isHealth && !$('healthNote')) {
       const note = document.createElement('p');
       note.id = 'healthNote';
       note.className = 'alert alert-warning pd-health';

@@ -48,12 +48,15 @@ test.after(async () => {
   await db.pool.end();
 });
 
-test('TC-01 danh sách sản phẩm trả về 121 món kèm biến thể và tồn kho', async () => {
+test('TC-01 danh sách sản phẩm trả về 126 món kèm biến thể và tồn kho', async () => {
   const res = await request(app).get('/api/products').expect(200);
-  assert.equal(res.body.products.length, 121);
+  assert.equal(res.body.products.length, 126);
   assert.ok(res.body.products[0].variants[0].id);
   assert.equal(typeof res.body.products[0].variants[0].stock, 'number');
-  assert.equal(res.body.categories.length, 9);
+  assert.equal(res.body.categories.length, 15);
+  const groups = [...new Set(res.body.categories.filter((c) => !c.isFood).map((c) => c.group))];
+  assert.deepEqual(groups, ['Phụ kiện & đồ dùng', 'Vệ sinh', 'Sức khỏe', 'Đồ chơi']);
+  assert.ok(res.body.categories.filter((c) => c.isFood).every((c) => c.group === null));
 });
 
 test('TC-03 /api/config trả quy tắc giá và thông tin cửa hàng, không lộ cấu hình bí mật', async () => {
@@ -312,12 +315,24 @@ test('TC-54 quản trị: thêm sản phẩm mới, ẩn sản phẩm', async ()
     sku: 'TEST-01', name: 'Sản phẩm kiểm thử', categoryId: cats.body[0].id, species: 'cho',
     variants: [{ label: '200g', grams: 200, price: 45000, stock: 10 }]
   }).expect(201);
-  assert.equal(created.body.code, 'dp-122');
+  assert.equal(created.body.code, 'dp-127');
   await admin.post('/api/admin/products').send({ sku: 'TEST-01', name: 'Trùng SKU', categoryId: cats.body[0].id, variants: [{ label: 'x', price: 10000 }] }).expect(409);
   const list = await admin.get('/api/admin/products').expect(200);
-  const p = list.body.find((x) => x.id === 'dp-122');
+  const p = list.body.find((x) => x.id === 'dp-127');
   await admin.patch(`/api/admin/products/${p.dbId}/active`).send({ isActive: false }).expect(200);
-  await request(app).get('/api/products/dp-122').expect(404);
+  await request(app).get('/api/products/dp-127').expect(404);
+});
+
+test('TC-54b quản trị: danh mục mới có nhóm, sửa nhóm và bỏ nhóm', async () => {
+  const admin = await loginAdmin();
+  const made = await admin.post('/api/admin/categories').send({ slug: 'thu-nhom', name: 'Thử nhóm', group: 'Vệ sinh', sortOrder: 50, isActive: true }).expect(201);
+  let cat = (await admin.get('/api/admin/categories').expect(200)).body.find((c) => c.slug === 'thu-nhom');
+  assert.equal(cat.group, 'Vệ sinh');
+  assert.equal(cat.isFood, false);
+  await admin.put('/api/admin/categories/' + (made.body.id || cat.id)).send({ slug: 'thu-nhom', name: 'Thử nhóm', group: '', sortOrder: 50, isActive: false }).expect(200);
+  cat = (await admin.get('/api/admin/categories').expect(200)).body.find((c) => c.slug === 'thu-nhom');
+  assert.equal(cat.group, null);
+  await admin.post('/api/admin/categories').send({ slug: 'thu-nhom-2', name: 'Quá dài', group: 'x'.repeat(61) }).expect(400);
 });
 
 test('TC-55 quản trị: tạo voucher, nhân viên không được quản lý voucher và tài khoản', async () => {
@@ -574,11 +589,11 @@ test('TC-79 nén gzip: danh sách sản phẩm và trang chi tiết được né
   const gz = await request(app).get('/api/products').set('Accept-Encoding', 'gzip').expect(200);
   assert.equal(gz.headers['content-encoding'], 'gzip');
   assert.match(gz.headers.vary, /Accept-Encoding/);
-  assert.equal(gz.body.products.length, 121, 'giải nén ra đúng dữ liệu');
+  assert.equal(gz.body.products.length, 126, 'giải nén ra đúng dữ liệu');
 
   const plain = await request(app).get('/api/products').set('Accept-Encoding', 'identity').expect(200);
   assert.equal(plain.headers['content-encoding'], undefined);
-  assert.equal(plain.body.products.length, 121);
+  assert.equal(plain.body.products.length, 126);
 
   const page = await request(app).get('/product.html?id=dp-001').set('Accept-Encoding', 'gzip').expect(200);
   assert.equal(page.headers['content-encoding'], 'gzip');

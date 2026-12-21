@@ -154,7 +154,7 @@ function prefillProductBody(html, product) {
   if (product.shortDesc) fill(/(<p class="pd-desc" id="detailSubtitle">)(<\/p>)/, product.shortDesc);
   if (product.image) {
     html = html.replace(/<img id="mainProductImg" alt="" ([^>]*?) hidden>/,
-      (m, attrs) => `<img id="mainProductImg" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" ${attrs}>`);
+      (m, attrs) => `<img id="mainProductImg" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.isSample ? 'Ảnh minh họa cho ' + product.name : product.name)}" ${attrs}>`);
   }
   return html;
 }

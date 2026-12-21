@@ -55,6 +55,12 @@ const COLUMNS = [
     column: 'password_changed_at',
     // Phiên đăng nhập tạo trước lần đổi mật khẩu gần nhất bị hủy
     ddl: 'ALTER TABLE users ADD COLUMN password_changed_at DATETIME NULL AFTER is_active'
+  },
+  {
+    table: 'categories',
+    column: 'group_name',
+    // Gom danh mục ngoài thức ăn thành nhóm (Phụ kiện & đồ dùng, Vệ sinh, Sức khỏe, Đồ chơi)
+    ddl: 'ALTER TABLE categories ADD COLUMN group_name VARCHAR(60) NULL AFTER is_food'
   }
 ];
 
