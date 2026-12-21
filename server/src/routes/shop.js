@@ -1,6 +1,6 @@
 /**
  * API công khai cho trang bán hàng: cấu hình cửa hàng, danh mục, sản phẩm,
- * kiểm tra mã giảm giá, gửi liên hệ. Không cần đăng nhập.
+ * kiểm tra mã giảm giá, gửi liên hệ, đăng ký đại lý. Không cần đăng nhập.
  */
 'use strict';
 
@@ -10,6 +10,7 @@ const db = require('../db');
 const catalog = require('../services/catalog');
 const pricing = require('../services/pricing');
 const passwordReset = require('../services/password-reset');
+const dealers = require('../services/dealers');
 const { HttpError, asyncHandler } = require('../utils/http-error');
 const v = require('../utils/validate');
 const { rateLimit } = require('../middleware/security');
@@ -82,6 +83,14 @@ router.post('/contact', rateLimit({ windowMs: 10 * 60 * 1000, max: 5, message: '
     await db.query('INSERT INTO contact_messages (full_name, phone, email, message) VALUES (?, ?, ?, ?)',
       [fullName, phone, email, message]);
     res.status(201).json({ message: 'Đã gửi tin nhắn. Bếp sẽ liên hệ lại trong giờ làm việc.' });
+  }));
+
+// Đăng ký làm đại lý (trang dai-ly.html)
+router.post('/dealers', rateLimit({ windowMs: 10 * 60 * 1000, max: 3, message: 'Bạn đã gửi nhiều đơn đăng ký, vui lòng thử lại sau ít phút.' }),
+  asyncHandler(async (req, res) => {
+    const created = await dealers.create(req.body || {});
+    dealers.onCreated(created); // email báo cửa hàng, chạy nền
+    res.status(201).json({ id: created.id, message: 'Đã nhận đăng ký. Nhân viên DOCA PET sẽ gọi lại theo số điện thoại bạn để lại.' });
   }));
 
 module.exports = router;

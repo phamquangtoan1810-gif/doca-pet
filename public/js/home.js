@@ -154,8 +154,26 @@
       '<a href="/collections.html" class="btn btn-secondary">Mở trang thực đơn</a></div>';
   }
 
+  // Năng lực cung ứng: đếm từ dữ liệu đang bán (không tính hàng mẫu vào số món ăn)
+  function renderStats(products, categories) {
+    var food = products.filter(function (p) { return p.isFood && !p.isSample; });
+    var lines = {};
+    food.forEach(function (p) { lines[p.category] = 1; });
+    var used = {};
+    products.forEach(function (p) { used[p.category] = 1; });
+    var gear = categories.filter(function (c) { return c.isFood === false && used[c.slug]; });
+    var put = function (key, n) {
+      var el = document.querySelector('[data-stat="' + key + '"]');
+      if (el) el.innerHTML = '<span data-count-up="' + n + '">' + n + '</span>';
+    };
+    put('food', food.length);
+    put('lines', Object.keys(lines).length);
+    put('gear', gear.length);
+  }
+
   window.DocaCatalog.ready.then(function () {
     var products = window.DocaCatalog.products || [];
+    renderStats(products, window.DocaCatalog.categories || []);
     renderCategories(products, window.DocaCatalog.categories || []);
     renderPicks(products);
     renderGear(products, window.DocaCatalog.categories || []);

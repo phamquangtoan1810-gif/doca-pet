@@ -26,6 +26,7 @@ Kiểm thử bằng Postman: tạo request `POST /api/auth/login` trước, Post
 | GET | `/products/:code` | Một sản phẩm theo mã, vd `dp-001`. Mỗi quy cách có `compareAtPrice` (giá gốc khi đang giảm, không giảm thì `null`) |
 | POST | `/vouchers/check` | Kiểm tra mã giảm giá |
 | POST | `/contact` | Gửi tin nhắn liên hệ (tối đa 5 lần / 10 phút / IP) |
+| POST | `/dealers` | Đăng ký đại lý `{ shopName, contactName, phone, email?, province, businessType: pet_shop\|phong_kham\|spa\|online\|khac, interests: [thuc_an, do_dung], license: co\|dang_lam\|chua, note? }`. Trả 201 `{ id, message }`. Tối đa 3 lần / 10 phút / IP |
 | GET | `/health` | Kiểm tra máy chủ còn chạy |
 
 Ví dụ kiểm tra mã:
@@ -135,3 +136,5 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | PATCH | `/admin/users/:id` | admin | `{ role, isActive }`. Không tự sửa chính mình |
 | GET | `/admin/contacts` | staff | Tin nhắn liên hệ |
 | PATCH | `/admin/contacts/:id` | staff | `{ isHandled }` |
+| GET | `/admin/dealers?status=` | staff | Đơn đăng ký đại lý, đơn Mới lên trước. Mỗi đơn có nhãn tiếng Việt cho loại hình, nhóm hàng, trạng thái |
+| PATCH | `/admin/dealers/:id` | staff | `{ status: new\|contacting\|signed\|rejected, adminNote }` |

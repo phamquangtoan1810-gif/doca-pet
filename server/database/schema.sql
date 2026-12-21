@@ -209,6 +209,25 @@ CREATE TABLE IF NOT EXISTS inventory_logs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tin nhắn từ form liên hệ
+-- Đơn đăng ký làm đại lý (trang dai-ly.html). Nhân viên gọi lại rồi cập nhật trạng thái
+CREATE TABLE IF NOT EXISTS dealer_applications (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  shop_name     VARCHAR(160) NOT NULL,
+  contact_name  VARCHAR(120) NOT NULL,
+  phone         VARCHAR(20)  NOT NULL,
+  email         VARCHAR(160) NULL,
+  province      VARCHAR(80)  NOT NULL,
+  business_type ENUM('pet_shop','phong_kham','spa','online','khac') NOT NULL,
+  interests     VARCHAR(60)  NOT NULL,
+  license       ENUM('co','dang_lam','chua') NOT NULL,
+  note          TEXT         NULL,
+  status        ENUM('new','contacting','signed','rejected') NOT NULL DEFAULT 'new',
+  admin_note    VARCHAR(500) NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_dealer_applications_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS contact_messages (
   id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name  VARCHAR(120) NOT NULL,
