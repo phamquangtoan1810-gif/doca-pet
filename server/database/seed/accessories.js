@@ -12,7 +12,7 @@ module.exports = [
   {
     code: 'dp-101', sku: 'MAU-CS01', category: 'cham-soc', species: 'cho',
     name: 'Sữa Tắm Yến Mạch Dịu Da Cho Chó (mẫu)',
-    image: 'https://images.unsplash.com/photo-1672426638077-8f6ebba39fd8?auto=format&fit=crop&w=720&q=80',
+    image: 'https://images.unsplash.com/photo-1597931752949-98c74b5b159f?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu để thử nghiệm danh mục chăm sóc. Chiết xuất yến mạch, không mùi hắc.',
     mainIngredients: 'Nước, chiết xuất yến mạch, chất làm sạch gốc dừa, lô hội',
     variants: [{ label: 'Chai 300ml', price: 145000 }, { label: 'Chai 500ml', price: 215000 }]
@@ -20,7 +20,7 @@ module.exports = [
   {
     code: 'dp-102', sku: 'MAU-CS02', category: 'cham-soc', species: 'meo',
     name: 'Sữa Tắm Khô Dạng Bọt Cho Mèo (mẫu)',
-    image: 'https://images.unsplash.com/photo-1548444103-b012b060f07d?auto=format&fit=crop&w=720&q=80',
+    image: 'https://images.unsplash.com/photo-1655892810227-c0cffe1d9717?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Làm sạch lông không cần xả nước, hợp mèo sợ nước.',
     mainIngredients: 'Nước, chất làm sạch dịu nhẹ, chiết xuất hoa cúc',
     variants: [{ label: 'Chai 200ml', price: 129000 }]
@@ -28,7 +28,7 @@ module.exports = [
   {
     code: 'dp-103', sku: 'MAU-CS03', category: 'cham-soc', species: 'chung',
     name: 'Khăn Ướt Lau Tai Mắt Thú Cưng (mẫu)',
-    image: 'https://images.unsplash.com/photo-1528846104175-4fd300ee59da?auto=format&fit=crop&w=720&q=80',
+    image: 'https://images.unsplash.com/photo-1609840112990-4265448268d1?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Khăn lau không cồn cho vùng mắt, tai và bàn chân.',
     mainIngredients: 'Vải không dệt, nước tinh khiết, chiết xuất trà xanh',
     variants: [{ label: 'Gói 50 tờ', price: 59000 }, { label: 'Combo 3 gói', price: 159000 }]
@@ -62,7 +62,7 @@ module.exports = [
   {
     code: 'dp-107', sku: 'MAU-DD01', category: 'bat-binh', species: 'chung',
     name: 'Bình Nước Tự Động 2 Lít (mẫu)',
-    image: 'https://images.unsplash.com/photo-1764741368227-38ac9fd670a2?auto=format&fit=crop&w=720&q=80',
+    image: 'https://images.unsplash.com/photo-1765110278353-3ef4d7af67f6?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Bình úp ngược tự chảy nước xuống khay khi nước cạn.',
     mainIngredients: 'Nhựa PP, khay rửa được',
     variants: [{ label: 'Bình 2 lít', price: 119000 }]
@@ -70,7 +70,7 @@ module.exports = [
   {
     code: 'dp-108', sku: 'MAU-DD02', category: 'vong-co-day-dat', species: 'cho',
     name: 'Bộ Vòng Cổ Và Dây Dắt (mẫu)',
-    image: 'https://images.unsplash.com/photo-1683444066011-bb456c79d79d?auto=format&fit=crop&w=720&q=80',
+    image: 'https://images.unsplash.com/photo-1708062270853-ee7c66b69f07?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Vòng cổ chỉnh được cỡ, dây dắt dài 1,2 m có quai cầm.',
     mainIngredients: 'Dây dù, khóa nhựa, móc kim loại',
     variants: [{ label: 'Size S', price: 89000 }, { label: 'Size M', price: 109000 }, { label: 'Size L', price: 129000 }]
@@ -117,7 +117,6 @@ module.exports = [
   {
     code: 'dp-114', sku: 'MAU-CV04', category: 'khay-ta', species: 'cho',
     name: 'Tã Lót Huấn Luyện Đi Vệ Sinh (mẫu)',
-    image: 'https://images.unsplash.com/photo-1586671267731-da2cf3ceeb80?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Tấm lót thấm hút, dùng khi tập cho chó con đi vệ sinh đúng chỗ.',
     mainIngredients: 'Giấy thấm, lõi thấm hút, lớp đáy chống thấm',
     variants: [{ label: 'Gói 50 miếng 45×60 cm', price: 135000 }]
@@ -125,7 +124,6 @@ module.exports = [
   {
     code: 'dp-115', sku: 'MAU-CV05', category: 'khay-ta', species: 'cho',
     name: 'Túi Nhặt Phân Kèm Hộp Đựng (mẫu)',
-    image: 'https://images.unsplash.com/photo-1648304887391-a6c2cf2228e4?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Hộp nhỏ móc vào dây dắt, kèm cuộn túi khi dắt chó đi dạo.',
     mainIngredients: 'Túi nhựa, hộp nhựa có móc',
     variants: [{ label: 'Hộp + 4 cuộn', price: 59000 }, { label: '8 cuộn thay', price: 69000 }]
@@ -143,7 +141,6 @@ module.exports = [
   {
     code: 'dp-117', sku: 'MAU-SK02', category: 'bo-sung', species: 'meo',
     name: 'Gel Dinh Dưỡng Cho Mèo (mẫu)',
-    image: 'https://images.unsplash.com/photo-1550414485-9f22b971dbf0?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Gel bổ sung dinh dưỡng dạng tuýp.',
     mainIngredients: 'Thông tin thành phần lấy theo nhãn sản phẩm thật khi cửa hàng nhập hàng',
     firstFeeding: 'Chỉ dùng theo hướng dẫn trên bao bì. Hỏi bác sĩ thú y trước khi dùng cho thú đang mang thai, còn nhỏ hoặc đang điều trị bệnh.',
@@ -196,7 +193,7 @@ module.exports = [
   {
     code: 'dp-123', sku: 'MAU-DD06', category: 'nem-nha', species: 'cho',
     name: 'Chuồng Gỗ Có Mái Cho Chó Nhỏ (mẫu)',
-    image: 'https://images.unsplash.com/photo-1777383504078-8e0f773e8529?auto=format&fit=crop&w=720&q=80',
+    image: 'https://images.unsplash.com/photo-1648999636820-cb6182e58fd5?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Chuồng gỗ có mái che, lót nệm bên trong, đặt trong nhà hoặc hiên.',
     mainIngredients: 'Gỗ thông, nệm lót',
     variants: [{ label: 'Cỡ S', price: 690000 }, { label: 'Cỡ M', price: 890000 }]
@@ -212,7 +209,7 @@ module.exports = [
   {
     code: 'dp-125', sku: 'MAU-SK05', category: 'phong-ve-ran', species: 'cho',
     name: 'Vòng Cổ Phòng Ve Rận Cho Chó (mẫu)',
-    image: 'https://images.unsplash.com/photo-1769117327556-cb33587c5298?auto=format&fit=crop&w=720&q=80',
+    image: 'https://images.unsplash.com/photo-1667716705760-233650f8f3fe?auto=format&fit=crop&w=720&q=80',
     shortDesc: 'Sản phẩm mẫu. Vòng đeo cổ phòng ve, rận, bọ chét.',
     mainIngredients: 'Thông tin hoạt chất lấy theo nhãn sản phẩm thật khi cửa hàng nhập hàng',
     firstFeeding: 'Chỉ dùng theo hướng dẫn trên bao bì. Hỏi bác sĩ thú y trước khi dùng cho thú đang mang thai, còn nhỏ hoặc đang điều trị bệnh.',
