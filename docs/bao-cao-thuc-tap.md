@@ -69,7 +69,7 @@ Do thời gian và kinh nghiệm còn hạn chế, báo cáo chắc chắn còn 
 |---|---|
 | Tên đơn vị | DOCA PET |
 | Địa chỉ | [ ] |
-| Lĩnh vực | Chế biến và bán thức ăn tươi cho chó mèo (pate nấu chậm, hạt sấy lạnh, súp thưởng, bánh thưởng); có định hướng bán thêm sản phẩm chăm sóc và phụ kiện |
+| Lĩnh vực | Chế biến và bán thức ăn tươi cho chó mèo (pate nấu chậm, hạt sấy lạnh, súp thưởng, bánh thưởng); có định hướng bán thêm đồ dùng, sản phẩm chăm sóc và cung cấp hàng cho đại lý (cửa hàng thú cưng, phòng khám, spa) |
 | Quy mô | [ ] nhân viên |
 | Kênh bán hiện tại | [ ] |
 
@@ -86,10 +86,11 @@ Khi em bắt đầu, cửa hàng đã có một bản giao diện website viết
 - Website bán hàng chạy được thật: khách đặt hàng thì cửa hàng nhận được đơn.
 - Trang quản trị để nhân viên xử lý đơn, sửa giá, quản lý kho, mã giảm giá, xem doanh thu.
 - Có tài liệu cài đặt, hướng dẫn sử dụng và bộ kiểm thử để người sau tiếp tục được.
+- Theo yêu cầu bổ sung ở cuối kỳ: website giới thiệu được doanh nghiệp và nhận đăng ký đại lý, nhưng vẫn giữ bán lẻ online (mục 5.11).
 
 ### 1.4. Phạm vi
 
-Trong phạm vi kỳ thực tập, em làm các chức năng bán hàng và quản trị cơ bản. Thanh toán online qua cổng (VNPay, MoMo), gửi email / Zalo thông báo, tải ảnh lên máy chủ và tự tạo đơn giao định kỳ chưa nằm trong phạm vi (xem mục 8.2).
+Trong phạm vi kỳ thực tập, em làm các chức năng bán hàng và quản trị cơ bản. Thanh toán online qua cổng (VNPay, MoMo), thông báo trạng thái đơn cho khách qua email / Zalo, tải ảnh lên máy chủ và tự tạo đơn giao định kỳ chưa nằm trong phạm vi (xem mục 8.2). Email báo đơn mới cho cửa hàng ban đầu cũng ngoài phạm vi, sau đó em làm thêm (mục 5.8). Chính sách đại lý (chiết khấu, điều kiện nhập hàng) do doanh nghiệp quyết định, em chỉ làm trang đăng ký và phần quản lý đơn đăng ký.
 
 ---
 
@@ -130,7 +131,8 @@ Ngoài các vấn đề doanh nghiệp nêu, khi đọc mã nguồn bản giao d
 |---|---|
 | Khách vãng lai | Xem sản phẩm, đặt hàng, tra cứu và hủy đơn bằng mã đơn + số điện thoại |
 | Khách hàng có tài khoản | Như trên, thêm xem lịch sử đơn và lưu sẵn địa chỉ |
-| Nhân viên | Xử lý đơn, sửa sản phẩm và giá, nhập kho, xem khách hàng, tin nhắn, thống kê |
+| Cửa hàng muốn làm đại lý | Gửi form đăng ký đại lý, không cần tài khoản (thêm ở mục 5.11) |
+| Nhân viên | Xử lý đơn, sửa sản phẩm và giá, nhập kho, xem khách hàng, tin nhắn, đơn đăng ký đại lý, thống kê |
 | Quản trị viên | Toàn bộ quyền của nhân viên, thêm quản lý danh mục, mã giảm giá, tài khoản và phân quyền |
 
 Em cho phép đặt hàng không cần tài khoản vì [lý do theo khảo sát, ví dụ: phần lớn khách mua lần đầu qua Facebook / Zalo, bắt đăng ký sẽ làm khách bỏ giữa chừng].
@@ -203,7 +205,7 @@ Cách chia này giúp em kiểm thử riêng phần tính tiền mà không cầ
 
 ### 4.2. Use Case
 
-Bốn tác nhân: khách vãng lai, khách hàng, nhân viên, quản trị viên. Khách hàng kế thừa mọi việc khách vãng lai làm được; quản trị viên kế thừa mọi việc nhân viên làm được.
+Năm tác nhân: khách vãng lai, khách hàng, cửa hàng muốn làm đại lý, nhân viên, quản trị viên. Khách hàng kế thừa mọi việc khách vãng lai làm được; quản trị viên kế thừa mọi việc nhân viên làm được. Tác nhân "cửa hàng muốn làm đại lý" và việc "xử lý đơn đăng ký đại lý" của nhân viên được thêm ở mục 5.11.
 
 [Hình 4.2: Sơ đồ Use Case]
 
@@ -262,7 +264,7 @@ Bản vẽ Figma: [ ] (em chưa làm; thiết kế được mô tả bằng ch�
 
 Phần này trình bày theo các giai đoạn trong kế hoạch thực tập. Thời gian từng giai đoạn em ghi ở Phụ lục A.
 
-Việc xây dựng chia làm hai đợt. Đợt đầu (mục 5.1 đến 5.5) đưa website từ bản giao diện tĩnh thành hệ thống có máy chủ, cơ sở dữ liệu và trang quản trị. Đợt sau (mục 5.6, 5.7) là đợt cải tiến: em đánh giá lại toàn bộ website, lập kế hoạch giao diện, rồi sửa theo từng bước.
+Việc xây dựng chia làm hai đợt. Đợt đầu (mục 5.1 đến 5.5) đưa website từ bản giao diện tĩnh thành hệ thống có máy chủ, cơ sở dữ liệu và trang quản trị. Đợt sau (mục 5.6, 5.7) là đợt cải tiến: em đánh giá lại toàn bộ website, lập kế hoạch giao diện, rồi sửa theo từng bước. Các mục 5.8 đến 5.11 là phần làm thêm sau đợt cải tiến: email báo đơn mới, quên mật khẩu, giao diện trắng đen với nhóm đồ dùng, và cuối cùng là giới thiệu doanh nghiệp, đăng ký đại lý.
 
 ### 5.1. Sửa bản giao diện có sẵn
 
@@ -284,7 +286,7 @@ Việc xây dựng chia làm hai đợt. Đợt đầu (mục 5.1 đến 5.5) đ
 
 Lệnh nạp dữ liệu chạy lại nhiều lần không bị nhân đôi vì dùng `INSERT ... ON DUPLICATE KEY UPDATE`. Tồn kho chỉ đặt cho quy cách mới, để chạy lại lệnh không làm mất số liệu kho đã nhập.
 
-6 phụ kiện mã `MAU-...` em thêm để thử chức năng nhiều danh mục: một danh mục không phải đồ ăn thì trang chi tiết phải ẩn bảng dinh dưỡng. Tên các sản phẩm này có chữ "(mẫu)" để không bị nhầm với hàng thật.
+6 phụ kiện mã `MAU-...` em thêm để thử chức năng nhiều danh mục: một danh mục không phải đồ ăn thì trang chi tiết phải ẩn bảng dinh dưỡng. Tên các sản phẩm này có chữ "(mẫu)" để không bị nhầm với hàng thật. Ở mục 5.10, 6 món này được thay bằng 26 sản phẩm mẫu chia theo nhóm đồ dùng.
 
 ### 5.3. API và nghiệp vụ
 
@@ -328,7 +330,7 @@ Tách thành các hàm không đụng đến cơ sở dữ liệu nên kiểm th
 
 ### 5.5. Trang quản trị
 
-Địa chỉ `/admin/`. Ở đợt đầu có 9 mục như bảng dưới; mục thứ 10 "Báo cáo" được thêm sau (mục 5.7).
+Địa chỉ `/admin/`. Ở đợt đầu có 9 mục như bảng dưới; mục thứ 10 "Báo cáo" được thêm sau (mục 5.7), mục thứ 11 "Đăng ký đại lý" thêm ở mục 5.11.
 
 | Mục | Nội dung | Quyền |
 |---|---|---|
@@ -603,11 +605,11 @@ Một số test case em thấy có ý nghĩa nhất:
 | TC-53 | Đổi giá → đơn mới theo giá mới, đơn cũ giữ giá cũ |
 | TC-60 | Nhập `' OR 1=1 --` vào ô tìm đơn → không lỗi, không lộ toàn bộ đơn |
 
-Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8), ba bước cho quên mật khẩu (mục 5.9) 6 bước cho hiệu ứng (mục 5.10) và 4 bước cho trang đăng ký đại lý (mục 5.11).
+Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8), ba bước cho quên mật khẩu (mục 5.9), 6 bước cho hiệu ứng (mục 5.10) và 4 bước cho trang đăng ký đại lý (mục 5.11).
 
 ### 6.2. Rà soát giao diện, truy cập và hiệu năng (Phase 4)
 
-Bộ kiểm thử ở mục 6.1 chỉ kiểm tra chức năng. Đợt đầu em đã gặp ba lỗi giao diện mà kiểm thử vẫn đạt (lỗi 6, 7, 8 ở mục 6.5), nên ở Phase 4 em viết thêm script `server/tests/e2e/audit.js` (lệnh `npm run test:audit`). Script mở 23 trang (sau này là 25 trang, thêm hai trang quên mật khẩu), mỗi trang ở ba khổ màn hình 1440, 1024 và 390 px, chụp ảnh toàn trang để em xem lại bằng mắt, và kiểm tra:
+Bộ kiểm thử ở mục 6.1 chỉ kiểm tra chức năng. Đợt đầu em đã gặp ba lỗi giao diện mà kiểm thử vẫn đạt (lỗi 6, 7, 8 ở mục 6.5), nên ở Phase 4 em viết thêm script `server/tests/e2e/audit.js` (lệnh `npm run test:audit`). Script mở 23 trang (sau này là 25 trang khi thêm hai trang quên mật khẩu, rồi 26 trang khi thêm trang đăng ký đại lý), mỗi trang ở ba khổ màn hình 1440, 1024 và 390 px, chụp ảnh toàn trang để em xem lại bằng mắt, và kiểm tra:
 
 - trang có bị tràn ngang không;
 - ảnh lỗi, ảnh thiếu chữ thay thế (`alt`), ảnh thiếu kích thước;
@@ -634,6 +636,8 @@ Sau khi thêm gzip, LCP trang thực đơn còn 2,46 s, vừa dưới ngưỡng.
 Lần chạy cuối không còn lỗi nào. Các lỗi tìm được và cách sửa em ghi ở mục 6.5, từ dòng 9 trở đi.
 
 Sau khi đổi giao diện trắng đen (mục 5.10), em chạy lại script này. Trang chủ có LCP khoảng 0,7 s, CLS 0,017. Trang thực đơn có LCP 2,4 s, vẫn dưới ngưỡng 2,5 s. Số đo này lấy ở chế độ giảm chuyển động, vì đây là chế độ mặc định của script. Ở một lần chạy, trang Liên hệ có CLS 0,071. Em chạy lại hai lần thì đều ra 0, nên đó là dao động giữa các lần đo chứ không phải lỗi.
+
+Sau khi thêm trang đăng ký đại lý (mục 5.11), trang này có LCP 0,7 s, CLS 0. Ở lần chạy đó, trang thực đơn đo được LCP 2,54 s, vượt ngưỡng 2,5 s một chút. Phần tử chậm nhất là ảnh sản phẩm tải từ Unsplash, nên số đo dao động quanh ngưỡng giữa các lần chạy. Em ghi lại để theo dõi; khi cửa hàng có ảnh thật lưu trên máy chủ riêng thì đo lại.
 
 ### 6.3. Rà soát cuối (Phase 5)
 
@@ -790,10 +794,10 @@ Theo yêu cầu của doanh nghiệp và nhà trường, em ghi lại các phầ
 | Làm theo kế hoạch, báo cáo doanh thu (Phase 3) | AI viết phần lớn mã, mỗi bước một commit | [ ] |
 | Rà soát giao diện, hiệu năng (Phase 4) và rà soát cuối (Phase 5) | AI viết script rà soát, đo hiệu năng, sửa lỗi và viết `docs/10` | [ví dụ: em xem lại ảnh chụp ở 3 khổ màn hình ...] |
 | Chuẩn bị bản demo trên mạng (mục 6.6) | AI tra cứu điều kiện các gói miễn phí, đề xuất Render và TiDB Cloud, sửa mã và viết hướng dẫn | [ví dụ: em tự tạo tài khoản Render, TiDB Cloud, điền cấu hình, mở link kiểm tra ...] |
+| Email báo đơn mới (mục 5.8) | AI viết mã gửi thư, kiểm thử và tài liệu | [ví dụ: em tự tạo mật khẩu ứng dụng Gmail, chạy `npm run mail:test`, đặt thử một đơn và kiểm tra thư ...] |
 | Quên mật khẩu (mục 5.9) | AI viết mã, kiểm thử và tài liệu; AI đề xuất thêm việc đăng xuất máy khác khi đổi mật khẩu | [ví dụ: em tự thử quên mật khẩu bằng email thật, mở link trên điện thoại ...] |
 | Giao diện trắng đen, nhóm đồ dùng, hiệu ứng (mục 5.10) | AI đưa ra 4 câu hỏi cần chốt, viết mã, chọn ảnh Unsplash và lọc ảnh có logo, đo tương phản, viết kiểm thử | [ví dụ: em chọn phương án cho 4 câu hỏi, xem ảnh chụp từng trang, tự thử trên điện thoại ...] |
 | Giới thiệu doanh nghiệp, đăng ký đại lý (mục 5.11) | AI so yêu cầu mới với website, đưa ra 4 câu hỏi, tìm nguồn tham khảo, viết nội dung đề xuất, mã, kiểm thử và `docs/12` | [ví dụ: em hỏi doanh nghiệp 4 câu hỏi, đọc lại nội dung trang đại lý, gửi thử form ...] |
-| Email báo đơn mới (mục 5.8) | AI viết mã gửi thư, kiểm thử và tài liệu | [ví dụ: em tự tạo mật khẩu ứng dụng Gmail, chạy `npm run mail:test`, đặt thử một đơn và kiểm tra thư ...] |
 
 Cách em kiểm soát việc dùng AI: [ví dụ: không chấp nhận mã khi chưa chạy kiểm thử; tự tay làm lại luồng đặt hàng trên trình duyệt; đọc và ghi chú lại các tệp quan trọng như `services/orders.js`, `services/pricing.js`, `middleware/auth.js`; với những đoạn chưa hiểu thì hỏi lại hoặc tra tài liệu ...]
 
@@ -811,7 +815,7 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Màu chữ nhìn vẫn đọc được chưa chắc đã đạt chuẩn tương phản. Phải đo trên từng màu nền, vì cùng một màu chữ có thể đạt trên nền trắng mà không đạt trên nền kem.
 - Trang tải nhanh hay chậm trên máy em không nói lên nhiều. Phải giả lập mạng và CPU yếu thì mới thấy trang chi tiết bị xê dịch bố cục rất mạnh (CLS 0,731).
 - Trước khi xóa CSS cũ, em không đoán file nào còn dùng mà cho trình duyệt liệt kê, rồi so ảnh trước và sau theo từng điểm ảnh. Nhờ vậy em biết chắc chỗ nào thay đổi, và thay đổi đó có phải do mình chủ ý hay không.
-- Sửa cho trang nhanh hơn có thể làm lộ lỗi khác, vì thứ tự các phần tải xong bị đổi. Sau mỗi lần sửa hiệu năng phải đo lại toàn bộ chứ không chỉ chỉ số mình đang nhắm tới.
+- Sửa cho trang nhanh hơn có thể làm lộ lỗi khác, vì thứ tự các phần tải xong bị đổi. Sau mỗi lần sửa hiệu năng phải đo lại toàn bộ, không chỉ đo chỉ số mình đang nhắm tới.
 - Đổi mật khẩu chưa chắc đã đuổi được người lạ ra khỏi tài khoản. Với phiên đăng nhập kiểu JWT, máy chủ phải tự ghi lại lúc đổi mật khẩu thì mới hủy được các phiên cũ.
 - Kiểm thử trên trình duyệt phải kiểm tra phần tử có thật sự hiện trên màn hình hay không, chứ không chỉ đọc thuộc tính trong mã.
 - Chạy được trên máy mình chưa chắc đã chạy được trên máy chủ. Cấu hình mặc định của cơ sở dữ liệu trên máy em che mất một lỗi SQL. Trước khi đưa lên, nên thử với cấu hình giống nơi sẽ chạy, rồi thử lại trên chính nơi đó, vì giả lập không giống hệt: câu SQL bị MariaDB chế độ chặt từ chối lại chạy được trên TiDB.
@@ -821,6 +825,8 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Ảnh trên trang của cửa hàng khác không phải ảnh tự do. Muốn dùng ảnh minh họa thì lấy từ nguồn có giấy phép rõ ràng, ghi lại nguồn, và vẫn phải xem từng ảnh xem có logo hãng nào không.
 - Hiệu ứng làm trang sinh động hơn, nhưng có người bị chóng mặt khi màn hình chuyển động. Phải tôn trọng cài đặt "giảm chuyển động" của máy, và trang phải dùng được đầy đủ khi không có hiệu ứng.
 - Một API của trình duyệt chạy đúng như tài liệu viết vẫn có thể không hợp với tình huống của mình. IntersectionObserver chỉ báo khi trạng thái đổi, nên bỏ sót trường hợp khách cuộn nhảy.
+- Khi doanh nghiệp đổi yêu cầu, nên hỏi lại trước khi làm. "Web giới thiệu công ty" có thể hiểu là bỏ bán lẻ, nhưng hỏi ra thì doanh nghiệp vẫn muốn giữ bán lẻ, giữ giá và nhóm đồ dùng.
+- Viết nội dung thay doanh nghiệp thì không tự đặt ra con số. Một mức chiết khấu ghi trên website sẽ bị khách hiểu là cam kết, nên chỗ nào chưa có căn cứ thì ghi rõ là chờ thỏa thuận.
 - [Thêm điều bạn tự rút ra]
 
 ### 7.5. Tự đánh giá theo tiêu chí của doanh nghiệp
