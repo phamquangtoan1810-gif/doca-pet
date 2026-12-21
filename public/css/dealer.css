@@ -137,3 +137,8 @@
   .dealer-cards, .dealer-steps, .dealer-goods, .dealer-form-row { grid-template-columns: 1fr; }
   .dealer-form { padding: var(--sp-4); }
 }
+
+/* Thông báo sau khi gửi form (cùng màu với trang Liên hệ, trang này không nạp account.css) */
+#dealerMsg { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.9rem; }
+#dealerMsg.form-error { background: var(--accent-clay-soft); color: var(--accent-clay-hover); }
+#dealerMsg.form-ok { background: var(--accent-sage-soft); color: var(--accent-sage); }
