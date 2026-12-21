@@ -188,7 +188,7 @@ Hệ thống chia ba lớp:
 
 1. **Trình duyệt:** trang bán hàng và trang quản trị. Trình duyệt chỉ hiển thị và gửi yêu cầu. Giỏ hàng để trong `localStorage` cho khách chưa đăng nhập vẫn chọn món được, nhưng số tiền trong giỏ chỉ dùng để hiển thị.
 2. **Máy chủ Node.js + Express:** nhận yêu cầu, kiểm tra quyền, kiểm tra dữ liệu, tính tiền, đọc ghi cơ sở dữ liệu.
-3. **MySQL:** 12 bảng.
+3. **MySQL:** 13 bảng.
 
 Mã máy chủ chia theo tầng:
 
