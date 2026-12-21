@@ -28,14 +28,23 @@
     var counts = {};
     products.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; });
     var withProducts = categories.filter(function (c) { return counts[c.slug]; });
-    box.innerHTML = withProducts.map(function (c) {
-      return '<li><a class="cat-tile" href="/collections.html?category=' + encodeURIComponent(c.slug) + '" data-spotlight>' +
-        '<span class="cat-tile-icon">' + C.categoryIcon(c.slug) + '</span>' +
-        '<span class="cat-tile-text"><span class="cat-tile-name">' + esc(c.name) + '</span>' +
-        '<span class="cat-tile-count"><span data-count-up="' + counts[c.slug] + '">' + counts[c.slug] + '</span> sản phẩm</span></span>' +
+    // Thức ăn: mỗi loại một ô. Ngoài thức ăn: mỗi nhóm một ô (Phụ kiện, Vệ sinh, Sức khỏe, Đồ chơi)
+    var tiles = withProducts.filter(function (c) { return c.isFood !== false; }).map(function (c) {
+      return { href: '/collections.html?category=' + encodeURIComponent(c.slug), icon: C.categoryIcon(c.slug), name: c.name, count: counts[c.slug] };
+    }).concat(C.groupCategories(withProducts.filter(function (c) { return c.isFood === false; })).map(function (g) {
+      return {
+        href: C.categoriesHref(g.items), icon: C.groupIcon(g.name), name: g.name,
+        count: g.items.reduce(function (n, c) { return n + counts[c.slug]; }, 0)
+      };
+    }));
+    box.innerHTML = tiles.map(function (t) {
+      return '<li><a class="cat-tile" href="' + esc(t.href) + '" data-spotlight>' +
+        '<span class="cat-tile-icon">' + t.icon + '</span>' +
+        '<span class="cat-tile-text"><span class="cat-tile-name">' + esc(t.name) + '</span>' +
+        '<span class="cat-tile-count"><span data-count-up="' + t.count + '">' + t.count + '</span> sản phẩm</span></span>' +
         '<svg class="icon cat-tile-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>';
     }).join('');
-    box.hidden = !withProducts.length;
+    box.hidden = !tiles.length;
 
     ['cho', 'meo'].forEach(function (species) {
       var n = products.filter(function (p) { return p.species === species || p.species === 'chung'; }).length;
@@ -72,14 +81,16 @@
     var allLink = document.getElementById('gearAllLink');
     var withItems = gearCats.filter(function (c) { return gear.some(function (p) { return p.category === c.slug; }); });
 
+    // Mỗi tab là một nhóm; data-gear giữ danh sách slug của nhóm, cách nhau dấu phẩy
     tabs.innerHTML = '<button type="button" class="gear-tab" data-gear="" aria-pressed="true">Tất cả</button>' +
-      withItems.map(function (c) {
-        return '<button type="button" class="gear-tab" data-gear="' + esc(c.slug) + '" aria-pressed="false">' +
-          C.categoryIcon(c.slug, 'icon-sm') + esc(c.name) + '</button>';
+      C.groupCategories(withItems).map(function (g) {
+        return '<button type="button" class="gear-tab" data-gear="' + esc(g.items.map(function (c) { return c.slug; }).join(',')) + '" aria-pressed="false">' +
+          C.groupIcon(g.name, 'icon-sm') + esc(g.name) + '</button>';
       }).join('');
 
     function paint(slug) {
-      var list = slug ? gear.filter(function (p) { return p.category === slug; }) : gear;
+      var pick = slug ? slug.split(',') : null;
+      var list = pick ? gear.filter(function (p) { return pick.indexOf(p.category) !== -1; }) : gear;
       rail.innerHTML = list.map(function (p) { return '<li>' + C.productCard(p) + '</li>'; }).join('');
       rail.scrollLeft = 0;
       allLink.href = '/collections.html?category=' + encodeURIComponent(slug || slugs.join(','));

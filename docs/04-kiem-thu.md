@@ -32,7 +32,7 @@ Tổng: 34 / 34 đạt (chạy ngày 20/12/2026).
 
 | Mã | Tình huống | Kết quả mong đợi | Kết quả |
 |---|---|---|---|
-| TC-01 | Lấy danh sách sản phẩm | 121 sản phẩm (100 đồ ăn + 21 sản phẩm mẫu), 9 danh mục, mỗi sản phẩm có quy cách, giá, tồn kho | Đạt |
+| TC-01 | Lấy danh sách sản phẩm | 126 sản phẩm (100 đồ ăn + 26 sản phẩm mẫu), 15 danh mục; danh mục ngoài thức ăn thuộc đúng 4 nhóm, danh mục thức ăn không có nhóm; mỗi sản phẩm có quy cách, giá, tồn kho | Đạt |
 | TC-02 | Lấy sản phẩm không tồn tại | 404 | Đạt |
 | TC-10 | Đăng ký → xem hồ sơ → đăng xuất → đăng nhập | Các bước đều thành công, cookie được đặt và xóa đúng | Đạt |
 | TC-11 | Đăng ký với email trùng / mật khẩu yếu / email sai | 409 / 400 / 400 | Đạt |
@@ -52,7 +52,8 @@ Tổng: 34 / 34 đạt (chạy ngày 20/12/2026).
 | TC-51 | Đổi trạng thái đơn theo đúng thứ tự và nhảy cóc | Đúng thứ tự thành công; nhảy cóc 409; COD giao xong thành "Đã thanh toán" | Đạt |
 | TC-52 | Nhập kho, rồi giảm quá số đang có | Có dòng nhật ký; giảm quá bị 400 | Đạt |
 | TC-53 | Đổi giá rồi đặt đơn mới | Đơn mới theo giá mới, đơn cũ giữ giá cũ | Đạt |
-| TC-54 | Thêm sản phẩm mới, rồi ẩn | Được mã `dp-107`; ẩn xong không còn ở trang bán | Đạt |
+| TC-54 | Thêm sản phẩm mới, rồi ẩn | Được mã `dp-127`; ẩn xong không còn ở trang bán | Đạt |
+| TC-54b | Thêm danh mục có nhóm, sửa bỏ nhóm, nhập nhóm dài quá 60 ký tự | Lưu và đọc lại đúng nhóm; bỏ trống thì nhóm là rỗng; quá dài trả 400 | Đạt |
 | TC-55 | Admin tạo voucher; nhân viên gọi API voucher và tài khoản | Admin thành công; nhân viên 403 | Đạt |
 | TC-56 | Admin tự khóa mình; khóa một tài khoản khác rồi tài khoản đó đăng nhập | 400; tài khoản bị khóa nhận 403 | Đạt |
 | TC-57 | Xem thống kê | Có doanh thu, số đơn, đơn theo trạng thái | Đạt |
@@ -168,4 +169,5 @@ Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập
 | 20 | Trang thực đơn trên điện thoại: lưới bị đẩy xuống 34 px rồi kéo lên lại (CLS 0,414), lộ ra sau khi bật gzip | Khi phông dự phòng còn hiện, tiêu đề rộng 251 px thay vì 227 px; số "106" về làm dòng "106 sản phẩm" xuống hàng, phông chính tải xong lại lên | Dưới 640 px, số sản phẩm luôn nằm dưới tiêu đề; chiều cao bằng nhau với cả hai phông (65,6 px) | CLS 0,414 → 0,001 |
 | 21 | Mục Khách hàng ở trang quản trị không tải được khi MariaDB bật `ONLY_FULL_GROUP_BY` | `GROUP BY u.id` nhưng lấy thêm tên, email, số điện thoại | Liệt kê đủ các cột trong `GROUP BY` (TiDB thật không báo lỗi vì nhận ra khóa chính) | `npm test`, `test:e2e` ở chế độ chặt |
 | 22 | Trang sản phẩm trên điện thoại: cuộn nhảy một lần qua nút "Thêm vào giỏ" thì thanh mua cố định không hiện | IntersectionObserver chỉ báo khi phần tử đổi trạng thái giao với màn hình; đi thẳng từ dưới màn hình lên trên màn hình thì không lần nào "giao" | Đo vị trí nút mỗi lần cuộn (gộp theo khung hình) | `test:e2e` bước điện thoại |
+| 23 | `npm run db:seed` trên CSDL đã có từ trước báo `Unknown column 'group_name'` | Cột mới chỉ được thêm khi máy chủ khởi động (`migrate.js`), lệnh nạp dữ liệu chạy riêng nên chưa có cột | Lệnh nạp dữ liệu gọi `migrate` trước khi ghi | Chạy lại `db:seed` trên CSDL cũ: 126 sản phẩm |
 | [ ] | | | | |

@@ -14,7 +14,7 @@ async function homepage({ b, check, shot }) {
     const tiles = await b.evaluate('document.querySelectorAll("#homeCategories .cat-tile").length');
     const picks = await b.evaluate('document.querySelectorAll("#homePicks .p-card").length');
     const h1 = await b.evaluate('document.querySelectorAll("h1").length');
-    if (tiles !== 9 || picks > 8 || h1 !== 1) throw new Error(`danh mục ${tiles}, gợi ý ${picks}, h1 ${h1}`);
+    if (tiles !== 8 || picks > 8 || h1 !== 1) throw new Error(`danh mục ${tiles}, gợi ý ${picks}, h1 ${h1}`);
     return `${tiles} danh mục, ${picks} món gợi ý`;
   });
   await check('Trang chủ: khu "Đang giảm giá" ẩn khi chưa món nào có giá so sánh', async () => {
@@ -73,8 +73,9 @@ async function motionEffects({ b, check, shot, sleep }) {
     const items = await b.evaluate('document.querySelectorAll("#navMegaPanel .nav-mega-item").length');
     await b.evaluate('document.querySelector(".nav-mega-btn").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
     const closed = await b.evaluate('document.getElementById("navMegaPanel").hidden && document.activeElement === document.querySelector(".nav-mega-btn")');
-    if (items !== 5 || !closed) throw new Error(`mục ${items}, đóng ${closed}`);
-    return `${items} nhóm, Esc đóng`;
+    const cols = await b.evaluate('document.querySelectorAll("#navMegaPanel .nav-mega-col").length');
+    if (items !== 11 || cols !== 4 || !closed) throw new Error(`mục ${items}, nhóm ${cols}, đóng ${closed}`);
+    return `${cols} nhóm, ${items} danh mục con, Esc đóng`;
   });
   await check('Nhóm Sức khỏe: trang sản phẩm có lưu ý hỏi bác sĩ thú y', async () => {
     await b.go('/product.html?id=dp-116', 'sức khỏe');
@@ -236,7 +237,7 @@ async function catalogPages({ b, check, shot }) {
     const boxes = await b.evaluate('document.querySelectorAll(\'input[name="category"]\').length');
     const checked = await b.evaluate('document.querySelector(\'input[name="category"][value="pate"]\').checked');
     await shot('07-thuc-don');
-    if (boxes !== 9 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
+    if (boxes !== 15 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
     return await b.evaluate('document.getElementById("productCount").textContent') + ' món pate';
   });
   await check('Trang chi tiết món dp-001', async () => {

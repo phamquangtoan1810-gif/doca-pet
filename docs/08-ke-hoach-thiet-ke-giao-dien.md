@@ -403,12 +403,23 @@ Logo giữ nguyên màu. Ở chân trang nền đen, logo nằm trên nền trò
 
 ### 9.2. Danh mục và điều hướng
 
-- 9 danh mục: 4 nhóm thức ăn và 5 nhóm ngoài thức ăn (Đồ dùng, Cát & vệ sinh, Sức khỏe, Tắm & chăm sóc, Đồ chơi). Mỗi danh mục có icon nét (`DOCA_CATEGORY_ICONS` trong `components.js`); danh mục mới thêm ở trang quản trị dùng icon bàn chân.
-- Thanh danh mục trên máy tính: 12 mục không đủ một hàng, nên nhóm thức ăn hiện thẳng, 5 nhóm còn lại gom vào menu thả xuống "Đồ dùng & chăm sóc" (mở bằng bấm, bàn phím, rê chuột; Esc đóng và trả focus). Menu điện thoại và chân trang vẫn liệt kê đủ.
+- 15 danh mục: 4 danh mục thức ăn và 11 danh mục con ngoài thức ăn, gom thành 4 nhóm bằng cột `categories.group_name` (sửa ở trang quản trị). Cách chia nhóm tham khảo cấu trúc chung của các cửa hàng thú cưng (phụ kiện, vệ sinh, sức khỏe, đồ chơi), không lấy tên hay ảnh sản phẩm của cửa hàng nào:
+
+| Nhóm | Danh mục con |
+|---|---|
+| Phụ kiện & đồ dùng | Vòng cổ & dây dắt · Bát & bình nước · Nệm, nhà & chuồng · Balo & túi vận chuyển |
+| Vệ sinh | Cát vệ sinh · Khay, tã & túi vệ sinh · Tắm & vệ sinh |
+| Sức khỏe | Phòng ve rận · Vitamin & men tiêu hóa |
+| Đồ chơi | Đồ chơi · Bàn cào móng |
+
+- Hai danh mục cũ "Đồ dùng" và "Sức khỏe" (bản trước) được lệnh nạp dữ liệu ẩn đi khi không còn sản phẩm nào, không xóa để đơn hàng cũ vẫn đọc được.
+- Mỗi danh mục có icon nét (`DOCA_CATEGORY_ICONS` trong `components.js`); mỗi nhóm mượn icon của chủ đề gần nhất; danh mục mới thêm ở trang quản trị dùng icon bàn chân.
+- Thanh danh mục trên máy tính: thức ăn hiện thẳng, phần còn lại nằm trong menu thả xuống "Đồ dùng & chăm sóc" chia 4 cột theo nhóm (bấm tên nhóm để xem cả nhóm; mở bằng bấm, bàn phím, rê chuột; Esc đóng và trả focus). Menu điện thoại liệt kê đủ; chân trang chỉ ghi tên nhóm cho gọn.
+- Trang danh sách: bộ lọc danh mục có tiêu đề nhóm; lọc đúng trọn một nhóm thì tiêu đề trang là tên nhóm.
 
 ### 9.3. Trang chủ
 
-Hero (chữ lớn, nút trắng) → dải chữ chạy tên các nhóm hàng (có nút tạm dừng) → Cho chó / Cho mèo và 9 ô danh mục có icon → Gợi ý của bếp → khu nền đen "Đồ dùng cho chó mèo" (nút lọc theo nhóm, băng trượt ngang, ghi chú hàng mẫu) → Đang giảm giá → Cách DOCA PET làm → Hướng dẫn → Chính sách.
+Hero (chữ lớn, nút trắng) → dải chữ chạy tên các nhóm hàng (có nút tạm dừng) → Cho chó / Cho mèo và 8 ô danh mục có icon (4 thức ăn + 4 nhóm) → Gợi ý của bếp → khu nền đen "Đồ dùng cho chó mèo" (nút lọc theo 4 nhóm, băng trượt ngang, ghi chú hàng mẫu) → Đang giảm giá → Cách DOCA PET làm → Hướng dẫn → Chính sách.
 
 ### 9.4. Hiệu ứng (`js/motion.js`, `css/motion.css`)
 

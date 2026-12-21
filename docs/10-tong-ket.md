@@ -107,7 +107,7 @@ Các phần đọc lại không thấy lỗi:
 | Vấn đề | Ảnh hưởng | Đề xuất |
 |---|---|---|
 | Ảnh sản phẩm lấy từ Unsplash | Tốc độ phụ thuộc máy chủ ngoài; ảnh không phải sản phẩm thật | Thay bằng ảnh chụp thật lưu trên máy chủ của cửa hàng |
-| Phần giữ chỗ cho thanh đầu trang dùng chiều cao đo với 9 danh mục | Thêm danh mục có thể làm trang xê dịch nhẹ lúc tải | Đo lại trong `public/css/layout.css` khi đổi danh mục |
+| Phần giữ chỗ cho thanh đầu trang dùng chiều cao đo với 4 danh mục thức ăn + menu "Đồ dùng & chăm sóc" | Thêm danh mục có thể làm trang xê dịch nhẹ lúc tải | Đo lại trong `public/css/layout.css` khi đổi danh mục |
 | Chưa có trang chính sách riêng | Chân trang dẫn tới mục chính sách ở trang Giới thiệu | Làm khi cửa hàng gửi nội dung |
 | Giao định kỳ mới chỉ ghi nhận trên đơn | Cửa hàng phải gọi xác nhận và tự tạo đơn lần sau | Đúng như cách ghi trên website; làm tự động nếu cần |
 
@@ -122,5 +122,5 @@ Các phần đọc lại không thấy lỗi:
    - số liệu dinh dưỡng từng món;
    - quy trình 4 bước và thời hạn bảo quản ở trang Giới thiệu.
 3. Gửi ảnh sản phẩm thật, nội dung chính sách giao hàng, đổi trả, bảo mật.
-4. Ẩn 21 sản phẩm mẫu `MAU-…` trong trang quản trị khi có hàng thật (đồ dùng, cát vệ sinh, sức khỏe, chăm sóc, đồ chơi).
+4. Ẩn 26 sản phẩm mẫu `MAU-…` trong trang quản trị khi có hàng thật (phụ kiện & đồ dùng, vệ sinh, sức khỏe, đồ chơi), thay ảnh minh họa Unsplash bằng ảnh chụp hàng thật.
 5. Đặt `ADMIN_EMAIL` và một mật khẩu mạnh cho `ADMIN_PASSWORD` trong `.env` trước lần chạy `npm run db:seed` đầu tiên. Nếu để trống, máy chủ tự tạo mật khẩu ngẫu nhiên và in ra một lần. Xóa các mã giảm giá mẫu (`DOCA10`, `CHAO10`, `BEPMOI`) nếu không dùng.

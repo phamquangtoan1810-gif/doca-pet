@@ -40,7 +40,7 @@ Mở `.env`, điền `DB_PASSWORD` (mật khẩu vừa đặt ở bước 1), `J
 
 ```bash
 npm install
-npm run db:reset     # tạo bảng + nạp 121 sản phẩm (100 món + 21 mẫu), 3 mã giảm giá, tài khoản admin
+npm run db:reset     # tạo bảng + nạp 126 sản phẩm (100 món + 26 mẫu), 3 mã giảm giá, tài khoản admin
 ```
 
 **Bước 4. Chạy**
@@ -139,7 +139,7 @@ ADMIN_PASSWORD=mật-khẩu-quản-trị-mạnh
 Rồi chạy:
 
 ```bash
-npm run cloud:reset      # XÓA CSDL doca_pet trên TiDB rồi tạo bảng, nạp 121 sản phẩm, tài khoản quản trị
+npm run cloud:reset      # XÓA CSDL doca_pet trên TiDB rồi tạo bảng, nạp 126 sản phẩm, tài khoản quản trị
 npm run cloud:password   # (khi cần) đặt lại mật khẩu quản trị theo ADMIN_PASSWORD trong .env.cloud
 npm run cloud:init       # (sau khi cập nhật mã) thêm bảng, cột mới; không xóa dữ liệu
 ```
@@ -247,4 +247,4 @@ pm2 restart doca-pet
 - [ ] Thử quên mật khẩu với một tài khoản khách: thư tới, link mở đúng tên miền `https://`, đặt mật khẩu mới được
 - [ ] Nếu dùng email báo đơn: điền `SMTP_*`, `ORDER_NOTIFY_EMAILS`, chạy `npm run mail:test`; đặt thử một đơn và xem thư tới, nút trong thư mở đúng đơn. Nhớ đặt `SITE_URL` để link trong thư trỏ đúng tên miền
 - [ ] Nếu dùng VietQR: điền `BANK_*` trong `.env`, đặt thử đơn nhỏ, quét QR kiểm tra đúng tài khoản và số tiền
-- [ ] Ẩn hoặc xóa 21 sản phẩm mẫu (mã `MAU-...`), thay bằng hàng thật của cửa hàng
+- [ ] Ẩn hoặc xóa 26 sản phẩm mẫu (mã `MAU-...`), thay bằng hàng thật và ảnh chụp hàng thật của cửa hàng
