@@ -160,7 +160,7 @@
     padding: var(--sp-2) var(--gutter) calc(var(--sp-2) + env(safe-area-inset-bottom));
     background: var(--c-surface);
     border-top: 1px solid var(--c-border);
-    box-shadow: 0 -4px 16px rgba(31, 36, 33, 0.08);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
   }
   .buy-bar-info { display: flex; flex-direction: column; min-width: 0; }
   .buy-bar-info strong { font-variant-numeric: tabular-nums; }

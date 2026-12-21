@@ -2,7 +2,7 @@
 
 Website bán hàng cho **DOCA PET**: trang bán hàng cho khách, trang quản trị cho nhân viên, máy chủ Node.js + Express và cơ sở dữ liệu MySQL.
 
-- Khách xem và lọc 100 món ăn (cùng 6 phụ kiện mẫu), tính khẩu phần, đặt hàng không cần tài khoản, áp mã giảm giá, tra cứu và hủy đơn.
+- Khách xem và lọc 100 món ăn (cùng 21 sản phẩm mẫu: đồ dùng, cát vệ sinh, sức khỏe, tắm & chăm sóc, đồ chơi), tính khẩu phần, đặt hàng không cần tài khoản, áp mã giảm giá, tra cứu và hủy đơn.
 - Nhân viên xử lý đơn theo trạng thái, sửa giá, nhập kho, xem khách hàng, tin nhắn liên hệ, thống kê doanh thu, báo cáo doanh thu theo khoảng ngày và xuất CSV.
 - Quản trị viên quản lý thêm danh mục, mã giảm giá, tài khoản và phân quyền.
 
@@ -76,7 +76,8 @@ doca-pet/
 │       ├── store.js            # giỏ hàng (localStorage), mã giảm giá, đặt / tra / hủy đơn → DocaStore
 │       ├── auth.js             # trạng thái đăng nhập → DocaAuth
 │       ├── components.js       # header, footer, ngăn kéo giỏ, thẻ sản phẩm dùng chung → DocaComponents
-│       ├── home.js             # trang chủ (danh mục, gợi ý của bếp, chính sách tóm tắt)
+│       ├── home.js             # trang chủ (danh mục, gợi ý của bếp, băng trượt đồ dùng, chính sách tóm tắt)
+│       ├── motion.js           # hiệu ứng: hiện dần khi cuộn, ảnh bay vào giỏ, thị sai, nghiêng theo chuột
 │       └── portions.js, khau-phan.js, collections.js, product.js, checkout.js,
 │           tracking.js, account.js, auth-pages.js, contact.js, hero-video.js
 ├── server/
@@ -92,7 +93,7 @@ doca-pet/
 │   │   ├── schema.sql          # 12 bảng
 │   │   ├── init.js, migrate.js # tạo bảng; thêm bảng/cột mới cho CSDL cũ
 │   │   ├── reset-admin-password.js  # npm run admin:password
-│   │   └── seed/               # catalog-data.js (100 món), accessories.js (6 mẫu), seed.js
+│   │   └── seed/               # catalog-data.js (100 món), accessories.js (21 mẫu), seed.js
 │   ├── scripts/mail-test.js    # npm run mail:test
 │   └── tests/                  # unit/, api/, e2e/ (Chrome: run.js kịch bản, audit.js rà soát)
 ├── docs/
@@ -118,7 +119,8 @@ Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ
 ## Dữ liệu mẫu
 
 - 100 món ăn và ảnh minh họa: `server/database/seed/catalog-data.js`. Ảnh lấy theo nguyên liệu chính trong tên món, từ Unsplash (`INGREDIENT_PHOTOS`, `NAME_KEYWORDS`, `IMAGE_OVERRIDES` ở đầu tệp). Món PAT-C09 chưa có ảnh phù hợp nên dùng ảnh chung.
-- 6 phụ kiện mã `MAU-...`, tên có chữ "(mẫu)": chỉ để thử chức năng nhiều danh mục, không phải hàng thật. Ẩn hoặc xóa trước khi bán thật.
+- 21 sản phẩm mã `MAU-...`, tên có chữ "(mẫu)", thuộc 5 nhóm ngoài thức ăn (Đồ dùng, Cát & vệ sinh, Sức khỏe, Tắm & chăm sóc, Đồ chơi): chỉ để thử giao diện và chức năng, giá và tồn kho là giả định, không phải hàng thật. Ẩn hoặc xóa trước khi bán thật, nhập hàng thật ở trang quản trị.
+- Nhóm Sức khỏe chỉ dành cho hàng không kê đơn. Trang sản phẩm của nhóm này luôn có lưu ý hỏi bác sĩ thú y; web không ghi liều dùng, thành phần lấy theo nhãn sản phẩm thật khi nhập hàng.
 - Website chưa có chức năng đánh giá sản phẩm; phần đánh giá minh họa cũ đã được bỏ.
 - Các câu tiếp thị và số liệu chưa được cửa hàng xác nhận được liệt kê trong `docs/09-noi-dung-can-xac-nhan.md`.
 - Sau khi chạy `db:seed`, sản phẩm sửa ở trang quản trị. Chạy lại `db:seed` sẽ ghi đè thông tin các món mẫu (không đụng tồn kho).

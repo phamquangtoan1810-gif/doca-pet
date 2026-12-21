@@ -10,6 +10,21 @@
  * Cần nạp trước: api.js, store.js, auth.js (products.js nếu có thì ngăn kéo kiểm tra được tồn kho).
  */
 
+// Icon cho từng danh mục (cùng kiểu nét với DOCA_ICONS). Danh mục mới thêm ở trang quản trị
+// chưa có icon riêng thì dùng hình bàn chân.
+const DOCA_CATEGORY_ICONS = {
+  pate: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7.5c0-1.2.8-2 1.8-2.5M13 7.5c0-1.2.8-2 1.8-2.5"/>',
+  'hat-say': '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="16" r="3"/>',
+  'sup-thuong': '<path d="M9 3h6l-1 4v11a2 2 0 0 1-4 0V7z"/><path d="M10 11h4"/>',
+  'banh-thuong': '<path d="M8.5 6.5a2 2 0 1 0-2 2l9 9a2 2 0 1 0 2-2 2 2 0 1 0-2-2l-5-5a2 2 0 1 0-2-2z"/>',
+  'do-dung': '<circle cx="9" cy="13" r="5"/><path d="M14 13h3a3 3 0 0 0 3-3V4"/><circle cx="9" cy="18" r="1"/>',
+  'cat-ve-sinh': '<path d="M3 12h18l-2 7H5z"/><path d="M6.5 12c2-3 9-3 11 0"/><path d="M17 4l-3 6"/>',
+  'suc-khoe': '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  'cham-soc': '<path d="M9 8h6v12H9z"/><path d="M10.5 4h3v4h-3z"/><path d="M19 9c-1 1.5-1 2.5 0 3.5"/>',
+  'do-choi': '<circle cx="12" cy="12" r="8"/><path d="M4.8 9c4.2 2 10.2 2 14.4 0M4.8 15c4.2-2 10.2-2 14.4 0"/>',
+  _default: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 1.5-1.5 2-4 2s-4-.5-4-2z"/>'
+};
+
 // Bộ icon SVG nét đều (24x24, stroke 1.75). Dùng: DocaComponents.icon('cart')
 // Icon luôn đi kèm chữ hoặc nút có aria-label, nên đặt aria-hidden.
 const DOCA_ICONS = {
@@ -59,6 +74,11 @@ const DocaComponents = {
   icon(name, extraClass = '') {
     const body = DOCA_ICONS[name];
     if (!body) return '';
+    return `<svg class="icon ${extraClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
+  },
+
+  categoryIcon(slug, extraClass = '') {
+    const body = DOCA_CATEGORY_ICONS[slug] || DOCA_CATEGORY_ICONS._default;
     return `<svg class="icon ${extraClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
   },
 
@@ -199,22 +219,73 @@ const DocaComponents = {
   },
 
   // Danh mục trong menu lấy từ CSDL: thêm danh mục ở trang quản trị thì menu tự có
+  // Thanh danh mục trên máy tính: nhóm thức ăn hiện thẳng, nhóm ngoài thức ăn gom vào một menu thả xuống
+  // (12 mục không đủ chỗ trên một hàng). Menu điện thoại và footer vẫn liệt kê đủ.
   _loadNavCategories() {
     const paint = (categories) => {
       const current = new URLSearchParams(location.search).get('category');
-      const html = categories.map((c) =>
-        `<a href="/collections.html?category=${encodeURIComponent(c.slug)}"${current === c.slug && location.pathname.endsWith('collections.html') ? ' aria-current="page"' : ''}>${docaEscape(c.name)}</a>`
-      ).join('');
+      const onList = location.pathname.endsWith('collections.html');
+      const link = (c) =>
+        `<a href="/collections.html?category=${encodeURIComponent(c.slug)}"${current === c.slug && onList ? ' aria-current="page"' : ''}>${docaEscape(c.name)}</a>`;
+      const html = categories.map(link).join('');
+      const food = categories.filter((c) => c.isFood !== false);
+      const gear = categories.filter((c) => c.isFood === false);
       document.querySelectorAll('[data-nav-categories]').forEach((el) => {
-        el.innerHTML = html;
+        const inHeaderBar = !!el.closest('.header-nav');
+        el.innerHTML = inHeaderBar && gear.length > 1 ? food.map(link).join('') + this._megaMenuHTML(gear, current, onList) : html;
         el.hidden = !categories.length;
       });
+      const mega = document.querySelector('.nav-mega');
+      if (mega) this._bindMegaMenu(mega);
     };
     if (window.DocaCatalog && DocaCatalog.ready) {
       DocaCatalog.ready.then(() => paint(DocaCatalog.categories || []), () => paint([]));
     } else {
       DocaApi.get('/api/categories').then(paint, () => paint([]));
     }
+  },
+
+  _megaMenuHTML(gear, current, onList) {
+    const active = onList && gear.some((c) => c.slug === current);
+    const all = gear.map((c) => c.slug).join(',');
+    const items = gear.map((c) => `
+      <li><a class="nav-mega-item" href="/collections.html?category=${encodeURIComponent(c.slug)}"${current === c.slug && onList ? ' aria-current="page"' : ''}>
+        <span class="nav-mega-icon">${this.categoryIcon(c.slug)}</span>
+        <span class="nav-mega-text"><strong>${docaEscape(c.name)}</strong>${c.productCount ? `<small>${c.productCount} sản phẩm</small>` : ''}</span>
+      </a></li>`).join('');
+    return `
+      <span class="nav-mega">
+        <button type="button" class="nav-mega-btn${active ? ' is-current' : ''}" aria-expanded="false" aria-controls="navMegaPanel">
+          Đồ dùng &amp; chăm sóc ${this.icon('chevron-down', 'icon-sm')}
+        </button>
+        <span class="nav-mega-panel" id="navMegaPanel" hidden>
+          <span class="container nav-mega-inner">
+            <ul class="nav-mega-list">${items}</ul>
+            <a class="nav-mega-all" href="/collections.html?category=${encodeURIComponent(all)}">Xem tất cả đồ dùng ${this.icon('chevron-right', 'icon-sm')}</a>
+          </span>
+        </span>
+      </span>`;
+  },
+
+  // Mở bằng bấm hoặc bàn phím; trên máy có chuột thì rê vào cũng mở. Esc hoặc bấm ra ngoài để đóng.
+  _bindMegaMenu(mega) {
+    const btn = mega.querySelector('.nav-mega-btn');
+    const panel = mega.querySelector('.nav-mega-panel');
+    let timer;
+    const set = (open) => {
+      clearTimeout(timer);
+      btn.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+      mega.classList.toggle('is-open', open);
+    };
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      mega.addEventListener('pointerenter', () => set(true));
+      mega.addEventListener('pointerleave', () => { timer = setTimeout(() => set(false), 160); });
+    }
+    mega.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { set(false); btn.focus(); } });
+    mega.addEventListener('focusout', (e) => { if (!mega.contains(e.relatedTarget)) set(false); });
+    document.addEventListener('click', (e) => { if (!mega.contains(e.target) && !panel.hidden) set(false); });
   },
 
   // Đổi "Đăng nhập" thành "Tài khoản" / "Quản trị" khi đã đăng nhập
@@ -354,8 +425,17 @@ const DocaComponents = {
       const variant = product.variants.find((v) => v.stock > 0) || product.variants[0];
       const res = DocaStore.addItem(product, variant.label, 1);
       if (!res.ok) { this.toast(res.message, { type: 'error' }); return; }
-      this.openCart();
+      const img = btn.closest('.p-card') && btn.closest('.p-card').querySelector('.p-card-media img');
+      this.afterAdd(img);
     });
+  },
+
+  // Sau khi thêm vào giỏ: ảnh món bay vào biểu tượng giỏ (js/motion.js), rồi mở ngăn kéo giỏ hàng.
+  // Máy bật "giảm chuyển động" hoặc chưa nạp motion.js thì mở ngăn kéo ngay.
+  afterAdd(imgEl) {
+    const open = () => this.openCart();
+    if (window.DocaMotion && DocaMotion.enabled) DocaMotion.flyToCart(imgEl).then(open, open);
+    else open();
   },
 
   // ==================== NGĂN KÉO GIỎ HÀNG ====================
