@@ -18,7 +18,8 @@ const PUBLIC_PAGES = [
   { path: '/khau-phan.html', priority: '0.6' },
   { path: '/huong-dan.html', priority: '0.6' },
   { path: '/blog.html', priority: '0.5' },
-  { path: '/about.html', priority: '0.4' },
+  { path: '/about.html', priority: '0.5' },
+  { path: '/dai-ly.html', priority: '0.5' },
   { path: '/contact.html', priority: '0.3' }
 ];
 

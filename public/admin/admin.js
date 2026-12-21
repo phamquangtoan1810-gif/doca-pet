@@ -175,6 +175,7 @@
           <div class="adm-card${s.lowStock ? ' warn' : ''}"><span>Quy cách sắp hết (≤ ${s.lowStockThreshold})</span><strong>${s.lowStock}</strong><small><a href="#inventory" data-low-only>Xem kho</a></small></div>
           <div class="adm-card"><span>Khách có tài khoản</span><strong>${s.customers}</strong><small>+${s.newCustomers} trong kỳ</small></div>
           <div class="adm-card${s.openMessages ? ' warn' : ''}"><span>Tin nhắn chưa xử lý</span><strong>${s.openMessages}</strong></div>
+          <div class="adm-card${s.newDealers ? ' warn' : ''}"><span>Đăng ký đại lý mới</span><strong>${s.newDealers}</strong><small><a href="#dealers">Xem</a></small></div>
         </div>
 
         <div class="adm-grid-2">
@@ -207,6 +208,9 @@
     const msgs = $('#navMessages');
     msgs.hidden = !s.openMessages;
     msgs.textContent = s.openMessages;
+    const dealers = $('#navDealers');
+    dealers.hidden = !s.newDealers;
+    dealers.textContent = s.newDealers;
   }
 
   content.addEventListener('click', (e) => {
@@ -1072,6 +1076,61 @@
     }, errorBox);
   }
 
+  // ==================== ĐĂNG KÝ ĐẠI LÝ ====================
+  const DEALER_STATUS = { new: ['pending', 'Mới'], contacting: ['confirmed', 'Đang liên hệ'], signed: ['completed', 'Đã ký'], rejected: ['cancelled', 'Không hợp tác'] };
+  const dealersState = { status: '' };
+
+  function renderDealers() {
+    actions.innerHTML = `
+      <select id="dealerStatus" aria-label="Lọc theo trạng thái">
+        <option value="">Mọi trạng thái</option>
+        ${Object.entries(DEALER_STATUS).map(([k, [, label]]) => `<option value="${k}"${dealersState.status === k ? ' selected' : ''}>${label}</option>`).join('')}
+      </select>`;
+    $('#dealerStatus').addEventListener('change', (e) => { dealersState.status = e.target.value; renderDealers(); });
+    loadingBox();
+    api.get('/api/admin/dealers' + (dealersState.status ? '?status=' + dealersState.status : '')).then((list) => {
+      content.innerHTML = `<p class="muted">Đơn gửi từ trang Đăng ký đại lý. Gọi lại cho khách rồi cập nhật trạng thái và ghi chú để người khác trong nhóm biết.</p>` + table(
+        ['Thời gian', 'Cửa hàng', 'Liên hệ', 'Khu vực, loại hình', 'Muốn nhập', 'Trạng thái', ''],
+        list.map((d) => `
+          <tr class="${d.status === 'rejected' ? 'is-off' : ''}">
+            <td class="nowrap">${esc(dateTime(d.createdAt))}</td>
+            <td>${esc(d.shopName)}<br><small class="muted">${esc(d.licenseLabel)}</small></td>
+            <td>${esc(d.contactName)}<br><a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>${d.email ? `<br>${esc(d.email)}` : ''}</td>
+            <td>${esc(d.province)}<br><small class="muted">${esc(d.businessTypeLabel)}</small></td>
+            <td>${esc(d.interestLabels.join(', '))}${d.note ? `<br><small class="muted" style="white-space:pre-wrap">${esc(d.note)}</small>` : ''}</td>
+            <td>${badge(DEALER_STATUS[d.status][0], d.statusLabel)}${d.adminNote ? `<br><small class="muted">${esc(d.adminNote)}</small>` : ''}</td>
+            <td><button type="button" class="btn sm" data-dealer="${d.id}">Cập nhật</button></td>
+          </tr>`).join(''),
+        'Chưa có đơn đăng ký nào.'
+      );
+      content.onclick = (e) => {
+        const b = e.target.closest('[data-dealer]');
+        if (b) dealerForm(list.find((d) => d.id === Number(b.dataset.dealer)));
+      };
+    }, errorBox);
+  }
+
+  function dealerForm(d) {
+    openDialog('Đăng ký đại lý: ' + d.shopName, `
+      <form class="adm-form" id="dealerForm" novalidate>
+        <label>Trạng thái
+          <select name="status">${Object.entries(DEALER_STATUS).map(([k, [, label]]) => `<option value="${k}"${d.status === k ? ' selected' : ''}>${label}</option>`).join('')}</select>
+        </label>
+        <label class="full">Ghi chú nội bộ<input name="adminNote" maxlength="500" value="${esc(d.adminNote || '')}" placeholder="Vd: đã gọi 22/12, hẹn gửi bảng giá"></label>
+        <p class="adm-form-error" id="dealerError" hidden></p>
+        <div class="adm-form-actions">
+          <button type="button" class="btn" data-close>Hủy</button>
+          <button type="submit" class="btn primary">Lưu</button>
+        </div>
+      </form>`);
+    $('[data-close]', dialogBody).addEventListener('click', closeDialog);
+    $('#dealerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      busy($('button[type="submit"]', e.target), api.patch('/api/admin/dealers/' + d.id, readForm(e.target)), $('#dealerError'))
+        .then(() => { closeDialog(); flash(true, 'Đã cập nhật đơn đăng ký.'); renderDealers(); api.get('/api/admin/stats', { days: 1 }).then(updateNavCounts, swallow); }, swallow);
+    });
+  }
+
   // ==================== ĐIỀU HƯỚNG ====================
   const SECTIONS = {
     dashboard: { title: 'Tổng quan', render: renderDashboard },
@@ -1081,6 +1140,7 @@
     inventory: { title: 'Kho hàng', render: renderInventory },
     customers: { title: 'Khách hàng', render: renderCustomers },
     contacts: { title: 'Tin nhắn liên hệ', render: renderContacts },
+    dealers: { title: 'Đăng ký đại lý', render: renderDealers },
     categories: { title: 'Danh mục sản phẩm', render: renderCategories, adminOnly: true },
     vouchers: { title: 'Mã giảm giá', render: renderVouchers, adminOnly: true },
     users: { title: 'Tài khoản & phân quyền', render: renderUsers, adminOnly: true }

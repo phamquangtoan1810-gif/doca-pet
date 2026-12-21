@@ -407,3 +407,23 @@
       align-items: flex-start;
     }
   }
+/* ---------- Giới thiệu: bán gì, cho ai; thông tin doanh nghiệp ---------- */
+.about-overview { padding: var(--sp-7) var(--gutter) var(--sp-4); }
+.about-overview h2, .about-company h2 { margin-bottom: var(--sp-4); font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.about-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); }
+.about-facts li { padding-top: var(--sp-4); border-top: 2px solid var(--c-ink); }
+.about-facts h3 { margin-bottom: var(--sp-2); font-size: 1.05rem; }
+.about-facts p { color: var(--c-ink-muted); }
+.about-company { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-7); padding: var(--sp-7) var(--gutter); }
+.about-legal { margin-bottom: var(--sp-3); }
+.about-company-cta { padding: var(--sp-5); border-radius: var(--radius); background: var(--c-ink); color: #fff; }
+.about-company-cta h2 { color: #fff; }
+.about-company-cta p { margin-bottom: var(--sp-4); color: #D6D6D6; }
+.about-company-cta .btn-primary { background: #fff; border-color: #fff; color: var(--c-ink); }
+.about-company-cta .btn-outline { border-color: #fff; color: #fff; background: transparent; }
+.about-company-cta .btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 960px) {
+  .about-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-company { grid-template-columns: 1fr; gap: var(--sp-5); }
+}
+@media (max-width: 640px) { .about-facts { grid-template-columns: 1fr; } }

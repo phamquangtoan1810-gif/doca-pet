@@ -522,6 +522,29 @@ async function customerAccount({ b, check, shot }) {
     await b.waitFor('document.getElementById("contactMsg").className === "form-ok"');
     return b.evaluate('document.getElementById("contactMsg").textContent');
   });
+  await check('Trang đăng ký đại lý: thiếu mục bắt buộc thì báo lỗi, đủ thì gửi được', async () => {
+    await b.go('/dai-ly.html', 'đại lý');
+    await b.waitFor('document.querySelectorAll("#dealerGoods li").length >= 8 && document.getElementById("dlName").value !== ""');
+    const goods = await b.evaluate('document.querySelectorAll("#dealerGoods li").length');
+    await b.evaluate('document.querySelector("#dealerForm button[type=submit]").click()');
+    await b.waitFor('document.getElementById("dealerMsg").className === "form-error"');
+    const err = await b.evaluate('document.getElementById("dealerMsg").textContent + " | focus: " + document.activeElement.id');
+    if (!/tên cửa hàng/.test(err) || !/dlShop/.test(err)) throw new Error(err);
+    await b.evaluate(`(() => {
+      document.getElementById("dlShop").value = "Pet Shop E2E";
+      document.getElementById("dlProvince").value = "Cần Thơ";
+      if (!document.getElementById("dlPhone").value) document.getElementById("dlPhone").value = "0909 123 456";
+      document.getElementById("dlType").value = "pet_shop";
+      document.querySelector('input[name="interests"][value="do_dung"]').checked = true;
+      document.querySelector("#dealerForm button[type=submit]").click();
+    })()`);
+    await b.waitFor('!/tên cửa hàng/.test(document.getElementById("dealerMsg").textContent)');
+    await b.waitFor('/form-ok|form-error/.test(document.getElementById("dealerMsg").className)');
+    const after = await b.evaluate('document.getElementById("dealerMsg").className + ": " + document.getElementById("dealerMsg").textContent');
+    if (!/^form-ok/.test(after)) throw new Error(after);
+    await shot('41-dang-ky-dai-ly');
+    return `${goods} nhóm hàng; lỗi thiếu tên đưa focus về ô tên; gửi xong: ` + await b.evaluate('document.getElementById("dealerMsg").textContent');
+  });
   await b.go('/index.html', 'đăng xuất');
   await b.evaluate('fetch("/api/auth/logout", { method: "POST" })');
 }
@@ -686,6 +709,7 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     ['inventory', '#invTable [data-stock]', 'Kho hàng'],
     ['customers', '#custTable tr', 'Khách hàng'],
     ['contacts', '[data-msg]', 'Liên hệ'],
+    ['dealers', '[data-dealer]', 'Đăng ký đại lý'],
     ['categories', '[data-cat]', 'Danh mục'],
     ['vouchers', '[data-voucher]', 'Mã giảm giá'],
     ['users', '[data-user]', 'Tài khoản']
@@ -697,6 +721,15 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
       return 'có dữ liệu';
     });
   }
+  await check('Quản trị: cập nhật trạng thái đơn đăng ký đại lý', async () => {
+    await b.go('/admin/#dealers', 'admin đại lý');
+    await b.waitFor('[...document.querySelectorAll("#admContent tr")].some((tr) => /Pet Shop E2E/.test(tr.textContent))');
+    await b.evaluate('[...document.querySelectorAll("#admContent tr")].find((tr) => /Pet Shop E2E/.test(tr.textContent)).querySelector("[data-dealer]").click()');
+    await b.waitFor('!!document.getElementById("dealerForm")');
+    await b.evaluate('const f = document.getElementById("dealerForm"); f.status.value = "contacting"; f.adminNote.value = "Đã gọi E2E"; f.querySelector("button[type=submit]").click()');
+    await b.waitFor('[...document.querySelectorAll("#admContent tr")].some((tr) => /Pet Shop E2E/.test(tr.textContent) && /Đang liên hệ/.test(tr.textContent) && /Đã gọi E2E/.test(tr.textContent))');
+    return 'Mới → Đang liên hệ, có ghi chú';
+  });
   await check('Quản trị: nhật ký kho có dòng bán hàng', async () => {
     await b.go('/admin/#inventory', 'admin nhật ký kho');
     await b.waitFor('!!document.querySelector("#invTabs [data-tab=logs]")');
@@ -753,6 +786,7 @@ async function mobile({ b, check, shot, sleep }) {
     ['/collections.html', '21-mobile-thuc-don', '#collectionsGrid .p-card'],
     ['/product.html?id=dp-002', '22-mobile-chi-tiet', '#weightOptions .variant-pill'],
     ['/checkout.html', '24-mobile-thanh-toan', 'form'],
+    ['/dai-ly.html', '42-mobile-dai-ly', '#dealerGoods li'],
     ['/admin/#orders', '23-mobile-admin', '#orderList [data-order]'],
     ['/admin/#reports', '32-mobile-bao-cao', '#reportCards .adm-card']
   ]) {

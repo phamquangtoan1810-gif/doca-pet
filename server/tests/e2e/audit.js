@@ -46,6 +46,7 @@ const PAGES = [
   ['gioi-thieu', '/about.html', 'main', 'public'],
   ['goc-dinh-duong', '/blog.html', 'main', 'public'],
   ['lien-he', '/contact.html', 'form', 'public'],
+  ['dai-ly', '/dai-ly.html', '#dealerGoods li', 'public'],
   ['dang-nhap', '/login.html', '#loginForm', 'noindex'],
   ['dang-ky', '/register.html', 'form', 'noindex'],
   ['quen-mat-khau', '/forgot-password.html', '#forgotForm', 'noindex'],

@@ -104,6 +104,8 @@ Mức ưu tiên: **B** = bắt buộc, **M** = mở rộng.
 | F26 | Báo cáo doanh thu theo khoảng ngày, xuất CSV | M | Đã làm (Phase 3) |
 | F27 | SEO: thẻ chia sẻ và dữ liệu cấu trúc cho từng sản phẩm, sitemap, robots | M | Đã làm (Phase 3) |
 | F28 | Khách quên mật khẩu tự đặt lại qua link gửi email | M | Đã làm (cần cấu hình SMTP trong `.env`) |
+| F29 | Trang chủ giới thiệu doanh nghiệp: định vị, nhóm khách hàng, năng lực cung ứng | B | Đã làm (21/12/2026, xem docs/12) |
+| F30 | Đăng ký đại lý: form trên website, email báo cửa hàng, quản trị theo dõi trạng thái | B | Đã làm (21/12/2026); chính sách đại lý chờ cửa hàng chốt |
 
 ## 10. Yêu cầu phi chức năng
 

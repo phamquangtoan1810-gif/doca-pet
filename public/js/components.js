@@ -131,7 +131,8 @@ const DocaComponents = {
           <p data-freeship-note>Miễn phí giao hàng cho đơn từ ${DocaStore.formatVND(DocaStore.FREE_SHIP_THRESHOLD)}</p>
           <ul class="announce-links">
             ${nav('/blog.html', 'Góc dinh dưỡng', 'blog')}
-            ${nav('/about.html', 'Về DOCA PET', 'about')}
+            ${nav('/about.html', 'Giới thiệu', 'about')}
+            ${nav('/dai-ly.html', 'Đăng ký đại lý', 'dealer')}
             ${nav('/tracking.html', 'Tra cứu đơn hàng', 'tracking')}
             ${nav('/contact.html', 'Liên hệ', 'contact')}
           </ul>
@@ -180,7 +181,8 @@ const DocaComponents = {
             <li><a href="/collections.html?pet=cat">Cho mèo</a></li>
             <li class="nav-categories" data-nav-categories></li>
             <li><a href="/blog.html">Góc dinh dưỡng</a></li>
-            <li><a href="/about.html">Về DOCA PET</a></li>
+            <li><a href="/about.html">Giới thiệu DOCA PET</a></li>
+            <li><a href="/dai-ly.html">Đăng ký đại lý</a></li>
             <li><a href="/khau-phan.html">Tính khẩu phần</a></li>
             <li><a href="/huong-dan.html">Đổi bữa và bảo quản</a></li>
           </ul>
@@ -659,6 +661,8 @@ const DocaComponents = {
               <li><a href="/khau-phan.html">Tính khẩu phần</a></li>
               <li><a href="/huong-dan.html">Đổi bữa và bảo quản</a></li>
               <li><a href="/about.html#policy">Chính sách đổi vị và giao lạnh</a></li>
+              <li><a href="/about.html">Giới thiệu DOCA PET</a></li>
+              <li><a href="/dai-ly.html">Đăng ký đại lý</a></li>
               <li><a href="/contact.html">Liên hệ</a></li>
             </ul>
           </div>
