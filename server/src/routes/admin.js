@@ -1,6 +1,6 @@
 /**
  * API trang quản trị. Mọi route ở đây yêu cầu đăng nhập với vai trò staff hoặc admin.
- *  - staff:  đơn hàng, sản phẩm, kho, khách hàng, liên hệ, thống kê
+ *  - staff:  đơn hàng, sản phẩm, kho, khách hàng, liên hệ, đăng ký đại lý, thống kê
  *  - admin:  thêm quyền quản lý danh mục, voucher, tài khoản & phân quyền
  */
 'use strict';
@@ -14,6 +14,7 @@ const { hashPassword } = require('../utils/password');
 const { HttpError, asyncHandler } = require('../utils/http-error');
 const v = require('../utils/validate');
 const { requireRole } = require('../middleware/auth');
+const dealers = require('../services/dealers');
 
 const router = express.Router();
 router.use(requireRole('staff', 'admin'));
@@ -52,7 +53,8 @@ router.get('/stats', asyncHandler(async (req, res) => {
             (SELECT COUNT(*) FROM users WHERE role = 'customer') AS customers,
             (SELECT COUNT(*) FROM users WHERE role = 'customer' AND created_at >= ${since}) AS new_customers,
             (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending_orders,
-            (SELECT COUNT(*) FROM contact_messages WHERE is_handled = 0) AS open_messages`,
+            (SELECT COUNT(*) FROM contact_messages WHERE is_handled = 0) AS open_messages,
+            (SELECT COUNT(*) FROM dealer_applications WHERE status = 'new') AS new_dealers`,
     [LOW_STOCK]
   );
 
@@ -71,7 +73,8 @@ router.get('/stats', asyncHandler(async (req, res) => {
     customers: extra.customers,
     newCustomers: extra.new_customers,
     pendingOrders: extra.pending_orders,
-    openMessages: extra.open_messages
+    openMessages: extra.open_messages,
+    newDealers: extra.new_dealers
   });
 }));
 
@@ -523,6 +526,17 @@ router.patch('/users/:id', adminOnly, asyncHandler(async (req, res) => {
   const result = await db.query('UPDATE users SET role = ?, is_active = ? WHERE id = ?', [role, req.body.isActive ? 1 : 0, id]);
   if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy tài khoản.');
   res.json({ message: 'Đã cập nhật tài khoản.' });
+}));
+
+// ==================== ĐẠI LÝ ====================
+router.get('/dealers', asyncHandler(async (req, res) => {
+  res.json(await dealers.list({ status: req.query.status }));
+}));
+
+router.patch('/dealers/:id', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã đơn đăng ký', { min: 1 });
+  await dealers.update(id, req.body || {});
+  res.json({ message: 'Đã cập nhật đơn đăng ký.' });
 }));
 
 // ==================== LIÊN HỆ ====================

@@ -765,3 +765,58 @@ test('TC-84 đổi hoặc đặt lại mật khẩu thì các phiên đăng nh�
   assert.equal((await phone.get('/api/auth/me')).body.user, null);
   await request(app).post('/api/auth/login').send({ email, password: 'matkhau345' }).expect(200);
 });
+
+// ==================== Đăng ký đại lý ====================
+const dealer = {
+  shopName: 'Pet Shop Kiểm Thử', contactName: 'Chị Lan', phone: '0912 345 678', email: 'lan.petshop@example.com',
+  province: 'Đà Nẵng', businessType: 'pet_shop', interests: ['thuc_an', 'do_dung'], license: 'co', note: 'Đã có tủ đông'
+};
+
+test('TC-85 đăng ký đại lý: lưu đơn, chuẩn hóa SĐT, gửi một thư cho cửa hàng; dữ liệu sai bị từ chối', async () => {
+  const before = mailer.outbox.length;
+  const res = await request(app).post('/api/dealers').send(dealer).expect(201);
+  assert.ok(res.body.id);
+  await wait(50); // thư gửi nền sau khi trả lời
+  const sent = mailer.outbox.slice(before);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'bep.test@docapet.local');
+  assert.match(sent[0].subject, /Đăng ký đại lý · Pet Shop Kiểm Thử · Đà Nẵng/);
+  assert.match(sent[0].text, /Muốn nhập: Thức ăn, Đồ dùng/);
+  const [row] = await db.query('SELECT phone, interests, status FROM dealer_applications WHERE id = ?', [res.body.id]);
+  assert.deepEqual({ ...row }, { phone: '0912345678', interests: 'thuc_an,do_dung', status: 'new' });
+
+  await request(app).post('/api/dealers').send({ ...dealer, phone: '12345' }).expect(400);
+  await request(app).post('/api/dealers').send({ ...dealer, businessType: 'sieu_thi' }).expect(400);
+  await request(app).post('/api/dealers').send({ ...dealer, interests: [] }).expect(400);
+  await request(app).post('/api/dealers').send({ ...dealer, interests: ['thuoc'] }).expect(400);
+  await request(app).post('/api/dealers').send({ ...dealer, license: '' }).expect(400);
+  await request(app).post('/api/dealers').send({ ...dealer, shopName: '' }).expect(400);
+  // Tiêu đề thư không bị chèn dòng mới từ tên cửa hàng
+  const { buildEmail } = require('../../src/services/dealers');
+  assert.doesNotMatch(buildEmail({ ...dealer, phone: '0912345678', interests: 'thuc_an', shopName: 'A\r\nBcc: x@y.z' }).subject, /[\r\n]/);
+  assert.match(buildEmail({ ...dealer, phone: '0912345678', interests: 'thuc_an', shopName: '<b>x</b>' }).html, /&lt;b&gt;x&lt;\/b&gt;/);
+});
+
+test('TC-86 quản trị đại lý: nhân viên xem và cập nhật trạng thái; khách và người chưa đăng nhập bị chặn', async () => {
+  await request(app).get('/api/admin/dealers').expect(401);
+  const created = await request(app).post('/api/dealers').send({ ...dealer, shopName: 'Spa Kiểm Thử', businessType: 'spa', interests: 'do_dung', license: 'dang_lam' }).expect(201);
+  const staff = browser();
+  await staff.post('/api/auth/login').send({ email: 'nhanvien@docapet.local', password: 'NhanVien123' }).expect(200);
+  let list = (await staff.get('/api/admin/dealers').expect(200)).body;
+  const d = list.find((x) => x.id === created.body.id);
+  assert.equal(d.businessTypeLabel, 'Spa, khách sạn thú cưng');
+  assert.deepEqual(d.interestLabels, ['Đồ dùng']);
+  assert.equal(d.statusLabel, 'Mới');
+  await staff.patch('/api/admin/dealers/' + d.id).send({ status: 'contacting', adminNote: 'Đã gọi, hẹn gửi bảng giá' }).expect(200);
+  await staff.patch('/api/admin/dealers/' + d.id).send({ status: 'xong' }).expect(400);
+  await staff.patch('/api/admin/dealers/999999').send({ status: 'signed' }).expect(404);
+  list = (await staff.get('/api/admin/dealers?status=contacting').expect(200)).body;
+  assert.ok(list.every((x) => x.status === 'contacting'));
+  assert.equal(list.find((x) => x.id === d.id).adminNote, 'Đã gọi, hẹn gửi bảng giá');
+  const stats = (await staff.get('/api/admin/stats').expect(200)).body;
+  assert.equal(typeof stats.newDealers, 'number');
+
+  const cust = browser();
+  await cust.post('/api/auth/register').send({ fullName: 'Khách Đại Lý', email: 'khach.daily@example.com', phone: '0933111222', password: 'KhachHang123' }).expect(201);
+  await cust.get('/api/admin/dealers').expect(403);
+});

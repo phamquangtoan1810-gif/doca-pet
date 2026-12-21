@@ -10,6 +10,26 @@
 // Bảng mới thêm sau phiên bản đầu (DDL giữ khớp với schema.sql)
 const TABLES = [
   {
+    table: 'dealer_applications',
+    ddl: `CREATE TABLE IF NOT EXISTS dealer_applications (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  shop_name     VARCHAR(160) NOT NULL,
+  contact_name  VARCHAR(120) NOT NULL,
+  phone         VARCHAR(20)  NOT NULL,
+  email         VARCHAR(160) NULL,
+  province      VARCHAR(80)  NOT NULL,
+  business_type ENUM('pet_shop','phong_kham','spa','online','khac') NOT NULL,
+  interests     VARCHAR(60)  NOT NULL,
+  license       ENUM('co','dang_lam','chua') NOT NULL,
+  note          TEXT         NULL,
+  status        ENUM('new','contacting','signed','rejected') NOT NULL DEFAULT 'new',
+  admin_note    VARCHAR(500) NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_dealer_applications_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
+  },
+  {
     table: 'user_addresses',
     ddl: `CREATE TABLE IF NOT EXISTS user_addresses (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

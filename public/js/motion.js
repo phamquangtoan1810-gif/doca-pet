@@ -30,7 +30,8 @@
   var REVEAL = [
     '.home-head', '.pet-shortcut', '.cat-tile', '.p-card', '.how-list > li', '.guide-links > li',
     '.policy-strip > li', '.gear-tabs', '.gear-rail-wrap', '.process-card', '.guide-block', '.timeline-day',
-    '.policy-box', '.page-hero', '.pd-info-block', '.related-section h2', '.state-box'
+    '.policy-box', '.page-hero', '.pd-info-block', '.related-section h2', '.state-box',
+    '.home-audience > li', '.home-stats > li', '.dealer-cards > li', '.dealer-steps > li', '.about-facts > li'
   ].join(',');
 
   var batch = 0;

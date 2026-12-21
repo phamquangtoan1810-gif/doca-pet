@@ -65,3 +65,4 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 - Logo chính thức (nếu khác biểu tượng bát đang dùng).
 - Ảnh chụp sản phẩm thật.
 - Nội dung chính sách giao hàng, đổi trả, bảo mật thông tin.
+- Chính sách đại lý: chiết khấu, đơn nhập tối thiểu, khu vực, sản lượng cung ứng, thời gian gọi lại. Danh sách đầy đủ ở docs/12 mục 4.
