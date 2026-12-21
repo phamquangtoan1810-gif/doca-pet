@@ -137,9 +137,9 @@ Em cho phép đặt hàng không cần tài khoản vì [lý do theo khảo sát
 
 ### 2.5. Yêu cầu chức năng
 
-Danh sách đầy đủ 28 chức năng (mã F01–F28) cùng mức ưu tiên nằm trong `docs/01-khao-sat-va-yeu-cau.md`. Ban đầu có 23 chức năng; 4 chức năng F24–F27 (sổ địa chỉ, giá gốc, báo cáo doanh thu, SEO cho từng sản phẩm) được thêm trong đợt cải tiến ở mục 5.6, và F28 (khách tự lấy lại mật khẩu qua email) được thêm sau đó (mục 5.9).
+Danh sách đầy đủ 30 chức năng (mã F01–F30) cùng mức ưu tiên nằm trong `docs/01-khao-sat-va-yeu-cau.md`. Ban đầu có 23 chức năng; 4 chức năng F24–F27 (sổ địa chỉ, giá gốc, báo cáo doanh thu, SEO cho từng sản phẩm) được thêm trong đợt cải tiến ở mục 5.6, F28 (khách tự lấy lại mật khẩu qua email) được thêm sau đó (mục 5.9). Hai chức năng bắt buộc F29 (trang chủ giới thiệu doanh nghiệp) và F30 (đăng ký đại lý) được thêm khi doanh nghiệp đổi yêu cầu ở cuối kỳ (mục 5.11).
 
-17 chức năng bắt buộc đã hoàn thành. Trong 11 chức năng mở rộng, có 6 làm xong, 2 làm một phần, 3 chưa làm. F22 (thông báo đơn qua email / Zalo) mới làm phần email báo đơn mới cho cửa hàng (mục 5.8).
+19 chức năng bắt buộc đã hoàn thành. Trong 11 chức năng mở rộng, có 6 làm xong, 2 làm một phần, 3 chưa làm. F22 (thông báo đơn qua email / Zalo) mới làm phần email báo đơn mới cho cửa hàng (mục 5.8).
 
 ### 2.6. Yêu cầu phi chức năng
 
@@ -228,7 +228,7 @@ Khi đơn COD chuyển sang "Đã giao", trạng thái thanh toán tự đổi t
 
 ### 4.5. Cơ sở dữ liệu
 
-12 bảng: `users`, `user_addresses`, `password_resets`, `categories`, `products`, `product_variants`, `vouchers`, `orders`, `order_items`, `order_status_history`, `inventory_logs`, `contact_messages`. Bảng `user_addresses` (sổ địa chỉ) và cột `compare_at_price` (giá gốc) của `product_variants` được thêm trong đợt cải tiến (mục 5.6). Bảng `password_resets` và cột `password_changed_at` của `users` được thêm khi làm chức năng quên mật khẩu (mục 5.9). Cột `group_name` của `categories` (nhóm danh mục) được thêm ở mục 5.10.
+13 bảng: `users`, `user_addresses`, `password_resets`, `categories`, `products`, `product_variants`, `vouchers`, `orders`, `order_items`, `order_status_history`, `inventory_logs`, `contact_messages`, `dealer_applications`. Bảng `user_addresses` (sổ địa chỉ) và cột `compare_at_price` (giá gốc) của `product_variants` được thêm trong đợt cải tiến (mục 5.6). Bảng `password_resets` và cột `password_changed_at` của `users` được thêm khi làm chức năng quên mật khẩu (mục 5.9). Cột `group_name` của `categories` (nhóm danh mục) được thêm ở mục 5.10, bảng `dealer_applications` (đơn đăng ký đại lý) ở mục 5.11.
 
 [Hình 4.5: ERD]
 
@@ -537,6 +537,42 @@ Ngoài ra, khi xem ảnh chụp em thấy chữ "Ồ" trong ảnh vẽ bị tác
 [Hình 5.20: Lọc theo nhóm Vệ sinh, bộ lọc có tiêu đề nhóm — docs/images/44-loc-theo-nhom.png]
 [Hình 5.21: Sản phẩm mẫu nhóm Sức khỏe, có nhãn ảnh minh họa và khung lưu ý — docs/images/45-san-pham-suc-khoe.png]
 
+### 5.11. Giới thiệu doanh nghiệp và đăng ký đại lý
+
+Cuối kỳ, doanh nghiệp đổi yêu cầu: website cần giới thiệu được công ty, gồm trang chủ (định vị doanh nghiệp, nhóm khách hàng, năng lực cung ứng), danh mục sản phẩm, giới thiệu doanh nghiệp, đăng ký đại lý và liên hệ. Em so với website đang có thì thấy danh mục sản phẩm và trang liên hệ đã có. Còn thiếu ba phần: trang chủ chưa nói DOCA PET là ai và bán cho ai, trang giới thiệu chủ yếu là câu quảng cáo, và chưa có chỗ cho cửa hàng khác đăng ký nhập hàng.
+
+Trước khi làm, em hỏi lại doanh nghiệp bốn điều. Doanh nghiệp trả lời: vẫn giữ bán lẻ online, vẫn hiện giá, vẫn giữ nhóm đồ dùng. Cửa hàng chưa có văn bản chính sách đại lý, nên em đề xuất nội dung để cửa hàng duyệt, và tránh kiểu câu chữ nghe như máy viết.
+
+**Tìm nội dung tham khảo.** Em tìm trang đại lý của các hãng thức ăn thú cưng trong nước nhưng không thấy hãng nào công bố chiết khấu hay điều kiện nhập hàng cụ thể. Em dùng hai nguồn:
+- Luật Thương mại 2005, Điều 167: bên làm đại lý phải là thương nhân. Vì vậy form có hỏi tình trạng đăng ký kinh doanh, nhưng người chưa có vẫn gửi được, vì giấy tờ chỉ cần khi ký hợp đồng.
+- Trang tuyển đại lý của Sapo: em tham khảo thứ tự các khối trên trang (ai đăng ký được, quyền lợi, các bước, câu hỏi thường gặp, form). Em không chép câu chữ.
+
+Em đặt ra một nguyên tắc: con số nào chưa có căn cứ thì không ghi. Chiết khấu, số lượng nhập tối thiểu, khu vực bán, sản lượng mỗi tháng, thời gian gọi lại đều chưa có, nên trang chỉ ghi "thỏa thuận trong hợp đồng" hoặc "nhân viên sẽ gọi lại". Những số đang hiện trên trang thì có nguồn: số món và số danh mục đếm thẳng từ cơ sở dữ liệu lúc tải trang, hạn 60 ngày ở ngăn đông lấy từ bảng bảo quản đã có. Danh sách những gì cửa hàng cần chốt em ghi trong `docs/12-gioi-thieu-va-dai-ly.md`.
+
+**Trang chủ.** Em thêm khu "Về DOCA PET" ngay dưới ảnh đầu trang: một đoạn nói DOCA PET nấu thức ăn gì và bán thêm đồ dùng gì, cùng ba nhóm khách (người nuôi chó mèo, cửa hàng và người bán online, phòng khám và spa), mỗi nhóm có link đến đúng trang cần xem. Khu "Cách DOCA PET làm" đổi thành "Năng lực cung ứng" với bốn con số (100 món ăn, 4 dòng thức ăn, 11 danh mục đồ dùng, hạn 60 ngày ở ngăn đông) và ba ý: nấu theo mẻ nhỏ, ghi hạn bảo quản trên hộp, bán lẻ và cung cấp cho đại lý. Cuối trang có một khối nền đen mời đăng ký đại lý.
+
+**Trang giới thiệu.** Em viết lại cho gọn và bỏ những chữ như "tuyệt đối", "100%", "ngay lập tức", vì cửa hàng chưa chứng minh được những điều đó. Em thêm phần "DOCA PET bán gì, cho ai" và phần "Thông tin doanh nghiệp". Tên doanh nghiệp và mã số thuế lấy từ `.env`. Chưa điền thì trang ghi "Đang cập nhật", không để số mẫu.
+
+**Trang đăng ký đại lý** (`dai-ly.html`) có sáu phần: ai có thể đăng ký, hàng có thể nhập (số món theo từng dòng thức ăn và nhóm đồ dùng), đại lý được hỗ trợ gì, bốn bước hợp tác, câu hỏi thường gặp và form. Form hỏi tên cửa hàng, người liên hệ, số điện thoại, email (không bắt buộc), tỉnh/thành, loại hình kinh doanh, nhóm hàng muốn nhập và tình trạng đăng ký kinh doanh. Khách đã đăng nhập thì tên, số điện thoại, email được điền sẵn.
+
+**Máy chủ và trang quản trị.**
+- Bảng mới `dealer_applications`. Nhóm hàng muốn nhập lưu thành chuỗi kiểu `thuc_an,do_dung`, vì chỉ có hai giá trị nên em không tách bảng riêng. Bảng được tạo tự động khi máy chủ khởi động, nên bản demo trên TiDB không cần nạp lại dữ liệu.
+- `POST /api/dealers`: máy chủ kiểm tra lại mọi trường, chuẩn hóa số điện thoại, giới hạn 3 lần gửi trong 10 phút cho mỗi địa chỉ IP để tránh bị gửi rác.
+- Nếu đã cấu hình email (mục 5.8), cửa hàng nhận một thư có tiêu đề "Đăng ký đại lý · tên cửa hàng · tỉnh". Tên cửa hàng do người ngoài nhập, nên em bỏ ký tự xuống dòng khỏi tiêu đề thư và mã hóa HTML trong nội dung thư. Thư gửi sau khi đã trả lời khách, nên lỗi gửi thư không làm mất đơn đăng ký.
+- Trang quản trị có thêm mục "Đăng ký đại lý": lọc theo trạng thái (Mới, Đang liên hệ, Đã ký, Không hợp tác), ghi chú nội bộ, số đơn mới hiện ở menu và trang tổng quan.
+
+**Kiểm thử.** Em thêm TC-85 (gửi đơn hợp lệ và 6 kiểu dữ liệu sai, kiểm tra tiêu đề thư) và TC-86 (nhân viên xem, lọc, đổi trạng thái; khách bị chặn). Kiểm thử trên trình duyệt thêm 4 bước: gửi form (bấm gửi khi form trống thì báo lỗi và đưa con trỏ về ô đầu tiên còn thiếu, gửi đủ thông tin thì báo đã nhận), mở mục "Đăng ký đại lý" trong trang quản trị, đổi trạng thái đơn vừa gửi, và kiểm tra trang đại lý không bị tràn ngang trên điện thoại. Trang đại lý cũng được thêm vào script rà soát.
+
+Khi chạy kiểm thử trên trình duyệt lần đầu, bước gửi form thất bại vì báo "Vui lòng nhập số điện thoại". Tài khoản khách trong kiểm thử không lưu số điện thoại nên ô này không được điền sẵn. Form làm đúng, nên em sửa kịch bản kiểm thử cho điền thêm số điện thoại. Bốn lỗi khác em gặp ở đợt này là lỗi 24 đến 27 ở mục 6.5. Ba lỗi giao diện em chỉ thấy khi mở ảnh chụp ra xem, kiểm thử tự động vẫn đạt.
+
+[Hình 5.22: Khu "Về DOCA PET" và ba nhóm khách hàng ở trang chủ — docs/images/47-trang-chu-gioi-thieu.png]
+[Hình 5.23: Khu "Năng lực cung ứng" và khối mời đăng ký đại lý — docs/images/48-nang-luc-cung-ung.png]
+[Hình 5.24: Thông tin doanh nghiệp ở trang giới thiệu, chưa điền thì ghi "Đang cập nhật" — docs/images/49-thong-tin-doanh-nghiep.png]
+[Hình 5.25: Đầu trang đăng ký đại lý — docs/images/50-trang-dai-ly.png]
+[Hình 5.26: Hàng có thể nhập (số món đếm từ cơ sở dữ liệu) và phần hỗ trợ đại lý — docs/images/51-dai-ly-hang-ho-tro.png]
+[Hình 5.27: Form đăng ký đại lý sau khi gửi, dữ liệu kiểm thử — docs/images/52-gui-dang-ky-dai-ly.png]
+[Hình 5.28: Mục "Đăng ký đại lý" trong trang quản trị, dữ liệu kiểm thử — docs/images/53-admin-dai-ly.png]
+
 ---
 
 ## Chương 6. Kiểm thử và triển khai
@@ -545,14 +581,14 @@ Chi tiết trong `docs/04-kiem-thu.md` và `docs/05-cai-dat-va-trien-khai.md`.
 
 ### 6.1. Kiểm thử tự động
 
-| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) | Thêm email báo đơn, quên mật khẩu, chuẩn bị bản demo (20/12/2026) | Giao diện trắng đen, nhóm đồ dùng (21/12/2026) |
-|---|---|---|---|---|---|
-| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip, nội dung email) | `npm test` | 19 / 19 đạt | 26 / 26 đạt | 34 / 34 đạt | 34 / 34 đạt |
-| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) | 44 / 44 đạt (TC-01 đến TC-84) | 45 / 45 đạt (thêm TC-54b) |
-| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 67 / 67 đạt | 73 / 73 đạt |
-| Rà soát các trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 23 trang, 0 lỗi | 25 trang, 0 lỗi | 25 trang, 0 lỗi |
+| Loại | Lệnh | Đợt đầu (15/12) | Cải tiến (16/12) | Email, mật khẩu, demo (20/12) | Trắng đen, đồ dùng (21/12) | Đại lý (21/12) |
+|---|---|---|---|---|---|---|
+| Kiểm thử đơn vị | `npm test` | 19 / 19 đạt | 26 / 26 đạt | 34 / 34 đạt | 34 / 34 đạt | 34 / 34 đạt |
+| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) | 44 / 44 đạt (TC-01 đến TC-84) | 45 / 45 đạt (thêm TC-54b) | 47 / 47 đạt (thêm TC-85, TC-86) |
+| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 67 / 67 đạt | 73 / 73 đạt | 77 / 77 đạt |
+| Rà soát các trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 23 trang, 0 lỗi | 25 trang, 0 lỗi | 25 trang, 0 lỗi | 26 trang, 0 lỗi |
 
-Ở cả bốn lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào. Ở lần thứ ba, em còn bật chế độ SQL chặt cho MariaDB trên máy (cùng các chế độ mà TiDB, cơ sở dữ liệu của bản demo, bật sẵn, xem mục 6.6) rồi chạy lại toàn bộ kiểm thử, và cũng đạt hết.
+Các ngày trong bảng đều thuộc năm 2026. Kiểm thử đơn vị gồm tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip và nội dung email. Ở cả năm lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào. Ở lần thứ ba, em còn bật chế độ SQL chặt cho MariaDB trên máy (cùng các chế độ mà TiDB, cơ sở dữ liệu của bản demo, bật sẵn, xem mục 6.6) rồi chạy lại toàn bộ kiểm thử, và cũng đạt hết.
 
 Kiểm thử API chạy trên một cơ sở dữ liệu riêng (`doca_pet_test`). Cơ sở dữ liệu này bị xóa và tạo lại mỗi lần chạy, nên không đụng đến dữ liệu đang dùng.
 
@@ -567,7 +603,7 @@ Một số test case em thấy có ý nghĩa nhất:
 | TC-53 | Đổi giá → đơn mới theo giá mới, đơn cũ giữ giá cũ |
 | TC-60 | Nhập `' OR 1=1 --` vào ô tìm đơn → không lỗi, không lộ toàn bộ đơn |
 
-Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8), ba bước cho quên mật khẩu (mục 5.9) và 6 bước cho hiệu ứng (mục 5.10).
+Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8), ba bước cho quên mật khẩu (mục 5.9) 6 bước cho hiệu ứng (mục 5.10) và 4 bước cho trang đăng ký đại lý (mục 5.11).
 
 ### 6.2. Rà soát giao diện, truy cập và hiệu năng (Phase 4)
 
@@ -644,8 +680,12 @@ Kết quả đối chiếu và danh sách việc cửa hàng cần làm trước
 | 21 | Mục Khách hàng trong trang quản trị không tải được khi MariaDB bật chế độ `ONLY_FULL_GROUP_BY` | Câu truy vấn `GROUP BY u.id` nhưng lấy thêm tên, email, số điện thoại. Cấu hình mặc định của MariaDB trên máy em không bật chế độ này nên không báo lỗi | Liệt kê đủ các cột trong `GROUP BY`. Chạy lại toàn bộ kiểm thử ở chế độ chặt |
 | 22 | Trên điện thoại, cuộn nhảy một lần qua nút "Thêm vào giỏ" thì thanh mua cố định không hiện | IntersectionObserver chỉ báo khi phần tử đổi trạng thái giao với màn hình. Đi thẳng từ dưới màn hình lên trên màn hình thì không lần nào "giao" | Đo vị trí nút mỗi lần cuộn, gộp theo khung hình |
 | 23 | Lệnh nạp dữ liệu trên cơ sở dữ liệu cũ báo `Unknown column 'group_name'` | Cột mới chỉ được thêm khi máy chủ khởi động, lệnh nạp dữ liệu chạy riêng | Lệnh nạp dữ liệu tự thêm cột còn thiếu trước khi ghi |
+| 24 | Trang đăng ký đại lý báo lỗi JavaScript, không hiện phần "Hàng có thể nhập" | Em gọi `window.DocaComponents`, nhưng biến này khai báo bằng `const` nên không gắn vào `window` | Gọi thẳng tên biến như các trang khác |
+| 25 | Bốn con số ở khu "Năng lực cung ứng" hiện bằng cỡ chữ nhỏ của dòng chú thích | Quy tắc CSS `.home-stats span` dành cho dòng chú thích áp luôn vào thẻ `span` chứa số đếm | Chỉ áp cho `span` con trực tiếp của mỗi ô |
+| 26 | Các ô chọn nhóm hàng và đăng ký kinh doanh trong form đại lý xếp dọc, cách nhau xa | Lớp `.field` dùng chung cho mọi ô nhập đặt kiểu flex theo cột | Cho riêng nhóm ô chọn xếp theo hàng |
+| 27 | Thông báo "Đã nhận đăng ký" không có nền, nằm sát nút Gửi | Màu của thông báo form nằm trong `account.css`, trang đại lý không nạp file này | Thêm kiểu cho thông báo trong `dealer.css` |
 
-Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp. Lỗi 21 có từ đầu nhưng không lộ ra, vì cấu hình mặc định của MariaDB trên máy em không bật chế độ chặt. Em tìm ra khi cố ý bật chế độ này để thử trước cho bản demo. Sau đó, khi chạy câu truy vấn cũ trên TiDB thật, em thấy TiDB không báo lỗi: TiDB nhận ra `u.id` là khóa chính nên các cột còn lại chỉ có một giá trị cho mỗi nhóm. Như vậy lỗi này không làm hỏng bản demo, nhưng sẽ làm hỏng trang quản trị nếu cửa hàng chạy trên một máy chủ MariaDB bật chế độ chặt. Em giữ bản sửa vì nó chạy đúng ở cả hai nơi. Em cũng rút ra là chế độ giả lập chỉ gần giống chứ không giống hệt cơ sở dữ liệu thật, nên vẫn phải thử trên nơi chạy thật. Lỗi 22 do kiểm thử trên trình duyệt tìm ra: bước kiểm tra thanh mua trên điện thoại thất bại khi em chạy lại bộ kiểm thử ở đợt này. Lỗi 23 em gặp ngay lần đầu chạy lệnh nạp dữ liệu sau khi thêm cột mới.
+Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp. Lỗi 21 có từ đầu nhưng không lộ ra, vì cấu hình mặc định của MariaDB trên máy em không bật chế độ chặt. Em tìm ra khi cố ý bật chế độ này để thử trước cho bản demo. Sau đó, khi chạy câu truy vấn cũ trên TiDB thật, em thấy TiDB không báo lỗi: TiDB nhận ra `u.id` là khóa chính nên các cột còn lại chỉ có một giá trị cho mỗi nhóm. Như vậy lỗi này không làm hỏng bản demo, nhưng sẽ làm hỏng trang quản trị nếu cửa hàng chạy trên một máy chủ MariaDB bật chế độ chặt. Em giữ bản sửa vì nó chạy đúng ở cả hai nơi. Em cũng rút ra là chế độ giả lập chỉ gần giống chứ không giống hệt cơ sở dữ liệu thật, nên vẫn phải thử trên nơi chạy thật. Lỗi 22 do kiểm thử trên trình duyệt tìm ra: bước kiểm tra thanh mua trên điện thoại thất bại khi em chạy lại bộ kiểm thử ở đợt này. Lỗi 23 em gặp ngay lần đầu chạy lệnh nạp dữ liệu sau khi thêm cột mới. Lỗi 24 do script chụp ảnh ghi lại lỗi trên console. Lỗi 25, 26, 27 em thấy khi xem ảnh chụp, lúc đó kiểm thử tự động vẫn đạt hết, giống như lỗi 6, 7, 8 ở đợt đầu.
 
 ### 6.6. Môi trường và triển khai
 
@@ -688,6 +728,8 @@ Kết quả kiểm tra trên link (không đăng nhập, không đặt đơn):
 
 Ngày 21/12/2026, sau khi đổi giao diện (mục 5.10), em nạp lại dữ liệu lên TiDB bằng lệnh nạp dữ liệu thường (không xóa cơ sở dữ liệu): 126 sản phẩm, 15 danh mục đang hiện. Render tự cập nhật sau khi mã lên nhánh `main`. Em mở lại 14 trang trên link, ở khổ máy tính và điện thoại, mỗi trang thử cả khi bật và khi tắt hiệu ứng. Không có lỗi JavaScript, không có request lỗi, không trang nào bị tràn ngang. Trên trang chủ có 8 ô danh mục, menu đồ dùng có 4 nhóm với 11 danh mục con, 20 ảnh minh họa tải được. Bấm "Thêm vào giỏ" thì ảnh bay vào giỏ và giỏ hàng mở ra.
 
+Cũng ngày 21/12/2026, sau khi thêm trang đăng ký đại lý (mục 5.11), em đẩy mã lên `main` và đợi Render cập nhật. Bảng `dealer_applications` được tạo tự động khi máy chủ khởi động lại, không cần nạp lại dữ liệu. Em mở trang đăng ký đại lý, trang giới thiệu và trang chủ ở khổ máy tính và điện thoại: không có lỗi JavaScript, không bị tràn ngang, phần "Hàng có thể nhập" hiện đúng số món đọc từ TiDB (100 món ăn, 26 món đồ dùng). Bấm gửi khi form trống thì báo lỗi đúng. Gửi dữ liệu sai thẳng lên API thì bị từ chối (400), gọi API quản trị khi chưa đăng nhập bị chặn (401). Em không gửi đơn thật lên bản demo để không tạo dữ liệu giả.
+
 Thời gian thức dậy sau khi máy chủ ngủ: [ ]. Đăng nhập trang quản trị trên bản demo: [ ]
 
 Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản MySQL khác cài sẵn chiếm, nên MySQL của XAMPP không khởi động được. Em đổi XAMPP sang cổng 3307 và khai báo `DB_PORT=3307` trong `.env`.
@@ -699,15 +741,16 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 ### 7.1. Kết quả
 
 - Website chạy được: khách đặt hàng thì đơn vào cơ sở dữ liệu, nhân viên thấy và xử lý trong trang quản trị.
-- 16 trang bán hàng, 1 trang quản trị 10 mục, 53 đường dẫn API, 12 bảng dữ liệu.
-- 79 kiểm thử tự động (34 đơn vị, 45 API), 73 bước kiểm thử trên trình duyệt, 1 script rà soát 25 trang ở 3 khổ màn hình.
+- 17 trang bán hàng, 1 trang quản trị 11 mục, 56 đường dẫn API, 13 bảng dữ liệu.
+- 81 kiểm thử tự động (34 đơn vị, 47 API), 77 bước kiểm thử trên trình duyệt, 1 script rà soát 26 trang ở 3 khổ màn hình.
 - Bản demo trên mạng chạy tại https://doca-pet.onrender.com (Render và TiDB Cloud, mục 6.6).
 - Khách quên mật khẩu tự đặt lại được qua link gửi email; đổi mật khẩu thì các máy khác bị đăng xuất.
 - Cửa hàng nhận email mỗi khi có đơn mới, bấm từ thư là mở đúng đơn trong trang quản trị (cần điền cấu hình email trong `.env`).
 - Giao diện thống nhất một bộ màu, chữ, header, footer và giỏ hàng trên mọi trang; trang sản phẩm có dữ liệu cho Google và mạng xã hội.
 - Giao diện trắng đen với một màu nhấn, hiệu ứng khi cuộn và khi thêm vào giỏ (tắt khi máy bật giảm chuyển động); 15 danh mục, trong đó 11 danh mục đồ dùng chia 4 nhóm, sửa nhóm được ở trang quản trị (mục 5.10).
+- Trang chủ nói rõ DOCA PET là ai, bán cho những nhóm khách nào và cung ứng được gì; trang giới thiệu có thông tin doanh nghiệp; cửa hàng, phòng khám, spa đăng ký làm đại lý được trên website và nhân viên theo dõi đơn trong trang quản trị (mục 5.11). Bán lẻ online và giá vẫn giữ nguyên.
 - Nội dung chưa có căn cứ đã được bỏ và liệt kê lại để cửa hàng duyệt.
-- Tài liệu: khảo sát và yêu cầu, thiết kế, API, kiểm thử, cài đặt và triển khai, hướng dẫn sử dụng cho khách và cho quản trị viên; đánh giá hiện trạng, kế hoạch giao diện, danh sách nội dung cần xác nhận, tổng kết đợt cải tiến (`docs/07` đến `docs/10`), nguồn ảnh minh họa (`docs/11`).
+- Tài liệu: khảo sát và yêu cầu, thiết kế, API, kiểm thử, cài đặt và triển khai, hướng dẫn sử dụng cho khách và cho quản trị viên; đánh giá hiện trạng, kế hoạch giao diện, danh sách nội dung cần xác nhận, tổng kết đợt cải tiến (`docs/07` đến `docs/10`), nguồn ảnh minh họa (`docs/11`), nội dung trang giới thiệu và đại lý (`docs/12`).
 - Mã nguồn đã được gộp vào nhánh `main` và đẩy lên GitHub.
 
 ### 7.2. Chưa hoàn thành
@@ -723,6 +766,8 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 | Ảnh sản phẩm thật | Đang dùng ảnh nguyên liệu từ Unsplash cho đồ ăn, ảnh minh họa Unsplash hoặc ảnh vẽ cho sản phẩm mẫu. Chờ cửa hàng chụp ảnh |
 | Hàng đồ dùng thật | 26 sản phẩm đồ dùng hiện có đều là hàng mẫu, giá và tồn kho giả định. Chờ cửa hàng gửi danh sách hàng sẽ bán |
 | Trang chính sách giao hàng, đổi trả, bảo mật | Chờ cửa hàng gửi nội dung |
+| Chính sách đại lý | Trang đại lý đang ghi "thỏa thuận trong hợp đồng". Chờ cửa hàng chốt chiết khấu, số lượng nhập tối thiểu, khu vực, sản lượng cung ứng; danh sách trong `docs/12` mục 4 |
+| Tên doanh nghiệp, mã số thuế | Trang giới thiệu đang ghi "Đang cập nhật", chờ cửa hàng điền vào `.env` |
 | Nội dung cần cửa hàng xác nhận | Số liệu dinh dưỡng từng món, mức phí giao, quy trình và thời hạn bảo quản; liệt kê trong `docs/09` |
 | Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền. Đã có bản demo miễn phí tại https://doca-pet.onrender.com (Render và TiDB Cloud, mục 6.6), nhưng gói miễn phí có giới hạn, không dùng để bán hàng thật |
 | Khảo sát có số liệu | [ ] |
@@ -747,6 +792,7 @@ Theo yêu cầu của doanh nghiệp và nhà trường, em ghi lại các phầ
 | Chuẩn bị bản demo trên mạng (mục 6.6) | AI tra cứu điều kiện các gói miễn phí, đề xuất Render và TiDB Cloud, sửa mã và viết hướng dẫn | [ví dụ: em tự tạo tài khoản Render, TiDB Cloud, điền cấu hình, mở link kiểm tra ...] |
 | Quên mật khẩu (mục 5.9) | AI viết mã, kiểm thử và tài liệu; AI đề xuất thêm việc đăng xuất máy khác khi đổi mật khẩu | [ví dụ: em tự thử quên mật khẩu bằng email thật, mở link trên điện thoại ...] |
 | Giao diện trắng đen, nhóm đồ dùng, hiệu ứng (mục 5.10) | AI đưa ra 4 câu hỏi cần chốt, viết mã, chọn ảnh Unsplash và lọc ảnh có logo, đo tương phản, viết kiểm thử | [ví dụ: em chọn phương án cho 4 câu hỏi, xem ảnh chụp từng trang, tự thử trên điện thoại ...] |
+| Giới thiệu doanh nghiệp, đăng ký đại lý (mục 5.11) | AI so yêu cầu mới với website, đưa ra 4 câu hỏi, tìm nguồn tham khảo, viết nội dung đề xuất, mã, kiểm thử và `docs/12` | [ví dụ: em hỏi doanh nghiệp 4 câu hỏi, đọc lại nội dung trang đại lý, gửi thử form ...] |
 | Email báo đơn mới (mục 5.8) | AI viết mã gửi thư, kiểm thử và tài liệu | [ví dụ: em tự tạo mật khẩu ứng dụng Gmail, chạy `npm run mail:test`, đặt thử một đơn và kiểm tra thư ...] |
 
 Cách em kiểm soát việc dùng AI: [ví dụ: không chấp nhận mã khi chưa chạy kiểm thử; tự tay làm lại luồng đặt hàng trên trình duyệt; đọc và ghi chú lại các tệp quan trọng như `services/orders.js`, `services/pricing.js`, `middleware/auth.js`; với những đoạn chưa hiểu thì hỏi lại hoặc tra tài liệu ...]
@@ -798,6 +844,7 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Danh sách nội dung cần xác nhận trong `docs/09-noi-dung-can-xac-nhan.md`, nhất là số liệu dinh dưỡng từng món.
 - Phân quyền giữa nhân viên và quản trị viên đã hợp lý chưa.
 - Có nên bắt buộc khách đăng nhập khi đặt hàng không.
+- Nội dung trang đăng ký đại lý (nhóm khách nhận làm đại lý, các ý hỗ trợ, các bước hợp tác) có đúng với cách cửa hàng muốn làm không; các mục cần chốt trong `docs/12` mục 4.
 
 ---
 
@@ -807,9 +854,9 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 
 Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản giao diện tĩnh, đơn chỉ nằm trên máy khách, sang một hệ thống có máy chủ và cơ sở dữ liệu. Cửa hàng nhận được đơn, quản lý được giá, kho và mã giảm giá. Các phần quan trọng như tính tiền, trừ kho và phân quyền đều có kiểm thử tự động đi kèm.
 
-Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, email báo đơn mới cho cửa hàng, và chức năng quên mật khẩu cho khách. Cuối kỳ, website đổi sang giao diện trắng đen, có thêm các nhóm đồ dùng cho thú cưng (đang là hàng mẫu) và hiệu ứng khi dùng. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
+Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, email báo đơn mới cho cửa hàng, và chức năng quên mật khẩu cho khách. Cuối kỳ, website đổi sang giao diện trắng đen, có thêm các nhóm đồ dùng cho thú cưng (đang là hàng mẫu) và hiệu ứng khi dùng. Theo yêu cầu mới của doanh nghiệp, website vừa bán lẻ vừa giới thiệu được công ty, và có trang để cửa hàng khác đăng ký làm đại lý. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
 
-Website chưa được đưa lên máy chủ thật. Em đã đưa một bản demo miễn phí lên mạng (https://doca-pet.onrender.com) để thầy cô và doanh nghiệp xem thử. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, danh sách hàng đồ dùng thật, và một số nội dung đang chờ cửa hàng xác nhận.
+Website chưa được đưa lên máy chủ thật. Em đã đưa một bản demo miễn phí lên mạng (https://doca-pet.onrender.com) để thầy cô và doanh nghiệp xem thử. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, danh sách hàng đồ dùng thật, chính sách đại lý, và một số nội dung đang chờ cửa hàng xác nhận.
 
 ### 8.2. Hướng phát triển
 
@@ -822,6 +869,7 @@ Website chưa được đưa lên máy chủ thật. Em đã đưa một bản d
 7. Xuất báo cáo tồn kho ra file (báo cáo doanh thu đã xuất được CSV, xem mục 5.7).
 8. Thay ảnh minh họa bằng ảnh sản phẩm thật lưu trên máy chủ của cửa hàng; làm trang chính sách khi có nội dung.
 9. Thay 26 sản phẩm mẫu bằng hàng đồ dùng thật; với nhóm Sức khỏe, nhập thành phần và hướng dẫn theo nhãn sản phẩm thật.
+10. Khi cửa hàng chốt chính sách đại lý: ghi điều kiện lên trang đại lý, sau đó có thể làm tài khoản đại lý để xem giá nhập và đặt hàng ngay trên website.
 
 ---
 
@@ -848,7 +896,9 @@ Website chưa được đưa lên máy chủ thật. Em đã đưa một bản d
 19. Unsplash. *Unsplash License*. https://unsplash.com/license
 20. MDN Web Docs. *prefers-reduced-motion*. https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
 21. MDN Web Docs. *Intersection Observer API*. https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API
-22. [ ]
+22. Quốc hội. *Luật Thương mại số 36/2005/QH11*, Điều 167 (Bên giao đại lý, bên đại lý), trích qua: ACC Group. *Mở đại lý bán thức ăn cho mèo*. https://accgroup.vn/mo-dai-ly-ban-thuc-an-cho-meo
+23. Sapo. *Đại lý Sapo*. https://www.sapo.vn/blog/dai-ly-sapo
+24. [ ]
 
 ---
 
@@ -880,6 +930,7 @@ Kế hoạch 8 tuần theo người hướng dẫn. Cột thời gian và trạn
 | Phase 5 | Rà soát cuối | `docs/10` | [ ] | [ ] |
 | Sau Phase 5 | Nén gzip, chuyển 7 trang phụ sang CSS mới, email báo đơn mới, quên mật khẩu, chuẩn bị bản demo trên mạng | `npm test`, `docs/05` mục 2 | [ ] | [ ] |
 | Cuối kỳ | Giao diện trắng đen, nhóm đồ dùng, ảnh minh họa, hiệu ứng (mục 5.10) | `docs/08` mục 9, `docs/11` | 21/12/2026 | [ ] |
+| Cuối kỳ | Giới thiệu doanh nghiệp, đăng ký đại lý theo yêu cầu mới (mục 5.11) | `dai-ly.html`, `docs/12` | 21/12/2026 | [ ] |
 
 ### Phụ lục B. Cài đặt nhanh
 
@@ -906,6 +957,7 @@ Thư mục `docs/images/`:
 - ảnh 30–37: giao diện sau đợt cải tiến, gồm trang chủ, thực đơn, chi tiết, thanh toán, tài khoản, báo cáo doanh thu và hai trang ở khổ điện thoại;
 - ảnh 38: email báo đơn mới, dựng từ dữ liệu kiểm thử;
 - ảnh 39–40: trang Quên mật khẩu và trang Đặt mật khẩu mới;
-- ảnh 41–46: giao diện trắng đen (mục 5.10), gồm trang chủ, menu đồ dùng, khu đồ dùng, lọc theo nhóm, sản phẩm nhóm Sức khỏe và trang chủ trên điện thoại.
+- ảnh 41–46: giao diện trắng đen (mục 5.10), gồm trang chủ, menu đồ dùng, khu đồ dùng, lọc theo nhóm, sản phẩm nhóm Sức khỏe và trang chủ trên điện thoại;
+- ảnh 47–54: giới thiệu doanh nghiệp và đăng ký đại lý (mục 5.11), gồm hai khu mới ở trang chủ, thông tin doanh nghiệp, trang đại lý, form sau khi gửi, mục quản trị và trang đại lý trên điện thoại.
 
-Ảnh 01–23 chụp ở cuối đợt đầu, ảnh 30–40 chụp trước khi đổi sang trắng đen, nên vẫn là giao diện cũ. Ảnh chụp đủ 25 trang ở 3 khổ màn hình được tạo lại mỗi lần chạy `npm run test:audit`, nằm trong `server/tests/e2e/shots/audit/`.
+Ảnh 01–23 chụp ở cuối đợt đầu, ảnh 30–40 chụp trước khi đổi sang trắng đen, nên vẫn là giao diện cũ. Ảnh chụp đủ 26 trang ở 3 khổ màn hình được tạo lại mỗi lần chạy `npm run test:audit`, nằm trong `server/tests/e2e/shots/audit/`.
