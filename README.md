@@ -121,7 +121,7 @@ Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ
 
 - 100 món ăn và ảnh minh họa: `server/database/seed/catalog-data.js`. Ảnh lấy theo nguyên liệu chính trong tên món, từ Unsplash (`INGREDIENT_PHOTOS`, `NAME_KEYWORDS`, `IMAGE_OVERRIDES` ở đầu tệp). Món PAT-C09 chưa có ảnh phù hợp nên dùng ảnh chung.
 - 26 sản phẩm mã `MAU-...`, tên có chữ "(mẫu)", thuộc 11 danh mục con gom thành 4 nhóm (Phụ kiện & đồ dùng, Vệ sinh, Sức khỏe, Đồ chơi; cột `categories.group_name`, sửa được ở trang quản trị): chỉ để thử giao diện và chức năng, giá và tồn kho là giả định, không phải hàng thật. Ẩn hoặc xóa trước khi bán thật, nhập hàng thật ở trang quản trị.
-- Ảnh của 20 sản phẩm mẫu là ảnh minh họa lấy từ Unsplash (giấy phép Unsplash), trang sản phẩm ghi "Ảnh minh họa"; 6 món chưa có ảnh hợp dùng ảnh vẽ trong `assets/fallback`. Nguồn từng ảnh: [docs/11-nguon-anh.md](docs/11-nguon-anh.md). Không lấy ảnh từ trang của cửa hàng khác.
+- Ảnh của 17 sản phẩm mẫu là ảnh minh họa lấy từ Unsplash (giấy phép Unsplash), ưu tiên ảnh chụp cận đồ vật, trang sản phẩm ghi "Ảnh minh họa"; 9 món chưa có ảnh khớp tên dùng ảnh vẽ trong `assets/fallback`. Nguồn từng ảnh: [docs/11-nguon-anh.md](docs/11-nguon-anh.md). Không lấy ảnh từ trang của cửa hàng khác.
 - Nhóm Sức khỏe (Phòng ve rận, Vitamin & men tiêu hóa) chỉ dành cho hàng không kê đơn. Trang sản phẩm của nhóm này luôn có lưu ý hỏi bác sĩ thú y; web không ghi liều dùng, thành phần lấy theo nhãn sản phẩm thật khi nhập hàng.
 - Website chưa có chức năng đánh giá sản phẩm; phần đánh giá minh họa cũ đã được bỏ.
 - Các câu tiếp thị và số liệu chưa được cửa hàng xác nhận được liệt kê trong `docs/09-noi-dung-can-xac-nhan.md`.
