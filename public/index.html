@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>DOCA PET — Bếp ăn chó mèo</title>
-  <meta name="description" content="Pate nấu chậm, hạt sấy lạnh, súp thưởng và bánh thưởng cho chó mèo. Mỗi món ghi rõ nguyên liệu chính, quy cách và cách bảo quản.">
+  <meta name="description" content="Pate nấu chậm, hạt sấy lạnh, đồ thưởng cùng đồ dùng, cát vệ sinh, đồ chơi và sản phẩm chăm sóc cho chó mèo. Mỗi món ghi rõ quy cách và cách dùng.">
   <!-- Bản xem trước khi dán link vào Zalo, Messenger, Facebook -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="DOCA PET">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:title" content="DOCA PET — Bếp ăn chó mèo">
-  <meta property="og:description" content="Pate nấu chậm, hạt sấy lạnh, súp thưởng và bánh thưởng cho chó mèo. Mỗi món ghi rõ nguyên liệu chính, quy cách và cách bảo quản.">
+  <meta property="og:description" content="Pate nấu chậm, hạt sấy lạnh, đồ thưởng cùng đồ dùng, cát vệ sinh, đồ chơi và sản phẩm chăm sóc cho chó mèo. Mỗi món ghi rõ quy cách và cách dùng.">
 
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/motion.css">
   <link rel="stylesheet" href="/css/home.css">
 </head>
 <body>
@@ -28,7 +29,7 @@
   <main id="main">
     <!-- 1. Hero: video giữ tới khi có ảnh sản phẩm thật (xem README) -->
     <section class="hero-video" id="hero-video" aria-labelledby="hero-heading">
-      <div class="hero-media" aria-hidden="true">
+      <div class="hero-media" aria-hidden="true" data-parallax="0.35">
         <img class="hero-media-still"
              src="https://images.unsplash.com/photo-1591946559594-8c6d3b7391eb?auto=format&fit=crop&w=1920&q=80"
              srcset="https://images.unsplash.com/photo-1591946559594-8c6d3b7391eb?auto=format&fit=crop&w=640&q=80 640w,
@@ -46,12 +47,12 @@
       </div>
 
       <div class="container hero-video-inner">
-        <div class="hero-video-copy">
-          <h1 id="hero-heading">Pate nấu chậm, hạt sấy lạnh và đồ thưởng cho chó mèo</h1>
-          <p class="hero-lead">Mỗi món ghi rõ nguyên liệu chính, quy cách và cách bảo quản. Chưa biết cho bé ăn bao nhiêu thì tính khẩu phần theo cân nặng trước khi đặt.</p>
+        <div class="hero-video-copy mo-intro" data-parallax="0.18" data-parallax-fade>
+          <h1 id="hero-heading">Bữa ngon và đồ dùng cho chó mèo</h1>
+          <p class="hero-lead">Pate nấu chậm, hạt sấy lạnh, đồ thưởng, cùng cát vệ sinh, đồ dùng, đồ chơi và sản phẩm chăm sóc. Chưa biết cho bé ăn bao nhiêu thì tính khẩu phần theo cân nặng trước khi đặt.</p>
           <div class="hero-actions">
-            <a href="/collections.html" class="btn btn-primary btn-lg">Xem thực đơn</a>
-            <a href="/khau-phan.html" class="btn btn-glass btn-lg">Tính khẩu phần</a>
+            <a href="/collections.html" class="btn btn-light btn-lg" data-magnetic>Xem thực đơn</a>
+            <a href="/khau-phan.html" class="btn btn-glass btn-lg" data-magnetic>Tính khẩu phần</a>
           </div>
         </div>
         <button type="button" class="hero-video-toggle" id="hero-video-toggle" aria-pressed="false" hidden>
@@ -61,6 +62,25 @@
       </div>
     </section>
 
+    <!-- Dải chữ chạy: chỉ liệt kê nhóm hàng có thật trên web. Có nút tạm dừng (WCAG 2.2.2) -->
+    <div class="marquee" aria-label="Các nhóm hàng">
+      <button type="button" class="marquee-toggle" data-marquee-toggle aria-pressed="false" aria-label="Tạm dừng dải chữ">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14"/></svg>
+      </button>
+      <div class="marquee-viewport">
+        <div class="marquee-track">
+          <ul class="marquee-group">
+            <li>Pate nấu chậm</li><li>Hạt sấy lạnh</li><li>Súp &amp; bánh thưởng</li><li>Đồ dùng</li>
+            <li>Cát vệ sinh</li><li>Sức khỏe</li><li>Tắm &amp; chăm sóc</li><li>Đồ chơi</li>
+          </ul>
+          <ul class="marquee-group" aria-hidden="true">
+            <li>Pate nấu chậm</li><li>Hạt sấy lạnh</li><li>Súp &amp; bánh thưởng</li><li>Đồ dùng</li>
+            <li>Cát vệ sinh</li><li>Sức khỏe</li><li>Tắm &amp; chăm sóc</li><li>Đồ chơi</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
     <!-- 2. Mua theo danh mục: ô danh mục sinh từ CSDL -->
     <section class="home-section" aria-labelledby="cat-heading">
       <div class="container">
@@ -68,11 +88,11 @@
           <h2 id="cat-heading">Mua theo danh mục</h2>
         </div>
         <div class="pet-shortcuts">
-          <a href="/collections.html?pet=dog" class="pet-shortcut">
+          <a href="/collections.html?pet=dog" class="pet-shortcut" data-tilt data-spotlight>
             <span class="pet-shortcut-label">Cho chó</span>
             <span class="pet-shortcut-count" data-pet-count="cho"></span>
           </a>
-          <a href="/collections.html?pet=cat" class="pet-shortcut">
+          <a href="/collections.html?pet=cat" class="pet-shortcut" data-tilt data-spotlight>
             <span class="pet-shortcut-label">Cho mèo</span>
             <span class="pet-shortcut-count" data-pet-count="meo"></span>
           </a>
@@ -91,6 +111,30 @@
           <a href="/collections.html" class="text-link">Xem tất cả</a>
         </div>
         <div class="p-grid" id="homePicks" aria-busy="true"></div>
+      </div>
+    </section>
+
+    <!-- 3b. Đồ dùng: các danh mục ngoài thức ăn (is_food = 0), lọc theo nhóm, băng trượt ngang -->
+    <section class="home-section home-section-dark" id="homeGearSection" aria-labelledby="gear-heading" hidden>
+      <div class="container">
+        <div class="home-head">
+          <div>
+            <p class="home-eyebrow">Ngoài bữa ăn</p>
+            <h2 id="gear-heading">Đồ dùng cho chó mèo</h2>
+          </div>
+          <a href="/collections.html" class="text-link" id="gearAllLink">Xem tất cả</a>
+        </div>
+        <div class="gear-tabs" id="gearTabs" role="group" aria-label="Lọc theo nhóm"></div>
+        <div class="gear-rail-wrap">
+          <button type="button" class="gear-nav is-prev" id="gearPrev" aria-label="Xem các món trước" disabled>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+          <ul class="gear-rail" id="gearRail" aria-live="polite"></ul>
+          <button type="button" class="gear-nav is-next" id="gearNext" aria-label="Xem các món tiếp theo">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <p class="gear-note" id="gearNote" hidden></p>
       </div>
     </section>
 
@@ -191,5 +235,6 @@
   <script src="/js/components.js"></script>
   <script src="/js/home.js"></script>
   <script src="/js/hero-video.js"></script>
+  <script src="/js/motion.js" defer></script>
 </body>
 </html>

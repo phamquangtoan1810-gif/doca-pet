@@ -14,7 +14,7 @@ async function homepage({ b, check, shot }) {
     const tiles = await b.evaluate('document.querySelectorAll("#homeCategories .cat-tile").length');
     const picks = await b.evaluate('document.querySelectorAll("#homePicks .p-card").length');
     const h1 = await b.evaluate('document.querySelectorAll("h1").length');
-    if (tiles !== 6 || picks > 8 || h1 !== 1) throw new Error(`danh mục ${tiles}, gợi ý ${picks}, h1 ${h1}`);
+    if (tiles !== 9 || picks > 8 || h1 !== 1) throw new Error(`danh mục ${tiles}, gợi ý ${picks}, h1 ${h1}`);
     return `${tiles} danh mục, ${picks} món gợi ý`;
   });
   await check('Trang chủ: khu "Đang giảm giá" ẩn khi chưa món nào có giá so sánh', async () => {
@@ -35,6 +35,61 @@ async function homepage({ b, check, shot }) {
     await b.go('/index.html#khau-phan', 'hash cũ');
     await b.waitFor('location.pathname === "/khau-phan.html"');
     return 'chuyển tới /khau-phan.html';
+  });
+}
+
+// Hiệu ứng (js/motion.js): chỉ bật khi máy cho phép chuyển động; các kịch bản khác chạy ở chế độ giảm chuyển động
+async function motionEffects({ b, check, shot, sleep }) {
+  await check('Hiệu ứng: bật khi máy cho phép chuyển động, thẻ hiện dần khi cuộn tới', async () => {
+    await b.motion(true);
+    await b.go('/index.html', 'hiệu ứng');
+    await b.waitFor('document.documentElement.classList.contains("mo-on") && document.querySelectorAll("#gearRail .p-card").length > 0');
+    const hiddenBefore = await b.evaluate('document.querySelectorAll("#gearRail .p-card.mo-reveal:not(.is-in)").length');
+    await b.evaluate('document.getElementById("homeGearSection").scrollIntoView({ block: "center" })');
+    await b.waitFor('[...document.querySelectorAll("#gearRail .p-card")].slice(0, 3).every((c) => getComputedStyle(c).opacity === "1")', 4000);
+    const bar = await b.evaluate('getComputedStyle(document.querySelector(".mo-progress")).transform');
+    if (!hiddenBefore) throw new Error('thẻ dưới màn hình không được ẩn chờ hiện dần');
+    if (bar === 'none' || bar.startsWith('matrix(0,')) throw new Error('thanh tiến độ không chạy: ' + bar);
+    return `${hiddenBefore} thẻ chờ hiện, cuộn tới thì hiện đủ; thanh tiến độ chạy`;
+  });
+  await shot('05b-hieu-ung-do-dung');
+  await check('Hiệu ứng: ảnh bay vào giỏ, rồi mở ngăn kéo giỏ hàng', async () => {
+    await b.evaluate('localStorage.clear()');
+    await b.evaluate('document.querySelector("#gearRail [data-card-add]").click()');
+    await b.waitFor('!!document.querySelector(".mo-fly")', 1500);
+    await b.waitFor('!document.querySelector(".mo-fly") && document.getElementById("cartDrawer").classList.contains("is-open") && document.querySelectorAll("#cartDrawer .cart-line").length === 1', 4000);
+    await b.evaluate('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+    return 'ảnh bay, ngăn kéo mở với 1 dòng';
+  });
+  await check('Dải chữ chạy có nút tạm dừng', async () => {
+    await b.evaluate('window.scrollTo(0, 0); document.querySelector("[data-marquee-toggle]").click()');
+    const state = await b.evaluate('[document.querySelector("[data-marquee-toggle]").getAttribute("aria-pressed"), getComputedStyle(document.querySelector(".marquee-track")).animationPlayState].join(" ")');
+    if (state !== 'true paused') throw new Error(state);
+    return 'bấm nút: dừng';
+  });
+  await check('Menu "Đồ dùng & chăm sóc": mở bằng bàn phím, Esc đóng và trả focus', async () => {
+    await b.evaluate('document.querySelector(".nav-mega-btn").focus(); document.querySelector(".nav-mega-btn").click()');
+    await b.waitFor('!document.getElementById("navMegaPanel").hidden');
+    const items = await b.evaluate('document.querySelectorAll("#navMegaPanel .nav-mega-item").length');
+    await b.evaluate('document.querySelector(".nav-mega-btn").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
+    const closed = await b.evaluate('document.getElementById("navMegaPanel").hidden && document.activeElement === document.querySelector(".nav-mega-btn")');
+    if (items !== 5 || !closed) throw new Error(`mục ${items}, đóng ${closed}`);
+    return `${items} nhóm, Esc đóng`;
+  });
+  await check('Nhóm Sức khỏe: trang sản phẩm có lưu ý hỏi bác sĩ thú y', async () => {
+    await b.go('/product.html?id=dp-116', 'sức khỏe');
+    await b.waitFor('!!document.getElementById("healthNote")');
+    const text = await b.evaluate('document.getElementById("healthNote").textContent');
+    if (!text.includes('bác sĩ thú y')) throw new Error(text);
+    return 'có lưu ý';
+  });
+  await check('Máy bật "giảm chuyển động": không có hiệu ứng', async () => {
+    await b.motion(false);
+    await b.go('/index.html', 'giảm chuyển động');
+    await b.waitFor('!!window.DocaMotion && document.querySelectorAll("#homePicks .p-card").length > 0');
+    const on = await b.evaluate('document.documentElement.classList.contains("mo-on") || DocaMotion.enabled || !!document.querySelector(".mo-reveal, .mo-top")');
+    if (on) throw new Error('hiệu ứng vẫn bật');
+    return 'trang đứng yên';
   });
 }
 
@@ -181,7 +236,7 @@ async function catalogPages({ b, check, shot }) {
     const boxes = await b.evaluate('document.querySelectorAll(\'input[name="category"]\').length');
     const checked = await b.evaluate('document.querySelector(\'input[name="category"][value="pate"]\').checked');
     await shot('07-thuc-don');
-    if (boxes !== 6 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
+    if (boxes !== 9 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
     return await b.evaluate('document.getElementById("productCount").textContent') + ' món pate';
   });
   await check('Trang chi tiết món dp-001', async () => {
@@ -743,4 +798,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, mobile];
+module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, mobile];

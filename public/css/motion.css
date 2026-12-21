@@ -1,0 +1,234 @@
+/* ==========================================================================
+   DOCA PET — Hiệu ứng trải nghiệm. Nạp sau layout.css trên mọi trang khách.
+   Phần cần JS (hiện dần khi cuộn, ảnh bay vào giỏ...) chỉ bật khi js/motion.js gắn lớp
+   .mo-on lên <html>. motion.js không gắn lớp này khi máy bật "giảm chuyển động"
+   (prefers-reduced-motion), nên khách nhạy cảm với chuyển động thấy trang đứng yên.
+   Chỉ animate opacity và transform: không đẩy bố cục, không làm tăng CLS.
+   ========================================================================== */
+
+/* ---------- Chuyển trang mượt (Chrome/Edge 126+, trình duyệt khác bỏ qua) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: mo-page-out 160ms ease-in both; }
+  ::view-transition-new(root) { animation: mo-page-in 360ms var(--ease-out) both; }
+}
+@keyframes mo-page-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes mo-page-in { from { opacity: 0; transform: translateY(16px); } }
+
+/* ---------- Thanh tiến độ đọc trang ---------- */
+.mo-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 120;
+  height: 3px;
+  background: var(--c-accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* ---------- Header khi đã cuộn: đổ bóng, nền mờ (không đổi chiều cao để tránh xô lệch bố cục) ---------- */
+.mo-on .doca-header { transition: box-shadow 0.3s ease, background-color 0.3s ease; }
+.mo-on .doca-header.is-scrolled {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(1.4) blur(10px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- Gạch chân chạy ra khi rê chuột vào danh mục ---------- */
+.mo-on .header-nav a:not(.nav-mega-item),
+.mo-on .nav-mega-btn { position: relative; }
+.mo-on .header-nav a:not(.nav-mega-item)::after,
+.mo-on .nav-mega-btn::after {
+  content: "";
+  position: absolute;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: -2px;
+  height: 2px;
+  background: var(--c-ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.35s var(--ease-out);
+}
+.mo-on .header-nav a:not(.nav-mega-item):hover::after,
+.mo-on .nav-mega-btn:hover::after { transform: scaleX(1); }
+.mo-on .nav-mega-panel:not([hidden]) { animation: mo-drop 0.32s var(--ease-out) both; }
+.mo-on .nav-mega-panel:not([hidden]) .nav-mega-list > li { animation: mo-rise 0.45s var(--ease-out) both; }
+.mo-on .nav-mega-list > li:nth-child(2) { animation-delay: 40ms; }
+.mo-on .nav-mega-list > li:nth-child(3) { animation-delay: 80ms; }
+.mo-on .nav-mega-list > li:nth-child(4) { animation-delay: 120ms; }
+.mo-on .nav-mega-list > li:nth-child(5) { animation-delay: 160ms; }
+.mo-on .nav-mega-item .nav-mega-icon { transition: transform 0.35s var(--ease-out); }
+.mo-on .nav-mega-item:hover .nav-mega-icon { transform: rotate(-8deg) scale(1.08); }
+@keyframes mo-drop { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes mo-rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* ---------- Hiện dần khi cuộn tới ---------- */
+.mo-on .mo-reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.75s var(--ease-out), transform 0.75s var(--ease-out);
+  transition-delay: var(--mo-delay, 0ms);
+}
+.mo-on .mo-reveal.is-in { opacity: 1; transform: none; }
+
+/* Ảnh sản phẩm hiện mờ dần khi tải xong (không bao giờ ẩn ảnh nếu JS không chạy) */
+.mo-on .mo-img { opacity: 0; transition: opacity 0.6s ease; }
+.mo-on .mo-img.is-loaded { opacity: 1; }
+
+/* ---------- Thẻ sản phẩm ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .mo-on .p-card { transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out), border-color 0.2s ease; }
+  .mo-on .p-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lift); border-color: var(--c-ink); }
+  .mo-on .p-card-media img { transition: transform 0.8s var(--ease-out), opacity 0.6s ease; }
+  .mo-on .p-card:hover .p-card-media img { transform: scale(1.07); }
+  .mo-on .p-card .p-card-action .btn { transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+  .mo-on .p-card:hover .p-card-action .btn:not(:disabled) { background: var(--c-ink); border-color: var(--c-ink); color: #fff; }
+}
+
+/* ---------- Nút: lún nhẹ khi bấm, gợn sóng từ chỗ bấm ---------- */
+.mo-on .btn { position: relative; overflow: hidden; transition: background-color var(--ease), border-color var(--ease), color var(--ease), transform 0.15s ease; }
+.mo-on .btn:active:not(:disabled) { transform: scale(0.97); }
+.mo-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.22;
+  transform: scale(0);
+  pointer-events: none;
+  animation: mo-ripple 0.65s ease-out forwards;
+}
+@keyframes mo-ripple { to { transform: scale(1); opacity: 0; } }
+
+/* Mũi tên chạy theo khi rê chuột vào link "Xem tất cả" */
+.mo-on .home-head .text-link::after { content: "→"; display: inline-block; margin-left: 6px; transition: transform 0.3s var(--ease-out); }
+.mo-on .home-head .text-link:hover::after { transform: translateX(5px); }
+
+/* ---------- Ảnh bay vào giỏ, giỏ nảy lên ---------- */
+.mo-fly {
+  position: fixed;
+  z-index: 200;
+  overflow: hidden;
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.mo-fly img { width: 100%; height: 100%; object-fit: cover; }
+.cart-btn.mo-bump .icon { animation: mo-shake 0.6s ease; }
+.cart-btn.mo-bump .cart-count { animation: mo-bump 0.6s var(--ease-out); }
+@keyframes mo-bump { 0% { transform: scale(1); } 35% { transform: scale(1.6); } 100% { transform: scale(1); } }
+@keyframes mo-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  80% { transform: rotate(3deg); }
+}
+
+/* ---------- Nghiêng 3D và ánh đèn theo chuột (ô danh mục, ô Cho chó / Cho mèo) ---------- */
+.mo-on [data-tilt] {
+  transform: perspective(800px) rotateX(var(--mo-rx, 0deg)) rotateY(var(--mo-ry, 0deg)) translateZ(0);
+  transition: transform 0.5s var(--ease-out);
+  will-change: transform;
+}
+.mo-on [data-tilt].is-tilting { transition: transform 0.08s linear; }
+.mo-on [data-spotlight] { position: relative; isolation: isolate; }
+.mo-on [data-spotlight]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(320px circle at var(--mo-mx, 50%) var(--mo-my, 50%), rgba(255, 255, 255, 0.16), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.mo-on [data-spotlight]:hover::before { opacity: 1; }
+
+/* ---------- Nút "Lên đầu trang" ---------- */
+.mo-top {
+  position: fixed;
+  right: var(--sp-5);
+  bottom: var(--sp-5);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-ink);
+  color: #fff;
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(16px) scale(0.9);
+  transition: opacity 0.3s ease, transform 0.35s var(--ease-out), background-color 0.2s ease;
+  pointer-events: none;
+}
+.mo-top.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.mo-top:hover { background: #fff; color: var(--c-ink); }
+.mo-top:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+@media (max-width: 760px) { .mo-top { display: none; } } /* điện thoại đã có thanh mua hàng ở đáy trang sản phẩm */
+
+/* ---------- Dải chữ chạy (trang chủ) ---------- */
+.marquee {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: var(--c-ink);
+  color: #fff;
+}
+.marquee-viewport { flex: 1; overflow: hidden; }
+.marquee-track { display: flex; width: max-content; }
+.marquee-group {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 14px var(--sp-6) 14px 0;
+  list-style: none;
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  white-space: nowrap;
+}
+.marquee-group li { display: inline-flex; align-items: center; gap: var(--sp-6); }
+.marquee-group li::after { content: "✦"; font-size: 0.75rem; color: var(--c-accent); }
+.marquee-toggle {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 var(--sp-2);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: var(--c-ink);
+  color: #fff;
+  cursor: pointer;
+}
+.marquee-toggle:hover { border-color: #fff; }
+.marquee-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mo-on .marquee-toggle { display: inline-flex; }
+.mo-on .marquee-track { animation: mo-marquee 40s linear infinite; }
+.mo-on .marquee.is-paused .marquee-track,
+.mo-on .marquee-viewport:hover .marquee-track { animation-play-state: paused; }
+@keyframes mo-marquee { to { transform: translateX(-50%); } }
+
+/* ---------- Tiêu đề hero hiện từng dòng khi mở trang ---------- */
+.mo-on .mo-intro > * { animation: mo-intro 0.9s var(--ease-out) both; }
+.mo-on .mo-intro > :nth-child(2) { animation-delay: 0.12s; }
+.mo-on .mo-intro > :nth-child(3) { animation-delay: 0.24s; }
+@keyframes mo-intro { from { opacity: 0; transform: translateY(28px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-progress, .mo-top, .marquee-toggle { display: none !important; }
+}

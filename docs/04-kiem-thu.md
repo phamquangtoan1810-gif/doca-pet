@@ -32,7 +32,7 @@ Tổng: 34 / 34 đạt (chạy ngày 20/12/2026).
 
 | Mã | Tình huống | Kết quả mong đợi | Kết quả |
 |---|---|---|---|
-| TC-01 | Lấy danh sách sản phẩm | 106 sản phẩm (100 đồ ăn + 6 phụ kiện mẫu), 6 danh mục, mỗi sản phẩm có quy cách, giá, tồn kho | Đạt |
+| TC-01 | Lấy danh sách sản phẩm | 121 sản phẩm (100 đồ ăn + 21 sản phẩm mẫu), 9 danh mục, mỗi sản phẩm có quy cách, giá, tồn kho | Đạt |
 | TC-02 | Lấy sản phẩm không tồn tại | 404 | Đạt |
 | TC-10 | Đăng ký → xem hồ sơ → đăng xuất → đăng nhập | Các bước đều thành công, cookie được đặt và xóa đúng | Đạt |
 | TC-11 | Đăng ký với email trùng / mật khẩu yếu / email sai | 409 / 400 / 400 | Đạt |
@@ -80,7 +80,7 @@ Trước khi đưa bản demo lên TiDB Cloud, toàn bộ `npm test` và `npm ru
 
 ## 4. Kiểm thử giao diện tự động (trình duyệt)
 
-Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy ngày 20/12/2026: **67 / 67 đạt, không có lỗi JavaScript**. Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
+Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy ngày 21/12/2026 (sau khi đổi giao diện trắng đen): **73 / 73 đạt, không có lỗi JavaScript**. Trình duyệt kiểm thử mặc định giả lập máy bật "giảm chuyển động" để ảnh chụp ổn định; 6 bước riêng bật chuyển động để kiểm tra hiệu ứng (hiện dần khi cuộn, ảnh bay vào giỏ, nút dừng dải chữ, menu Đồ dùng bằng bàn phím, lưu ý nhóm Sức khỏe, tắt hiệu ứng khi giảm chuyển động). Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
 
 Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; báo cáo doanh thu tháng này khớp API, chọn ngày đảo ngược bị báo lỗi, hai nút tải CSV tạo đúng tên file và nội dung; đặt đơn xong có email báo đơn cho bếp, mở link trong thư thì trang quản trị lọc đúng đơn đó; quên mật khẩu từ trang đăng nhập, mở link trong thư (mã bị xóa khỏi thanh địa chỉ), nhập hai mật khẩu không khớp bị báo lỗi, đặt mật khẩu mới rồi đăng nhập lại được, mở lại link cũ thì báo link đã dùng; các trang ở khổ điện thoại 390px (kể cả trang báo cáo) không bị tràn ngang.
 
@@ -166,4 +166,6 @@ Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập
 | 18 | Tiêu đề nhảy cấp (h1 → h3/h4) ở Góc dinh dưỡng, theo dõi đơn, thực đơn, quản trị | Chọn thẻ theo cỡ chữ | Đổi cấp thẻ, giữ nguyên cỡ chữ bằng CSS | `test:audit` |
 | 19 | Ảnh ở trang Giới thiệu thiếu `width`/`height` | | Thêm kích thước | `test:audit` |
 | 20 | Trang thực đơn trên điện thoại: lưới bị đẩy xuống 34 px rồi kéo lên lại (CLS 0,414), lộ ra sau khi bật gzip | Khi phông dự phòng còn hiện, tiêu đề rộng 251 px thay vì 227 px; số "106" về làm dòng "106 sản phẩm" xuống hàng, phông chính tải xong lại lên | Dưới 640 px, số sản phẩm luôn nằm dưới tiêu đề; chiều cao bằng nhau với cả hai phông (65,6 px) | CLS 0,414 → 0,001 |
+| 21 | Mục Khách hàng ở trang quản trị không tải được khi MariaDB bật `ONLY_FULL_GROUP_BY` | `GROUP BY u.id` nhưng lấy thêm tên, email, số điện thoại | Liệt kê đủ các cột trong `GROUP BY` (TiDB thật không báo lỗi vì nhận ra khóa chính) | `npm test`, `test:e2e` ở chế độ chặt |
+| 22 | Trang sản phẩm trên điện thoại: cuộn nhảy một lần qua nút "Thêm vào giỏ" thì thanh mua cố định không hiện | IntersectionObserver chỉ báo khi phần tử đổi trạng thái giao với màn hình; đi thẳng từ dưới màn hình lên trên màn hình thì không lần nào "giao" | Đo vị trí nút mỗi lần cuộn (gộp theo khung hình) | `test:e2e` bước điện thoại |
 | [ ] | | | | |

@@ -64,7 +64,7 @@
   
   /* Nhãn trạng thái theo docs/08 mục 3.5 */
   .status-pill {
-    border: 1px solid #C9D8CE;
+    border: 1px solid #BCDCC8;
     background: var(--c-brand-soft);
     color: var(--c-brand);
     padding: 6px 14px;
@@ -85,7 +85,7 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: #EFECE6;
+    background: #EFEFEF;
     color: var(--text-muted);
     display: flex;
     align-items: center;
@@ -108,7 +108,7 @@
     display: grid;
     grid-template-columns: 200px 1fr;
     gap: 24px;
-    background: #FAF7F2;
+    background: #FAFAFA;
     border: 1.5px dashed var(--primary-green);
     border-radius: 14px;
     padding: 20px;
