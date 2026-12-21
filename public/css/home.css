@@ -360,3 +360,59 @@
 
 /* Dải chính sách nằm sát footer, không chừa khoảng trống */
 #main + #app-footer .doca-footer { margin-top: 0; }
+
+/* ---------- Về DOCA PET: định vị và nhóm khách hàng ---------- */
+.home-about-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: var(--sp-7); align-items: start; }
+.home-about-text h2 { margin-bottom: var(--sp-4); font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.15; }
+.home-about-text p { margin-bottom: var(--sp-4); color: var(--c-ink-muted); }
+.home-audience { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--c-ink); }
+.home-audience li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-1) var(--sp-4);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.home-audience h3 { font-size: 1.05rem; }
+.home-audience p { grid-column: 1; color: var(--c-ink-muted); }
+.home-audience .text-link { grid-column: 2; grid-row: 1 / span 2; align-self: center; white-space: nowrap; }
+
+/* ---------- Năng lực cung ứng ---------- */
+.home-stats {
+  list-style: none;
+  margin: 0 0 var(--sp-6);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.home-stats li { padding: var(--sp-4) 0; border-top: 2px solid var(--c-ink); }
+.home-stats strong {
+  display: block;
+  margin-bottom: var(--sp-1);
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.4vw, 2.8rem);
+  font-weight: 600;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.home-stats li > span { color: var(--c-ink-muted); font-size: var(--fs-small); }
+
+/* ---------- Mời đăng ký đại lý ---------- */
+.home-dealer-cta { padding: var(--sp-7) 0; background: var(--c-ink); color: #fff; }
+.home-dealer-cta-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-6); }
+.home-dealer-cta .home-eyebrow { color: #BDBDBD; }
+.home-dealer-cta h2 { margin-bottom: var(--sp-2); color: #fff; font-size: clamp(1.6rem, 2.8vw, 2.2rem); }
+.home-dealer-cta p { max-width: 620px; color: #D6D6D6; }
+.home-dealer-cta .btn-light { flex: none; }
+.home-dealer-cta .btn-light:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 960px) {
+  .home-about-grid { grid-template-columns: 1fr; gap: var(--sp-5); }
+  .home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .home-audience li { grid-template-columns: 1fr; }
+  .home-audience .text-link { grid-column: 1; grid-row: auto; justify-self: start; }
+  .home-dealer-cta-inner { flex-direction: column; align-items: flex-start; }
+}

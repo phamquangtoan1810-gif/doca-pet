@@ -55,6 +55,7 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 | [docs/09-noi-dung-can-xac-nhan.md](docs/09-noi-dung-can-xac-nhan.md) | Nội dung đã bỏ và nội dung cửa hàng cần xác nhận |
 | [docs/10-tong-ket.md](docs/10-tong-ket.md) | Tổng kết đợt cải tiến, việc cần làm trước khi chạy thật |
 | [docs/11-nguon-anh.md](docs/11-nguon-anh.md) | Nguồn và giấy phép ảnh minh họa của sản phẩm mẫu |
+| [docs/12-gioi-thieu-va-dai-ly.md](docs/12-gioi-thieu-va-dai-ly.md) | Trang giới thiệu doanh nghiệp, đăng ký đại lý: nguồn nội dung, mục chờ cửa hàng xác nhận |
 
 ## Cấu trúc thư mục
 
@@ -67,7 +68,7 @@ doca-pet/
 │   ├── product.html?id=dp-001  # chi tiết sản phẩm
 │   ├── checkout.html           # thanh toán
 │   ├── tracking.html           # tra cứu đơn (?code=...&phone=...)
-│   ├── login.html, register.html, account.html, contact.html
+│   ├── login.html, register.html, account.html, contact.html, dai-ly.html
 │   ├── about.html, blog.html, 404.html
 │   ├── admin/                  # trang quản trị: index.html, admin.js, admin.css
 │   ├── css/, assets/
