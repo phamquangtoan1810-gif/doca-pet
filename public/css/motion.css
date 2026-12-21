@@ -56,11 +56,10 @@
 .mo-on .header-nav a:not(.nav-mega-item):hover::after,
 .mo-on .nav-mega-btn:hover::after { transform: scaleX(1); }
 .mo-on .nav-mega-panel:not([hidden]) { animation: mo-drop 0.32s var(--ease-out) both; }
-.mo-on .nav-mega-panel:not([hidden]) .nav-mega-list > li { animation: mo-rise 0.45s var(--ease-out) both; }
-.mo-on .nav-mega-list > li:nth-child(2) { animation-delay: 40ms; }
-.mo-on .nav-mega-list > li:nth-child(3) { animation-delay: 80ms; }
-.mo-on .nav-mega-list > li:nth-child(4) { animation-delay: 120ms; }
-.mo-on .nav-mega-list > li:nth-child(5) { animation-delay: 160ms; }
+.mo-on .nav-mega-panel:not([hidden]) .nav-mega-col { animation: mo-rise 0.45s var(--ease-out) both; }
+.mo-on .nav-mega-col:nth-child(2) { animation-delay: 50ms; }
+.mo-on .nav-mega-col:nth-child(3) { animation-delay: 100ms; }
+.mo-on .nav-mega-col:nth-child(4) { animation-delay: 150ms; }
 .mo-on .nav-mega-item .nav-mega-icon { transition: transform 0.35s var(--ease-out); }
 .mo-on .nav-mega-item:hover .nav-mega-icon { transform: rotate(-8deg) scale(1.08); }
 @keyframes mo-drop { from { opacity: 0; transform: translateY(-8px); } }

@@ -45,6 +45,15 @@
   font-size: var(--fs-small);
   cursor: pointer;
 }
+.filter-subhead {
+  margin: var(--sp-3) 0 var(--sp-1);
+  color: var(--c-ink-muted);
+  font-size: var(--fs-tiny);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.filter-subhead:first-child { margin-top: 0; }
 .filter-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--c-brand); flex: none; }
 .filter-option span { flex: 1; }
 .filter-option small { color: var(--c-ink-muted); font-size: var(--fs-tiny); font-variant-numeric: tabular-nums; }

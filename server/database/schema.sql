@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS categories (
   name        VARCHAR(120) NOT NULL,
   description VARCHAR(255) NULL,
   is_food     TINYINT(1)   NOT NULL DEFAULT 1,
+  -- Nhóm để gom danh mục trong menu và trang chủ (vd "Vệ sinh", "Sức khỏe"); NULL = nhóm thức ăn
+  group_name  VARCHAR(60)  NULL,
   sort_order  INT          NOT NULL DEFAULT 0,
   is_active   TINYINT(1)   NOT NULL DEFAULT 1,
   UNIQUE KEY uq_categories_slug (slug)

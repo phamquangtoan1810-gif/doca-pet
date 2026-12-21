@@ -296,6 +296,7 @@ function parseCategory(body) {
     name: v.requireText(body.name, 'Tên danh mục', { max: 120 }),
     description: v.optionalText(body.description, 'Mô tả', { max: 255 }),
     isFood: body.isFood ? 1 : 0,
+    group: v.optionalText(body.group, 'Nhóm', { max: 60 }),
     sortOrder: v.requireInt(body.sortOrder || 0, 'Thứ tự', { min: 0, max: 999 }),
     isActive: body.isActive === undefined ? 1 : (body.isActive ? 1 : 0)
   };
@@ -304,8 +305,8 @@ function parseCategory(body) {
 router.post('/categories', adminOnly, asyncHandler(async (req, res) => {
   const c = parseCategory(req.body);
   const result = await db.query(
-    'INSERT INTO categories (slug, name, description, is_food, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?)',
-    [c.slug, c.name, c.description, c.isFood, c.sortOrder, c.isActive]
+    'INSERT INTO categories (slug, name, description, is_food, group_name, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [c.slug, c.name, c.description, c.isFood, c.group, c.sortOrder, c.isActive]
   ).catch((err) => translateDuplicate(err, 'Slug danh mục đã tồn tại.'));
   res.status(201).json({ id: result.insertId });
 }));
@@ -314,8 +315,8 @@ router.put('/categories/:id', adminOnly, asyncHandler(async (req, res) => {
   const id = v.requireInt(req.params.id, 'Mã danh mục', { min: 1 });
   const c = parseCategory(req.body);
   const result = await db.query(
-    'UPDATE categories SET slug = ?, name = ?, description = ?, is_food = ?, sort_order = ?, is_active = ? WHERE id = ?',
-    [c.slug, c.name, c.description, c.isFood, c.sortOrder, c.isActive, id]
+    'UPDATE categories SET slug = ?, name = ?, description = ?, is_food = ?, group_name = ?, sort_order = ?, is_active = ? WHERE id = ?',
+    [c.slug, c.name, c.description, c.isFood, c.group, c.sortOrder, c.isActive, id]
   ).catch((err) => translateDuplicate(err, 'Slug danh mục đã tồn tại.'));
   if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy danh mục.');
   res.json({ message: 'Đã lưu danh mục.' });

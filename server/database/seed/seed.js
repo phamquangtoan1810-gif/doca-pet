@@ -1,5 +1,5 @@
 /**
- * Nạp dữ liệu ban đầu: danh mục, 100 món + 21 sản phẩm mẫu, mã giảm giá, tài khoản quản trị.
+ * Nạp dữ liệu ban đầu: danh mục, 100 món + 26 sản phẩm mẫu, mã giảm giá, tài khoản quản trị.
  * Chạy lại nhiều lần không sinh dữ liệu trùng (dùng INSERT ... ON DUPLICATE KEY UPDATE).
  * Tồn kho chỉ đặt khi tạo biến thể mới, chạy lại seed KHÔNG ghi đè tồn kho đang có.
  *
@@ -13,6 +13,7 @@ const db = require('../../src/db');
 const { hashPassword } = require('../../src/utils/password');
 const catalog = require('./catalog-data');
 const accessories = require('./accessories');
+const { migrate } = require('../migrate');
 
 const INITIAL_STOCK = 50;
 
@@ -21,13 +22,25 @@ const CATEGORIES = [
   { slug: 'hat-say', name: 'Hạt sấy lạnh', isFood: 1, sort: 2 },
   { slug: 'sup-thuong', name: 'Súp thưởng', isFood: 1, sort: 3 },
   { slug: 'banh-thuong', name: 'Bánh thưởng', isFood: 1, sort: 4 },
-  { slug: 'do-dung', name: 'Đồ dùng', isFood: 0, sort: 5, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
-  { slug: 'cat-ve-sinh', name: 'Cát & vệ sinh', isFood: 0, sort: 6, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
-  { slug: 'suc-khoe', name: 'Sức khỏe', isFood: 0, sort: 7,
-    description: 'Chỉ bán sản phẩm không kê đơn. Đọc kỹ hướng dẫn trên bao bì và hỏi bác sĩ thú y trước khi dùng.' },
-  { slug: 'cham-soc', name: 'Tắm & chăm sóc', isFood: 0, sort: 8, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
-  { slug: 'do-choi', name: 'Đồ chơi', isFood: 0, sort: 9, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' }
+  { slug: 'vong-co-day-dat', name: 'Vòng cổ & dây dắt', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 10, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'bat-binh', name: 'Bát & bình nước', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 11, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'nem-nha', name: 'Nệm, nhà & chuồng', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 12, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'van-chuyen', name: 'Balo & túi vận chuyển', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 13, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'cat-ve-sinh', name: 'Cát vệ sinh', isFood: 0, group: 'Vệ sinh', sort: 20, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'khay-ta', name: 'Khay, tã & túi vệ sinh', isFood: 0, group: 'Vệ sinh', sort: 21, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'cham-soc', name: 'Tắm & vệ sinh', isFood: 0, group: 'Vệ sinh', sort: 22, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'phong-ve-ran', name: 'Phòng ve rận', isFood: 0, group: 'Sức khỏe', sort: 30, description: 'Chỉ bán sản phẩm không kê đơn. Đọc kỹ hướng dẫn trên bao bì và hỏi bác sĩ thú y trước khi dùng.' },
+  { slug: 'bo-sung', name: 'Vitamin & men tiêu hóa', isFood: 0, group: 'Sức khỏe', sort: 31, description: 'Chỉ bán sản phẩm không kê đơn. Đọc kỹ hướng dẫn trên bao bì và hỏi bác sĩ thú y trước khi dùng.' },
+  { slug: 'do-choi', name: 'Đồ chơi', isFood: 0, group: 'Đồ chơi', sort: 40, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'cao-mong', name: 'Bàn cào móng', isFood: 0, group: 'Đồ chơi', sort: 41, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' }
 ];
+
+// Danh mục cũ (12/2026) đã tách thành các danh mục con ở trên: ẩn đi nếu không còn sản phẩm nào
+const RETIRED_CATEGORIES = ['do-dung', 'suc-khoe'];
+
+// Ảnh dự phòng theo nhóm cho sản phẩm mẫu chưa có ảnh (assets/fallback)
+const FALLBACK_BY_GROUP = { 'Phụ kiện & đồ dùng': 'do-dung', 'Vệ sinh': 'cat-ve-sinh', 'Sức khỏe': 'suc-khoe', 'Đồ chơi': 'do-choi' };
+const FALLBACK_BY_CATEGORY = { 'cham-soc': 'cham-soc' };
 
 const VOUCHERS = [
   { code: 'DOCA10', description: 'Giảm 10% tiền món', type: 'percent', value: 10, min: 0 },
@@ -74,32 +87,48 @@ async function upsertProduct(categoryIds, p) {
 }
 
 async function seed() {
+  // 0. Bổ sung cột mới cho CSDL cũ (vd categories.group_name) trước khi ghi
+  await migrate(db.query);
+
   // 1. Danh mục
   for (const c of CATEGORIES) {
     await db.query(
-      `INSERT INTO categories (slug, name, description, is_food, sort_order) VALUES (?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE name = VALUES(name), is_food = VALUES(is_food), sort_order = VALUES(sort_order)`,
-      [c.slug, c.name, c.description || null, c.isFood, c.sort]
+      `INSERT INTO categories (slug, name, description, is_food, group_name, sort_order) VALUES (?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE name = VALUES(name), is_food = VALUES(is_food), group_name = VALUES(group_name),
+         sort_order = VALUES(sort_order)`,
+      [c.slug, c.name, c.description || null, c.isFood, c.group || null, c.sort]
     );
   }
   const categoryIds = {};
   for (const row of await db.query('SELECT id, slug FROM categories')) categoryIds[row.slug] = row.id;
 
-  // 2. 100 món thức ăn (dữ liệu gốc) + 21 sản phẩm mẫu (đồ dùng, cát, sức khỏe, chăm sóc, đồ chơi)
+  // 2. 100 món thức ăn (dữ liệu gốc) + 26 sản phẩm mẫu (phụ kiện & đồ dùng, vệ sinh, sức khỏe, đồ chơi)
   for (const p of catalog.products) {
     await upsertProduct(categoryIds, {
       ...p,
       code: p.id
     });
   }
+  const groupOf = {};
+  for (const c of CATEGORIES) groupOf[c.slug] = c.group;
   for (const a of accessories) {
+    const fallback = `assets/fallback/${FALLBACK_BY_CATEGORY[a.category] || FALLBACK_BY_GROUP[groupOf[a.category]] || 'do-dung'}.svg`;
     await upsertProduct(categoryIds, {
       ...a,
       isSample: true,
-      fallbackImage: `assets/fallback/${a.category}.svg`,
-      image: `assets/fallback/${a.category}.svg`,
+      fallbackImage: fallback,
+      image: a.image || fallback,
       variants: a.variants
     });
+  }
+
+  // Sau khi sản phẩm đã chuyển sang danh mục con, ẩn danh mục cũ không còn món nào
+  for (const slug of RETIRED_CATEGORIES) {
+    await db.query(
+      `UPDATE categories c SET c.is_active = 0
+       WHERE c.slug = ? AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id)`,
+      [slug]
+    );
   }
 
   // 3. Mã giảm giá

@@ -100,6 +100,15 @@
       const cat = categories.find((c) => c.slug === state.categories[0]);
       if (cat) return cat.name + petPart;
     }
+    // Đúng trọn một nhóm (vd bấm "Vệ sinh" ở trang chủ): lấy tên nhóm làm tiêu đề
+    if (state.categories.length > 1) {
+      const groups = new Set(state.categories.map((slug) => (categories.find((c) => c.slug === slug) || {}).group));
+      const [group] = groups;
+      if (groups.size === 1 && group) {
+        const all = categories.filter((c) => c.group === group).map((c) => c.slug);
+        if (all.length === state.categories.length) return group + petPart;
+      }
+    }
     return petPart ? 'Sản phẩm' + petPart : 'Tất cả sản phẩm';
   }
 
@@ -179,10 +188,17 @@
   function buildOptions() {
     const count = (fn) => products.filter(fn).length;
     // Chỉ hiện danh mục, nhu cầu đang có sản phẩm
+    // Danh mục ngoài thức ăn xếp dưới tiêu đề nhóm (Phụ kiện & đồ dùng, Vệ sinh…)
+    let lastGroup;
     $('categoryOptions').innerHTML = categories
       .map((c) => [c, count((p) => p.category === c.slug)])
       .filter(([, n]) => n > 0)
-      .map(([c, n]) => `<label class="filter-option"><input type="checkbox" name="category" value="${esc(c.slug)}"><span>${esc(c.name)}</span><small>${n}</small></label>`)
+      .map(([c, n]) => {
+        const group = c.isFood === false ? (c.group || 'Khác') : 'Thức ăn';
+        const head = group !== lastGroup ? `<p class="filter-subhead">${esc(group)}</p>` : '';
+        lastGroup = group;
+        return head + `<label class="filter-option"><input type="checkbox" name="category" value="${esc(c.slug)}"><span>${esc(c.name)}</span><small>${n}</small></label>`;
+      })
       .join('');
     const needs = Object.keys(needLabels).map((k) => [k, count((p) => (p.needs || []).includes(k))]).filter(([, n]) => n > 0);
     $('needOptions').innerHTML = needs
