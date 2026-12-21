@@ -19,7 +19,7 @@ flowchart LR
     MW["Middleware<br/>header bảo mật, đọc cookie,<br/>xác thực, giới hạn tần suất"]
     SV["Services<br/>pricing, catalog, orders"]
   end
-  DB[("MySQL<br/>12 bảng")]
+  DB[("MySQL<br/>13 bảng")]
   UI -- "fetch JSON + cookie" --> API
   ADM -- "fetch JSON + cookie" --> API
   UI --- LS
@@ -66,6 +66,7 @@ flowchart LR
   C(("Khách hàng"))
   S(("Nhân viên"))
   A(("Quản trị viên"))
+  D(("Cửa hàng muốn<br/>làm đại lý"))
 
   subgraph Web["Website DOCA PET"]
     U1["Xem, tìm, lọc sản phẩm"]
@@ -85,12 +86,15 @@ flowchart LR
     U15["Quản lý danh mục"]
     U16["Quản lý mã giảm giá"]
     U17["Quản lý tài khoản, phân quyền"]
+    U18["Gửi đăng ký đại lý"]
+    U19["Xử lý đơn đăng ký đại lý"]
   end
 
   G --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8
   C --- U9
   C -. "kế thừa quyền của" .-> G
-  S --- U10 & U11 & U12 & U13 & U14
+  S --- U10 & U11 & U12 & U13 & U14 & U19
+  D --- U18
   A --- U15 & U16 & U17
   A -. "kế thừa quyền của" .-> S
 ```
@@ -277,6 +281,18 @@ erDiagram
     text message
     tinyint is_handled
   }
+  dealer_applications {
+    int id PK
+    varchar shop_name
+    varchar contact_name
+    varchar phone
+    varchar province
+    enum business_type
+    varchar interests "thuc_an,do_dung"
+    enum license "co|dang_lam|chua"
+    enum status "new|contacting|signed|rejected"
+    varchar admin_note
+  }
 ```
 
 **Một số quyết định thiết kế**
@@ -287,6 +303,7 @@ erDiagram
 - `inventory_logs` ghi mọi lần kho thay đổi, có lý do và người thực hiện, để đối chiếu khi số liệu lệch.
 - Thời gian lưu theo giờ UTC, trình duyệt tự đổi sang giờ Việt Nam khi hiển thị.
 - `password_resets` chỉ lưu SHA-256 của mã trong link quên mật khẩu. Người đọc được CSDL (ví dụ bản sao lưu bị lộ) cũng không dùng được link. Mỗi link hết hạn sau 30 phút, dùng một lần.
+- `dealer_applications` lưu đơn đăng ký đại lý gửi từ `dai-ly.html`. Bảng đứng riêng, không có khóa ngoại: người gửi không cần tài khoản, và đơn đăng ký chưa phải khách hàng hay đơn hàng. Nhóm hàng muốn nhập chỉ có hai giá trị nên lưu thành chuỗi `thuc_an,do_dung` thay vì tách bảng.
 - `users.password_changed_at`: phiên đăng nhập (JWT) không lưu trên máy chủ nên không xóa từng phiên được. Thay vào đó, máy chủ ghi lại lúc đổi mật khẩu và từ chối mọi phiên tạo trước mốc đó. Đổi hoặc đặt lại mật khẩu vì thế đăng xuất các máy khác.
 
 ## 8. Cấu trúc thư mục
