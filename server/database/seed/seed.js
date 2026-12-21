@@ -1,5 +1,5 @@
 /**
- * Nạp dữ liệu ban đầu: danh mục, 100 món + 6 sản phẩm mẫu, mã giảm giá, tài khoản quản trị.
+ * Nạp dữ liệu ban đầu: danh mục, 100 món + 21 sản phẩm mẫu, mã giảm giá, tài khoản quản trị.
  * Chạy lại nhiều lần không sinh dữ liệu trùng (dùng INSERT ... ON DUPLICATE KEY UPDATE).
  * Tồn kho chỉ đặt khi tạo biến thể mới, chạy lại seed KHÔNG ghi đè tồn kho đang có.
  *
@@ -21,8 +21,12 @@ const CATEGORIES = [
   { slug: 'hat-say', name: 'Hạt sấy lạnh', isFood: 1, sort: 2 },
   { slug: 'sup-thuong', name: 'Súp thưởng', isFood: 1, sort: 3 },
   { slug: 'banh-thuong', name: 'Bánh thưởng', isFood: 1, sort: 4 },
-  { slug: 'cham-soc', name: 'Vệ sinh & chăm sóc', isFood: 0, sort: 5, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
-  { slug: 'do-choi', name: 'Đồ chơi & phụ kiện', isFood: 0, sort: 6, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' }
+  { slug: 'do-dung', name: 'Đồ dùng', isFood: 0, sort: 5, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'cat-ve-sinh', name: 'Cát & vệ sinh', isFood: 0, sort: 6, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'suc-khoe', name: 'Sức khỏe', isFood: 0, sort: 7,
+    description: 'Chỉ bán sản phẩm không kê đơn. Đọc kỹ hướng dẫn trên bao bì và hỏi bác sĩ thú y trước khi dùng.' },
+  { slug: 'cham-soc', name: 'Tắm & chăm sóc', isFood: 0, sort: 8, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'do-choi', name: 'Đồ chơi', isFood: 0, sort: 9, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' }
 ];
 
 const VOUCHERS = [
@@ -81,7 +85,7 @@ async function seed() {
   const categoryIds = {};
   for (const row of await db.query('SELECT id, slug FROM categories')) categoryIds[row.slug] = row.id;
 
-  // 2. 100 món thức ăn (dữ liệu gốc) + 6 sản phẩm mẫu
+  // 2. 100 món thức ăn (dữ liệu gốc) + 21 sản phẩm mẫu (đồ dùng, cát, sức khỏe, chăm sóc, đồ chơi)
   for (const p of catalog.products) {
     await upsertProduct(categoryIds, {
       ...p,

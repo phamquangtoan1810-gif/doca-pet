@@ -122,5 +122,5 @@ Các phần đọc lại không thấy lỗi:
    - số liệu dinh dưỡng từng món;
    - quy trình 4 bước và thời hạn bảo quản ở trang Giới thiệu.
 3. Gửi ảnh sản phẩm thật, nội dung chính sách giao hàng, đổi trả, bảo mật.
-4. Ẩn 6 sản phẩm mẫu `MAU-…` trong trang quản trị khi có hàng thật.
+4. Ẩn 21 sản phẩm mẫu `MAU-…` trong trang quản trị khi có hàng thật (đồ dùng, cát vệ sinh, sức khỏe, chăm sóc, đồ chơi).
 5. Đặt `ADMIN_EMAIL` và một mật khẩu mạnh cho `ADMIN_PASSWORD` trong `.env` trước lần chạy `npm run db:seed` đầu tiên. Nếu để trống, máy chủ tự tạo mật khẩu ngẫu nhiên và in ra một lần. Xóa các mã giảm giá mẫu (`DOCA10`, `CHAO10`, `BEPMOI`) nếu không dùng.

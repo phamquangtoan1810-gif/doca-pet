@@ -6,19 +6,19 @@
 
 :root {
   /* Màu nền */
-  --c-bg: #FAF7F2;
+  --c-bg: #FFFFFF;
   --c-surface: #FFFFFF;
-  --c-surface-alt: #F1ECE3;
+  --c-surface-alt: #F4F4F4;
 
   /* Chữ */
-  --c-ink: #1F2421;
-  --c-ink-muted: #5C6660;
-  --c-ink-faint: #626B65;
+  --c-ink: #111111;
+  --c-ink-muted: #555555;
+  --c-ink-faint: #666666;
 
-  /* Thương hiệu: xanh rêu cho hành động chính */
-  --c-brand: #2D4A3E;
-  --c-brand-hover: #1F3A30;
-  --c-brand-soft: #E9EFEA;
+  /* Thương hiệu: đen cho hành động chính (tông trắng đen từ 12/2026, trước là xanh rêu) */
+  --c-brand: #111111;
+  --c-brand-hover: #333333;
+  --c-brand-soft: #EFEFEF;
 
   /* Đất nung: chỉ dùng cho giá khuyến mãi, nhãn giảm giá, số trên giỏ hàng */
   --c-accent: #B4472A;
@@ -26,17 +26,17 @@
   --c-accent-soft: #FAEBE5;
 
   /* Viền */
-  --c-border: #E6E0D6;
-  --c-border-strong: #CFC7B9;
-  --c-border-control: #8A8478;
+  --c-border: #E4E4E4;
+  --c-border-strong: #CACACA;
+  --c-border-control: #8A8A8A;
 
   /* Trạng thái */
   --c-danger: #B42318;
   --c-danger-soft: #FDECEA;
   --c-warning: #8A5A00;
   --c-warning-soft: #FFF6E5;
-  --c-success: #2D4A3E;
-  --c-success-soft: #E9EFEA;
+  --c-success: #1F6B45;
+  --c-success-soft: #E8F3EC;
 
   /* Chữ */
   --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -64,7 +64,10 @@
   --control-h: 44px;
   --container: 1200px;
   --gutter: 24px;
-  --shadow-float: 0 12px 32px rgba(31, 36, 33, 0.16);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.16);
+  --shadow-lift: 0 16px 40px rgba(0, 0, 0, 0.12);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --focus-ring: 0 0 0 3px rgba(17, 17, 17, 0.2);
   --ease: 150ms ease;
 
   /* ---- Tên biến cũ, giữ để CSS hiện có dùng chung bộ màu mới.
