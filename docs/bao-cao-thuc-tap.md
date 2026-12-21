@@ -228,7 +228,7 @@ Khi đơn COD chuyển sang "Đã giao", trạng thái thanh toán tự đổi t
 
 ### 4.5. Cơ sở dữ liệu
 
-12 bảng: `users`, `user_addresses`, `password_resets`, `categories`, `products`, `product_variants`, `vouchers`, `orders`, `order_items`, `order_status_history`, `inventory_logs`, `contact_messages`. Bảng `user_addresses` (sổ địa chỉ) và cột `compare_at_price` (giá gốc) của `product_variants` được thêm trong đợt cải tiến (mục 5.6). Bảng `password_resets` và cột `password_changed_at` của `users` được thêm khi làm chức năng quên mật khẩu (mục 5.9).
+12 bảng: `users`, `user_addresses`, `password_resets`, `categories`, `products`, `product_variants`, `vouchers`, `orders`, `order_items`, `order_status_history`, `inventory_logs`, `contact_messages`. Bảng `user_addresses` (sổ địa chỉ) và cột `compare_at_price` (giá gốc) của `product_variants` được thêm trong đợt cải tiến (mục 5.6). Bảng `password_resets` và cột `password_changed_at` của `users` được thêm khi làm chức năng quên mật khẩu (mục 5.9). Cột `group_name` của `categories` (nhóm danh mục) được thêm ở mục 5.10.
 
 [Hình 4.5: ERD]
 
@@ -251,6 +251,8 @@ Trong đợt cải tiến, em viết lại phần thiết kế thành tài liệ
 - Toàn site dùng một họ chữ thường là Be Vietnam Pro (trước đó trang chủ và trang phụ dùng hai font khác nhau). Tiêu đề vẫn dùng Fraunces.
 - Logo là biểu tượng bát vẽ bằng SVG, dòng phụ "Bếp ăn chó mèo".
 - Icon vẽ bằng SVG nét đều, thay cho emoji vì emoji hiện khác nhau trên mỗi máy.
+
+Cuối kỳ, em đổi giao diện sang tông trắng đen (mục 5.10). Nền trắng, chữ và nút chính màu đen `#111111`, màu đất nung `#B4472A` giữ làm màu nhấn duy nhất (giá khuyến mãi, thanh tiến độ, dấu chấm ở dải chữ chạy). Màu xanh rêu của đợt cải tiến được bỏ. Logo giữ nguyên, ở chân trang nền đen thì logo nằm trên một nền tròn trắng.
 
 Bản vẽ Figma: [ ] (em chưa làm; thiết kế được mô tả bằng chữ và bảng trong `docs/08`, rồi dựng thẳng bằng HTML/CSS).
 
@@ -475,6 +477,66 @@ Khi xem ảnh chụp trang Quên mật khẩu, em thấy form vẫn hiện sau k
 [Hình 5.15: Trang Quên mật khẩu sau khi gửi yêu cầu — docs/images/39-quen-mat-khau.png]
 [Hình 5.16: Trang Đặt mật khẩu mới, báo lỗi khi hai lần nhập không khớp — docs/images/40-dat-mat-khau-moi.png]
 
+### 5.10. Giao diện trắng đen, nhóm đồ dùng và hiệu ứng
+
+Đến cuối kỳ, website chỉ bán đồ ăn, trong khi khách nuôi chó mèo còn cần cát vệ sinh, đồ dùng, đồ chơi. Đợt này có bốn yêu cầu: thêm các nhóm đồ dùng cho thú cưng, đổi sang tông trắng đen, làm bố cục đẹp hơn và thêm hiệu ứng khi dùng. Trước khi làm, em chốt bốn điểm:
+
+| Câu hỏi | Phương án chọn |
+|---|---|
+| Hàng đồ dùng lấy từ đâu khi cửa hàng chưa có danh sách hàng thật | Làm sẵn danh mục và trang, kèm một số sản phẩm mẫu có chữ "(mẫu)" để thử. Cửa hàng ẩn đi khi nhập hàng thật |
+| Nhóm "Thuốc" | Đổi thành "Sức khỏe", chỉ bán hàng không kê đơn, web không ghi liều dùng |
+| Màu | Trắng đen, giữ một màu nhấn đất nung |
+| Hiệu ứng | Nhiều hiệu ứng, nhưng tắt hết khi máy người dùng bật chế độ giảm chuyển động |
+
+**Màu và chữ.** Em đổi các biến màu trong `tokens.css` và thay những màu viết cứng trong các file CSS khác (màu xanh, màu kem) sang đen, trắng và các mức xám. Từng cặp màu chữ và nền em đều đo lại độ tương phản: chữ chính `#111111` trên nền trắng đạt 18,9:1, chữ phụ `#555555` đạt 7,5:1, màu nhấn đạt 5,4:1. Chữ chú thích ở chân trang nền đen lúc đầu chưa đủ, em đổi sang `#A8A8A8` (7,9:1).
+
+**Danh mục.** Bản đầu em làm 5 danh mục ngoài thức ăn: Đồ dùng, Cát & vệ sinh, Sức khỏe, Tắm & chăm sóc, Đồ chơi. Sau đó em tham khảo cách chia danh mục của các cửa hàng thú cưng đang bán trên mạng và tách thành 11 danh mục con, gom vào 4 nhóm:
+
+| Nhóm | Danh mục con |
+|---|---|
+| Phụ kiện & đồ dùng | Vòng cổ & dây dắt · Bát & bình nước · Nệm, nhà & chuồng · Balo & túi vận chuyển |
+| Vệ sinh | Cát vệ sinh · Khay, tã & túi vệ sinh · Tắm & vệ sinh |
+| Sức khỏe | Phòng ve rận · Vitamin & men tiêu hóa |
+| Đồ chơi | Đồ chơi · Bàn cào móng |
+
+Nhóm lưu ở cột mới `categories.group_name`, quản trị viên sửa được trong mục Danh mục. Hai danh mục cũ "Đồ dùng" và "Sức khỏe" không xóa mà ẩn đi khi không còn sản phẩm, để đơn hàng cũ vẫn đọc được tên danh mục. Em chỉ tham khảo cách chia nhóm. Tên, giá, mô tả và ảnh sản phẩm của cửa hàng khác thì em không lấy, vì đó là nội dung của họ, và khách có thể tưởng DOCA PET đang bán đúng những món hàng đó.
+
+Có 26 sản phẩm mẫu (mã `MAU-...`), mỗi danh mục con ít nhất 2 món. Giá và tồn kho là số giả định. Mọi món đều có nhãn "Hàng mẫu" trên thẻ sản phẩm và ghi chú trên trang chi tiết.
+
+**Ảnh sản phẩm mẫu.** Lúc đầu các món mẫu chỉ có ảnh vẽ theo nhóm, nên trang nhìn khá trống. Em thay bằng ảnh từ Unsplash. Giấy phép của Unsplash cho dùng miễn phí, kể cả mục đích thương mại. Khi chọn ảnh, em bỏ những ảnh có logo hoặc chữ của một hãng (ví dụ yếm có tag tên hãng, ảnh có biển quán ăn), và những ảnh không khớp với sản phẩm (ảnh lược chải lông cho món bàn chải đánh răng, ảnh chó cho món dành cho mèo). Lần đầu em chọn được 20 ảnh, nhưng nhiều ảnh chỉ chụp con vật, không thấy món hàng: món tã lót là ảnh chó con, món túi nhặt phân là ảnh người dắt chó, món khăn ướt lại là ảnh chải lông. Em tìm lại, ưu tiên ảnh chụp cận đồ vật giống cách các trang bán hàng thú cưng trình bày (chai không nhãn, dây dắt, chuồng gỗ, vòng cổ). Món nào không có ảnh khớp tên thì em đổi về ảnh vẽ, vì ảnh không khớp dễ làm khách hiểu nhầm hơn. Kết quả là 17 món có ảnh, 9 món dùng ảnh vẽ. Trên trang chi tiết, ảnh của món mẫu có nhãn "Ảnh minh họa". Tác giả và mã từng ảnh em ghi trong `docs/11-nguon-anh.md`. Nếu ảnh trên Unsplash bị gỡ thì trang tự chuyển sang ảnh vẽ.
+
+**Nhóm Sức khỏe.** Trang chi tiết của mọi món thuộc nhóm này luôn có khung lưu ý: sản phẩm không thay thế khám và điều trị, phải đọc hướng dẫn trên bao bì và hỏi bác sĩ thú y trước khi dùng cho thú đang mang thai, còn nhỏ hoặc đang điều trị. Thành phần ghi "lấy theo nhãn sản phẩm thật khi nhập hàng", vì em không có số liệu thật để điền.
+
+**Bố cục.**
+- Thanh danh mục trên máy tính không đủ chỗ cho 15 mục, nên 4 danh mục thức ăn hiện thẳng, phần còn lại nằm trong menu thả xuống "Đồ dùng & chăm sóc" chia 4 cột theo nhóm. Menu mở được bằng chuột, bàn phím, phím Esc thì đóng và trả con trỏ về nút.
+- Trang chủ có 8 ô danh mục (4 loại thức ăn và 4 nhóm), và một khu nền đen "Đồ dùng cho chó mèo" có nút lọc theo nhóm và băng sản phẩm trượt ngang.
+- Bộ lọc ở trang danh sách có tiêu đề theo nhóm. Khi lọc đúng một nhóm thì tiêu đề trang là tên nhóm, ví dụ "Vệ sinh".
+
+**Hiệu ứng.** Em viết hai file riêng `js/motion.js` và `css/motion.css`:
+- chuyển trang mờ dần;
+- thanh tiến độ khi cuộn, header đổ bóng khi cuộn;
+- các khối hiện dần khi cuộn tới;
+- thẻ sản phẩm nhấc lên khi rê chuột;
+- ảnh sản phẩm bay vào giỏ hàng khi bấm "Thêm vào giỏ";
+- số sản phẩm đếm lên;
+- dải chữ chạy có nút tạm dừng.
+
+Em đặt ra ba nguyên tắc. Một, chỉ thay đổi độ mờ và vị trí (`opacity`, `transform`), không làm bố cục xê dịch. Hai, phần tử đã nằm trong màn hình lúc mở trang thì không bị ẩn đi để chờ hiệu ứng. Ba, nếu máy tắt JavaScript hoặc bật "giảm chuyển động" thì trang hiện đầy đủ và đứng yên. Dải chữ chạy có nút tạm dừng vì WCAG yêu cầu nội dung tự chuyển động quá 5 giây phải dừng được.
+
+**Kiểm thử.** Bộ kiểm thử trên trình duyệt mặc định giả lập chế độ giảm chuyển động, để ảnh chụp không bị lệch do hiệu ứng đang chạy dở. Em thêm 6 bước riêng có bật hiệu ứng: khối hiện dần và thanh tiến độ, ảnh bay vào giỏ, nút dừng dải chữ, menu đồ dùng bằng bàn phím, khung lưu ý của nhóm Sức khỏe, và tắt hết hiệu ứng khi bật giảm chuyển động. Kiểm thử API thêm TC-54b cho phần nhóm danh mục ở trang quản trị.
+
+Hai lỗi em gặp ở đợt này (lỗi 22, 23 ở mục 6.5):
+- Thanh "Thêm vào giỏ" cố định ở cuối màn hình điện thoại không hiện khi khách cuộn một lần qua nút mua. Em dùng IntersectionObserver để biết nút mua đã ra khỏi màn hình, nhưng nó chỉ báo khi phần tử đổi trạng thái giao với màn hình. Cuộn nhảy thẳng từ dưới lên trên thì không có lần nào "giao", nên không có báo. Em đổi sang đo vị trí nút mỗi lần cuộn.
+- Lệnh nạp dữ liệu báo thiếu cột `group_name` khi chạy trên cơ sở dữ liệu đã có từ trước. Cột mới vốn chỉ được thêm khi máy chủ khởi động, còn lệnh nạp dữ liệu chạy riêng. Em cho lệnh nạp dữ liệu tự thêm cột trước khi ghi, nên nạp lên TiDB cũng chạy được.
+
+Ngoài ra, khi xem ảnh chụp em thấy chữ "Ồ" trong ảnh vẽ bị tách dấu ở font Georgia, nên đổi sang Arial. Băng sản phẩm thì lúc hiện 4 thẻ, lúc hiện 5 thẻ tùy độ rộng màn hình, em sửa cho cố định 4 thẻ trên máy tính.
+
+[Hình 5.17: Trang chủ giao diện trắng đen — docs/images/41-trang-chu-trang-den.png]
+[Hình 5.18: Menu "Đồ dùng & chăm sóc" chia 4 nhóm — docs/images/42-menu-do-dung.png]
+[Hình 5.19: Khu "Đồ dùng cho chó mèo" ở trang chủ, ảnh minh họa từ Unsplash — docs/images/43-khu-do-dung.png]
+[Hình 5.20: Lọc theo nhóm Vệ sinh, bộ lọc có tiêu đề nhóm — docs/images/44-loc-theo-nhom.png]
+[Hình 5.21: Sản phẩm mẫu nhóm Sức khỏe, có nhãn ảnh minh họa và khung lưu ý — docs/images/45-san-pham-suc-khoe.png]
+
 ---
 
 ## Chương 6. Kiểm thử và triển khai
@@ -483,14 +545,14 @@ Chi tiết trong `docs/04-kiem-thu.md` và `docs/05-cai-dat-va-trien-khai.md`.
 
 ### 6.1. Kiểm thử tự động
 
-| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) | Thêm email báo đơn, quên mật khẩu, chuẩn bị bản demo (20/12/2026) |
-|---|---|---|---|---|
-| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip, nội dung email) | `npm test` | 19 / 19 đạt | 26 / 26 đạt | 34 / 34 đạt |
-| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) | 44 / 44 đạt (TC-01 đến TC-84) |
-| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 67 / 67 đạt |
-| Rà soát các trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 23 trang, 0 lỗi | 25 trang, 0 lỗi |
+| Loại | Lệnh | Cuối đợt đầu (15/12/2026) | Cuối đợt cải tiến (16/12/2026) | Thêm email báo đơn, quên mật khẩu, chuẩn bị bản demo (20/12/2026) | Giao diện trắng đen, nhóm đồ dùng (21/12/2026) |
+|---|---|---|---|---|---|
+| Kiểm thử đơn vị (tính tiền, kiểm tra dữ liệu, bảo mật, xuất CSV, nén gzip, nội dung email) | `npm test` | 19 / 19 đạt | 26 / 26 đạt | 34 / 34 đạt | 34 / 34 đạt |
+| Kiểm thử API | `npm test` | 23 / 23 đạt (TC-01 đến TC-61) | 40 / 40 đạt (TC-01 đến TC-80) | 44 / 44 đạt (TC-01 đến TC-84) | 45 / 45 đạt (thêm TC-54b) |
+| Kiểm thử trên trình duyệt (Chrome headless) | `npm run test:e2e` | 32 / 32 đạt | 63 / 63 đạt | 67 / 67 đạt | 73 / 73 đạt |
+| Rà soát các trang ở 3 khổ màn hình | `npm run test:audit` | chưa có | 23 trang, 0 lỗi | 25 trang, 0 lỗi | 25 trang, 0 lỗi |
 
-Ở cả ba lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào. Ở lần thứ ba, em còn bật chế độ SQL chặt cho MariaDB trên máy (cùng các chế độ mà TiDB, cơ sở dữ liệu của bản demo, bật sẵn, xem mục 6.6) rồi chạy lại toàn bộ kiểm thử, và cũng đạt hết.
+Ở cả bốn lần, kiểm thử trên trình duyệt không ghi nhận lỗi JavaScript hay request lỗi nào. Ở lần thứ ba, em còn bật chế độ SQL chặt cho MariaDB trên máy (cùng các chế độ mà TiDB, cơ sở dữ liệu của bản demo, bật sẵn, xem mục 6.6) rồi chạy lại toàn bộ kiểm thử, và cũng đạt hết.
 
 Kiểm thử API chạy trên một cơ sở dữ liệu riêng (`doca_pet_test`). Cơ sở dữ liệu này bị xóa và tạo lại mỗi lần chạy, nên không đụng đến dữ liệu đang dùng.
 
@@ -505,7 +567,7 @@ Một số test case em thấy có ý nghĩa nhất:
 | TC-53 | Đổi giá → đơn mới theo giá mới, đơn cũ giữ giá cũ |
 | TC-60 | Nhập `' OR 1=1 --` vào ô tìm đơn → không lỗi, không lộ toàn bộ đơn |
 
-Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8) và ba bước cho quên mật khẩu (mục 5.9).
+Kiểm thử trên trình duyệt dùng một script điều khiển Chrome. Script bấm nút và điền form như người dùng thật: đặt hàng từ đầu đến cuối, hủy đơn, đăng ký, vào từng mục quản trị, và mở bốn trang ở khổ điện thoại 390px để kiểm tra không bị tràn ngang. Ở đợt cải tiến, script này được đưa vào repo (`server/tests/e2e/`) và thêm các bước cho trang mới: lọc thực đơn, sổ địa chỉ, mua lại đơn cũ, báo cáo doanh thu, tải file CSV. Sau đó em thêm một bước cho email báo đơn mới (mục 5.8), ba bước cho quên mật khẩu (mục 5.9) và 6 bước cho hiệu ứng (mục 5.10).
 
 ### 6.2. Rà soát giao diện, truy cập và hiệu năng (Phase 4)
 
@@ -534,6 +596,8 @@ Lúc đầu em định để Nginx nén khi triển khai. Sau đó em viết th�
 Sau khi thêm gzip, LCP trang thực đơn còn 2,46 s, vừa dưới ngưỡng. Ảnh vẫn lấy từ máy chủ Unsplash bên ngoài nên tốc độ còn phụ thuộc vào đó.
 
 Lần chạy cuối không còn lỗi nào. Các lỗi tìm được và cách sửa em ghi ở mục 6.5, từ dòng 9 trở đi.
+
+Sau khi đổi giao diện trắng đen (mục 5.10), em chạy lại script này. Trang chủ có LCP khoảng 0,7 s, CLS 0,017. Trang thực đơn có LCP 2,4 s, vẫn dưới ngưỡng 2,5 s. Số đo này lấy ở chế độ giảm chuyển động, vì đây là chế độ mặc định của script. Ở một lần chạy, trang Liên hệ có CLS 0,071. Em chạy lại hai lần thì đều ra 0, nên đó là dao động giữa các lần đo chứ không phải lỗi.
 
 ### 6.3. Rà soát cuối (Phase 5)
 
@@ -578,8 +642,10 @@ Kết quả đối chiếu và danh sách việc cửa hàng cần làm trước
 | 19 | Sau khi bật gzip, CLS trang thực đơn trên điện thoại tăng từ 0,065 lên 0,414: dòng "106 sản phẩm" xuống hàng rồi lên lại | Dữ liệu về sớm hơn phông chữ. Lúc phông dự phòng còn hiện, tiêu đề rộng 251 px thay vì 227 px nên không còn chỗ cho số sản phẩm | Dưới 640 px, số sản phẩm luôn nằm dưới tiêu đề. CLS còn 0,001 |
 | 20 | Trang Quên mật khẩu: form vẫn hiện sau khi gửi, nằm chồng với thông báo | Lớp `.form-stack` đặt `display: flex`, đè lên cách trình duyệt ẩn phần tử có thuộc tính `hidden` | Thêm `.form-stack[hidden] { display: none }`; kiểm thử trên trình duyệt đổi sang đọc trạng thái hiển thị thật |
 | 21 | Mục Khách hàng trong trang quản trị không tải được khi MariaDB bật chế độ `ONLY_FULL_GROUP_BY` | Câu truy vấn `GROUP BY u.id` nhưng lấy thêm tên, email, số điện thoại. Cấu hình mặc định của MariaDB trên máy em không bật chế độ này nên không báo lỗi | Liệt kê đủ các cột trong `GROUP BY`. Chạy lại toàn bộ kiểm thử ở chế độ chặt |
+| 22 | Trên điện thoại, cuộn nhảy một lần qua nút "Thêm vào giỏ" thì thanh mua cố định không hiện | IntersectionObserver chỉ báo khi phần tử đổi trạng thái giao với màn hình. Đi thẳng từ dưới màn hình lên trên màn hình thì không lần nào "giao" | Đo vị trí nút mỗi lần cuộn, gộp theo khung hình |
+| 23 | Lệnh nạp dữ liệu trên cơ sở dữ liệu cũ báo `Unknown column 'group_name'` | Cột mới chỉ được thêm khi máy chủ khởi động, lệnh nạp dữ liệu chạy riêng | Lệnh nạp dữ liệu tự thêm cột còn thiếu trước khi ghi |
 
-Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp. Lỗi 21 có từ đầu nhưng không lộ ra, vì cấu hình mặc định của MariaDB trên máy em không bật chế độ chặt. Em tìm ra khi cố ý bật chế độ này để thử trước cho bản demo. Sau đó, khi chạy câu truy vấn cũ trên TiDB thật, em thấy TiDB không báo lỗi: TiDB nhận ra `u.id` là khóa chính nên các cột còn lại chỉ có một giá trị cho mỗi nhóm. Như vậy lỗi này không làm hỏng bản demo, nhưng sẽ làm hỏng trang quản trị nếu cửa hàng chạy trên một máy chủ MariaDB bật chế độ chặt. Em giữ bản sửa vì nó chạy đúng ở cả hai nơi. Em cũng rút ra là chế độ giả lập chỉ gần giống chứ không giống hệt cơ sở dữ liệu thật, nên vẫn phải thử trên nơi chạy thật.
+Lỗi 6, 7, 8 không làm kiểm thử tự động thất bại. Em chỉ thấy khi mở ảnh chụp màn hình ra xem. Từ đó em hiểu rằng kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được, và đó là lý do em viết script rà soát ở Phase 4. Lỗi 9 đến 16 do script đó tìm ra hoặc do em thấy khi xem ảnh nó chụp. Lỗi 19 có từ trước nhưng bị che: dữ liệu về chậm hơn phông chữ nên không thấy. Làm trang nhanh hơn thì nó mới lộ ra. Lỗi 15 là trường hợp kiểm tra tràn ngang không bắt được, vì trang không bị tràn mà chỉ có một vùng cuộn bị ẩn thanh cuộn. Quy tắc mới em thêm vào sau đó chưa được thử lại bằng cách cố ý tạo lại lỗi này. Lỗi 20 cũng không làm kiểm thử thất bại, vì bài kiểm thử chỉ đọc thuộc tính `hidden`. Em thấy lỗi khi xem ảnh chụp. Lỗi 21 có từ đầu nhưng không lộ ra, vì cấu hình mặc định của MariaDB trên máy em không bật chế độ chặt. Em tìm ra khi cố ý bật chế độ này để thử trước cho bản demo. Sau đó, khi chạy câu truy vấn cũ trên TiDB thật, em thấy TiDB không báo lỗi: TiDB nhận ra `u.id` là khóa chính nên các cột còn lại chỉ có một giá trị cho mỗi nhóm. Như vậy lỗi này không làm hỏng bản demo, nhưng sẽ làm hỏng trang quản trị nếu cửa hàng chạy trên một máy chủ MariaDB bật chế độ chặt. Em giữ bản sửa vì nó chạy đúng ở cả hai nơi. Em cũng rút ra là chế độ giả lập chỉ gần giống chứ không giống hệt cơ sở dữ liệu thật, nên vẫn phải thử trên nơi chạy thật. Lỗi 22 do kiểm thử trên trình duyệt tìm ra: bước kiểm tra thanh mua trên điện thoại thất bại khi em chạy lại bộ kiểm thử ở đợt này. Lỗi 23 em gặp ngay lần đầu chạy lệnh nạp dữ liệu sau khi thêm cột mới.
 
 ### 6.6. Môi trường và triển khai
 
@@ -620,6 +686,8 @@ Kết quả kiểm tra trên link (không đăng nhập, không đặt đơn):
 - `robots.txt` là `Disallow: /`, có tiêu đề `X-Robots-Tag: noindex, nofollow`. Thẻ canonical, `og:url` và sitemap đều trỏ đúng `https://doca-pet.onrender.com`.
 - Trang Quên mật khẩu báo chưa bật, đúng như dự kiến vì Render chặn gửi thư.
 
+Ngày 21/12/2026, sau khi đổi giao diện (mục 5.10), em nạp lại dữ liệu lên TiDB bằng lệnh nạp dữ liệu thường (không xóa cơ sở dữ liệu): 126 sản phẩm, 15 danh mục đang hiện. Render tự cập nhật sau khi mã lên nhánh `main`. Em mở lại 14 trang trên link, ở khổ máy tính và điện thoại, mỗi trang thử cả khi bật và khi tắt hiệu ứng. Không có lỗi JavaScript, không có request lỗi, không trang nào bị tràn ngang. Trên trang chủ có 8 ô danh mục, menu đồ dùng có 4 nhóm với 11 danh mục con, 20 ảnh minh họa tải được. Bấm "Thêm vào giỏ" thì ảnh bay vào giỏ và giỏ hàng mở ra.
+
 Thời gian thức dậy sau khi máy chủ ngủ: [ ]. Đăng nhập trang quản trị trên bản demo: [ ]
 
 Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản MySQL khác cài sẵn chiếm, nên MySQL của XAMPP không khởi động được. Em đổi XAMPP sang cổng 3307 và khai báo `DB_PORT=3307` trong `.env`.
@@ -632,13 +700,14 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 
 - Website chạy được: khách đặt hàng thì đơn vào cơ sở dữ liệu, nhân viên thấy và xử lý trong trang quản trị.
 - 16 trang bán hàng, 1 trang quản trị 10 mục, 53 đường dẫn API, 12 bảng dữ liệu.
-- 78 kiểm thử tự động (34 đơn vị, 44 API), 67 bước kiểm thử trên trình duyệt, 1 script rà soát 25 trang ở 3 khổ màn hình.
+- 79 kiểm thử tự động (34 đơn vị, 45 API), 73 bước kiểm thử trên trình duyệt, 1 script rà soát 25 trang ở 3 khổ màn hình.
 - Bản demo trên mạng chạy tại https://doca-pet.onrender.com (Render và TiDB Cloud, mục 6.6).
 - Khách quên mật khẩu tự đặt lại được qua link gửi email; đổi mật khẩu thì các máy khác bị đăng xuất.
 - Cửa hàng nhận email mỗi khi có đơn mới, bấm từ thư là mở đúng đơn trong trang quản trị (cần điền cấu hình email trong `.env`).
 - Giao diện thống nhất một bộ màu, chữ, header, footer và giỏ hàng trên mọi trang; trang sản phẩm có dữ liệu cho Google và mạng xã hội.
+- Giao diện trắng đen với một màu nhấn, hiệu ứng khi cuộn và khi thêm vào giỏ (tắt khi máy bật giảm chuyển động); 15 danh mục, trong đó 11 danh mục đồ dùng chia 4 nhóm, sửa nhóm được ở trang quản trị (mục 5.10).
 - Nội dung chưa có căn cứ đã được bỏ và liệt kê lại để cửa hàng duyệt.
-- Tài liệu: khảo sát và yêu cầu, thiết kế, API, kiểm thử, cài đặt và triển khai, hướng dẫn sử dụng cho khách và cho quản trị viên; đánh giá hiện trạng, kế hoạch giao diện, danh sách nội dung cần xác nhận, tổng kết đợt cải tiến (`docs/07` đến `docs/10`).
+- Tài liệu: khảo sát và yêu cầu, thiết kế, API, kiểm thử, cài đặt và triển khai, hướng dẫn sử dụng cho khách và cho quản trị viên; đánh giá hiện trạng, kế hoạch giao diện, danh sách nội dung cần xác nhận, tổng kết đợt cải tiến (`docs/07` đến `docs/10`), nguồn ảnh minh họa (`docs/11`).
 - Mã nguồn đã được gộp vào nhánh `main` và đẩy lên GitHub.
 
 ### 7.2. Chưa hoàn thành
@@ -651,7 +720,8 @@ Khi cài trên máy, em gặp tình huống cổng 3306 đã bị một bản My
 | Giao định kỳ tự động | Mới ghi nhận "giao định kỳ" và giảm 10% trên đơn, chưa tự tạo đơn lặp lại |
 | Đánh giá sản phẩm của khách | Chưa làm. Phần đánh giá minh họa đã bỏ ở đợt cải tiến |
 | Bản vẽ Figma | Chưa làm. Thiết kế được mô tả bằng chữ trong `docs/08` |
-| Ảnh sản phẩm thật | Đang dùng ảnh nguyên liệu từ Unsplash, chờ cửa hàng chụp ảnh |
+| Ảnh sản phẩm thật | Đang dùng ảnh nguyên liệu từ Unsplash cho đồ ăn, ảnh minh họa Unsplash hoặc ảnh vẽ cho sản phẩm mẫu. Chờ cửa hàng chụp ảnh |
+| Hàng đồ dùng thật | 26 sản phẩm đồ dùng hiện có đều là hàng mẫu, giá và tồn kho giả định. Chờ cửa hàng gửi danh sách hàng sẽ bán |
 | Trang chính sách giao hàng, đổi trả, bảo mật | Chờ cửa hàng gửi nội dung |
 | Nội dung cần cửa hàng xác nhận | Số liệu dinh dưỡng từng món, mức phí giao, quy trình và thời hạn bảo quản; liệt kê trong `docs/09` |
 | Triển khai lên máy chủ thật | Chờ doanh nghiệp chọn nhà cung cấp và tên miền. Đã có bản demo miễn phí tại https://doca-pet.onrender.com (Render và TiDB Cloud, mục 6.6), nhưng gói miễn phí có giới hạn, không dùng để bán hàng thật |
@@ -676,6 +746,7 @@ Theo yêu cầu của doanh nghiệp và nhà trường, em ghi lại các phầ
 | Rà soát giao diện, hiệu năng (Phase 4) và rà soát cuối (Phase 5) | AI viết script rà soát, đo hiệu năng, sửa lỗi và viết `docs/10` | [ví dụ: em xem lại ảnh chụp ở 3 khổ màn hình ...] |
 | Chuẩn bị bản demo trên mạng (mục 6.6) | AI tra cứu điều kiện các gói miễn phí, đề xuất Render và TiDB Cloud, sửa mã và viết hướng dẫn | [ví dụ: em tự tạo tài khoản Render, TiDB Cloud, điền cấu hình, mở link kiểm tra ...] |
 | Quên mật khẩu (mục 5.9) | AI viết mã, kiểm thử và tài liệu; AI đề xuất thêm việc đăng xuất máy khác khi đổi mật khẩu | [ví dụ: em tự thử quên mật khẩu bằng email thật, mở link trên điện thoại ...] |
+| Giao diện trắng đen, nhóm đồ dùng, hiệu ứng (mục 5.10) | AI đưa ra 4 câu hỏi cần chốt, viết mã, chọn ảnh Unsplash và lọc ảnh có logo, đo tương phản, viết kiểm thử | [ví dụ: em chọn phương án cho 4 câu hỏi, xem ảnh chụp từng trang, tự thử trên điện thoại ...] |
 | Email báo đơn mới (mục 5.8) | AI viết mã gửi thư, kiểm thử và tài liệu | [ví dụ: em tự tạo mật khẩu ứng dụng Gmail, chạy `npm run mail:test`, đặt thử một đơn và kiểm tra thư ...] |
 
 Cách em kiểm soát việc dùng AI: [ví dụ: không chấp nhận mã khi chưa chạy kiểm thử; tự tay làm lại luồng đặt hàng trên trình duyệt; đọc và ghi chú lại các tệp quan trọng như `services/orders.js`, `services/pricing.js`, `middleware/auth.js`; với những đoạn chưa hiểu thì hỏi lại hoặc tra tài liệu ...]
@@ -701,6 +772,9 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 - Điều kiện của các dịch vụ miễn phí thay đổi liên tục. Trước khi chọn phải đọc lại trang giá vào đúng thời điểm, không dựa vào bài hướng dẫn cũ.
 - Việc phụ như gửi email nên làm sau khi đơn đã lưu xong, và lỗi của nó không được làm hỏng việc chính. Máy chủ thư ở ngoài, mình không kiểm soát được nó chậm hay hỏng lúc nào.
 - Thay đổi lớn nên chia thành nhiều bước nhỏ, mỗi bước một commit và chạy lại kiểm thử. Khi có lỗi thì biết ngay bước nào gây ra.
+- Ảnh trên trang của cửa hàng khác không phải ảnh tự do. Muốn dùng ảnh minh họa thì lấy từ nguồn có giấy phép rõ ràng, ghi lại nguồn, và vẫn phải xem từng ảnh xem có logo hãng nào không.
+- Hiệu ứng làm trang sinh động hơn, nhưng có người bị chóng mặt khi màn hình chuyển động. Phải tôn trọng cài đặt "giảm chuyển động" của máy, và trang phải dùng được đầy đủ khi không có hiệu ứng.
+- Một API của trình duyệt chạy đúng như tài liệu viết vẫn có thể không hợp với tình huống của mình. IntersectionObserver chỉ báo khi trạng thái đổi, nên bỏ sót trường hợp khách cuộn nhảy.
 - [Thêm điều bạn tự rút ra]
 
 ### 7.5. Tự đánh giá theo tiêu chí của doanh nghiệp
@@ -733,9 +807,9 @@ Một số lần AI đề xuất chưa đúng và em phải sửa: [ ]
 
 Sau kỳ thực tập, website của DOCA PET đã chuyển từ một bản giao diện tĩnh, đơn chỉ nằm trên máy khách, sang một hệ thống có máy chủ và cơ sở dữ liệu. Cửa hàng nhận được đơn, quản lý được giá, kho và mã giảm giá. Các phần quan trọng như tính tiền, trừ kho và phân quyền đều có kiểm thử tự động đi kèm.
 
-Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, email báo đơn mới cho cửa hàng, và chức năng quên mật khẩu cho khách. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
+Đợt cải tiến sau đó làm cho các trang thống nhất một giao diện, bỏ những nội dung không có căn cứ, thêm sổ địa chỉ, giá gốc, báo cáo doanh thu, phần SEO cho từng sản phẩm, email báo đơn mới cho cửa hàng, và chức năng quên mật khẩu cho khách. Cuối kỳ, website đổi sang giao diện trắng đen, có thêm các nhóm đồ dùng cho thú cưng (đang là hàng mẫu) và hiệu ứng khi dùng. Website được rà soát ở ba khổ màn hình về độ tương phản, khả năng dùng với trình đọc màn hình và bàn phím, tốc độ tải trên điện thoại.
 
-Website chưa được đưa lên máy chủ thật. Em đã đưa một bản demo miễn phí lên mạng (https://doca-pet.onrender.com) để thầy cô và doanh nghiệp xem thử. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, và một số nội dung đang chờ cửa hàng xác nhận.
+Website chưa được đưa lên máy chủ thật. Em đã đưa một bản demo miễn phí lên mạng (https://doca-pet.onrender.com) để thầy cô và doanh nghiệp xem thử. Còn thiếu thanh toán online, thông báo trạng thái đơn cho khách qua email / Zalo, ảnh sản phẩm thật, danh sách hàng đồ dùng thật, và một số nội dung đang chờ cửa hàng xác nhận.
 
 ### 8.2. Hướng phát triển
 
@@ -747,6 +821,7 @@ Website chưa được đưa lên máy chủ thật. Em đã đưa một bản d
 6. Cho khách đã mua đánh giá sản phẩm, thay phần đánh giá minh họa.
 7. Xuất báo cáo tồn kho ra file (báo cáo doanh thu đã xuất được CSV, xem mục 5.7).
 8. Thay ảnh minh họa bằng ảnh sản phẩm thật lưu trên máy chủ của cửa hàng; làm trang chính sách khi có nội dung.
+9. Thay 26 sản phẩm mẫu bằng hàng đồ dùng thật; với nhóm Sức khỏe, nhập thành phần và hướng dẫn theo nhãn sản phẩm thật.
 
 ---
 
@@ -770,7 +845,10 @@ Website chưa được đưa lên máy chủ thật. Em đã đưa một bản d
 16. Aiven. *Aiven for MySQL free tier is being retired on 21 December 2026*. https://aiven.io/changelog/507f8b1b-dd8f-4841-ac4a-940ac492b688
 17. PingCAP. *TiDB Cloud Starter Pricing Details*. https://www.pingcap.com/tidb-cloud-starter-pricing-details/
 18. PingCAP. *MySQL Compatibility*. https://docs.pingcap.com/tidb/stable/mysql-compatibility
-19. [ ]
+19. Unsplash. *Unsplash License*. https://unsplash.com/license
+20. MDN Web Docs. *prefers-reduced-motion*. https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
+21. MDN Web Docs. *Intersection Observer API*. https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API
+22. [ ]
 
 ---
 
@@ -801,6 +879,7 @@ Kế hoạch 8 tuần theo người hướng dẫn. Cột thời gian và trạn
 | Phase 4 | Rà soát 3 khổ màn hình, sửa lỗi truy cập và hiệu năng | `npm run test:audit`, `docs/04` mục 4.1 | [ ] | [ ] |
 | Phase 5 | Rà soát cuối | `docs/10` | [ ] | [ ] |
 | Sau Phase 5 | Nén gzip, chuyển 7 trang phụ sang CSS mới, email báo đơn mới, quên mật khẩu, chuẩn bị bản demo trên mạng | `npm test`, `docs/05` mục 2 | [ ] | [ ] |
+| Cuối kỳ | Giao diện trắng đen, nhóm đồ dùng, ảnh minh họa, hiệu ứng (mục 5.10) | `docs/08` mục 9, `docs/11` | 21/12/2026 | [ ] |
 
 ### Phụ lục B. Cài đặt nhanh
 
@@ -826,6 +905,7 @@ Thư mục `docs/images/`:
 - bốn trang ở khổ điện thoại;
 - ảnh 30–37: giao diện sau đợt cải tiến, gồm trang chủ, thực đơn, chi tiết, thanh toán, tài khoản, báo cáo doanh thu và hai trang ở khổ điện thoại;
 - ảnh 38: email báo đơn mới, dựng từ dữ liệu kiểm thử;
-- ảnh 39–40: trang Quên mật khẩu và trang Đặt mật khẩu mới.
+- ảnh 39–40: trang Quên mật khẩu và trang Đặt mật khẩu mới;
+- ảnh 41–46: giao diện trắng đen (mục 5.10), gồm trang chủ, menu đồ dùng, khu đồ dùng, lọc theo nhóm, sản phẩm nhóm Sức khỏe và trang chủ trên điện thoại.
 
-Ảnh 01–23 chụp ở cuối đợt đầu nên vẫn là giao diện cũ. Ảnh chụp đủ 25 trang ở 3 khổ màn hình được tạo lại mỗi lần chạy `npm run test:audit`, nằm trong `server/tests/e2e/shots/audit/`.
+Ảnh 01–23 chụp ở cuối đợt đầu, ảnh 30–40 chụp trước khi đổi sang trắng đen, nên vẫn là giao diện cũ. Ảnh chụp đủ 25 trang ở 3 khổ màn hình được tạo lại mỗi lần chạy `npm run test:audit`, nằm trong `server/tests/e2e/shots/audit/`.
