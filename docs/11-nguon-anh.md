@@ -16,38 +16,42 @@
 
 | Mã | Sản phẩm mẫu | Mã ảnh Unsplash | Tác giả | Nội dung ảnh |
 |---|---|---|---|---|
-| dp-101 | Sữa tắm (Tắm & vệ sinh) | `1672426638077-8f6ebba39fd8` | Ottr Dan | Người tắm cho chó |
-| dp-102 | Sữa tắm cho mèo (Tắm & vệ sinh) | `1548444103-b012b060f07d` | PhilCreates | Mèo ngồi cạnh bồn tắm |
-| dp-103 | Lược chải lông (Tắm & vệ sinh) | `1528846104175-4fd300ee59da` | Aleksandr Gross | Người chải lông cho chó |
-| dp-104 | Đồ chơi gặm | `1748509401071-b4e7052f3ab3` | thibault henry | Chó bulldog với xương đồ chơi |
+| dp-101 | Sữa tắm yến mạch cho chó | `1597931752949-98c74b5b159f` | Sincerely Media | Chai nhựa trắng có vòi nhấn, không nhãn |
+| dp-102 | Sữa tắm khô dạng bọt cho mèo | `1655892810227-c0cffe1d9717` | Andrzej Gdula | Chai trắng có vòi nhấn, không nhãn |
+| dp-103 | Khăn ướt lau tai mắt | `1609840112990-4265448268d1` | Diana Polekhina | Hộp khăn giấy rút |
+| dp-104 | Xương gặm cao su | `1748509401071-b4e7052f3ab3` | thibault henry | Chó bulldog với xương đồ chơi |
 | dp-105 | Cần câu lông vũ | `1572513736580-4ed300379b05` | Amanda Yum | Mèo vờn đồ chơi lông vũ |
-| dp-106 | Bát ăn chậm | `1679224106783-c21b1841412a` | Koa'link | Bát ăn cho chó |
-| dp-107 | Bình nước | `1764741368227-38ac9fd670a2` | SMA Fatemi | Mèo uống nước ở vòi |
-| dp-108 | Vòng cổ và dây dắt | `1683444066011-bb456c79d79d` | Victoria V | Chó labrador đeo yếm và dây dắt |
+| dp-106 | Bát ăn chậm | `1679224106783-c21b1841412a` | Koa'link | Bát ăn cho chó, chụp cận |
+| dp-107 | Bình nước tự động | `1765110278353-3ef4d7af67f6` | Quan Jing | Mèo uống nước ở máy cấp nước đặt sàn |
+| dp-108 | Vòng cổ và dây dắt | `1708062270853-ee7c66b69f07` | Pozva | Dây dắt màu đỏ đặt trên sàn gỗ |
 | dp-109 | Nệm tròn | `1541188495357-ad2dc89487f4` | Aleksandar Cvetanovic | Mèo nằm trên nệm |
 | dp-110 | Túi vận chuyển mèo | `1763798709003-f1ac7af27e5c` | LISK OBE | Mèo trong balo đeo lưng |
-| dp-114 | Tã lót cho chó | `1586671267731-da2cf3ceeb80` | Taylor Kopel | Chó con trong nhà |
-| dp-115 | Túi nhặt phân | `1648304887391-a6c2cf2228e4` | Ethan Walsweer | Người dắt chó đi dạo |
-| dp-117 | Gel dinh dưỡng cho mèo | `1550414485-9f22b971dbf0` | Miron Cristina | Mèo thè lưỡi |
 | dp-120 | Trụ cào móng | `1636543459641-397d698d4257` | Ihnatsi Yfull | Mèo trên trụ cào móng |
 | dp-121 | Bóng cao su giấu thưởng | `1599867685938-9d7701a2d1ab` | Jonas Jaeken | Chó với quả bóng đỏ |
 | dp-122 | Yếm đai ngực | `1787561375245-efc541f1ee87` | Alvan Nee | Chó đeo yếm màu tím |
-| dp-123 | Chuồng gỗ có mái | `1777383504078-8e0f773e8529` | Khanh Do | Chó trong chuồng gỗ |
+| dp-123 | Chuồng gỗ có mái | `1648999636820-cb6182e58fd5` | Albert Sukhanov | Chuồng gỗ nhỏ mái đỏ ngoài sân |
 | dp-124 | Túi địu trước ngực | `1765045952615-9e28d239f053` | Vanishing Point Images | Chó nhỏ trong túi |
-| dp-125 | Vòng cổ phòng ve rận | `1769117327556-cb33587c5298` | Helena Lopes | Chó con gãi tai |
+| dp-125 | Vòng cổ phòng ve rận | `1667716705760-233650f8f3fe` | Lepeto | Vòng cổ màu đỏ trên cổ chó, chụp cận |
 | dp-126 | Bàn cào móng carton | `1694777360371-ca6422c6cac8` | Pablo Arenas | Mèo nằm trên tấm cào |
 
 ## Món dùng ảnh vẽ
 
+Món nào không có ảnh khớp đúng tên thì dùng ảnh vẽ, vì ảnh không khớp dễ làm khách hiểu nhầm hơn.
+
 | Mã | Sản phẩm mẫu | Lý do |
 |---|---|---|
-| dp-111, dp-112 | Cát vệ sinh | Ảnh cát vệ sinh tìm được đều từ tài khoản của một hãng, có thể lộ bao bì |
-| dp-113 | Khay vệ sinh | Như trên |
-| dp-116 | Men vi sinh | Không có ảnh miễn phí phù hợp (chỉ có ảnh Unsplash+) |
-| dp-118 | Bàn chải và gel đánh răng cho chó | Ảnh tìm được là lược chải lông, không phải bàn chải đánh răng |
+| dp-111, dp-112 | Cát vệ sinh | Ảnh cát vệ sinh tìm được đều từ tài khoản của một hãng; ảnh đống hạt thì nhìn giống thức ăn hạt |
+| dp-113 | Khay vệ sinh | Ảnh có chữ "litter" thật ra là thùng rác công cộng |
+| dp-114 | Tã lót huấn luyện | Chỉ có ảnh chó nằm trên vải, không thấy tấm tã |
+| dp-115 | Túi nhặt phân | Ảnh tìm được là túi rác ngoài đường |
+| dp-116 | Men vi sinh | Không có ảnh miễn phí phù hợp |
+| dp-117 | Gel dinh dưỡng cho mèo | Không có ảnh tuýp gel; ảnh mèo thè lưỡi dùng trước đây không khớp tên |
+| dp-118 | Bàn chải và gel đánh răng cho chó | Chỉ có ảnh răng chó hoặc lược chải lông, không thấy bàn chải |
 | dp-119 | Nhỏ gáy ve rận cho mèo | Ảnh tìm được đều là chó, sản phẩm dành cho mèo |
+
+Ảnh bị loại vì lộ tên hãng: xương gặm đỏ có chữ in nổi của hãng, chai dầu gội có nhãn hãng, yếm có tag tên hãng.
 
 ## Giới hạn
 
-- Thông tin giấy phép và tác giả lấy từ trang kết quả tìm kiếm của Unsplash ngày 21/12/2026; em đã mở từng ảnh để xem nội dung, nhưng chưa mở từng trang chi tiết ảnh. Nếu tác giả gỡ ảnh, ảnh không tải được thì trang tự chuyển sang ảnh vẽ (`fallback_image`).
+- Thông tin giấy phép và tác giả lấy từ trang kết quả tìm kiếm của Unsplash (bộ lọc ảnh miễn phí) ngày 21/12/2026; em đã mở từng ảnh để xem nội dung, nhưng chưa mở từng trang chi tiết ảnh. Nếu tác giả gỡ ảnh, ảnh không tải được thì trang tự chuyển sang ảnh vẽ (`fallback_image`).
 - Ảnh tải trực tiếp từ máy chủ ảnh của Unsplash, giống ảnh các món ăn.
