@@ -794,13 +794,14 @@
     loadingBox();
     api.get('/api/admin/categories').then((cats) => {
       content.innerHTML = `<p class="muted">Danh mục bị ẩn thì toàn bộ sản phẩm trong đó cũng ẩn khỏi trang bán hàng.</p>` + table(
-        [['Thứ tự', 'num'], 'Tên', 'Slug', 'Loại', ['Số SP đang bán', 'num'], 'Trạng thái', ''],
+        [['Thứ tự', 'num'], 'Tên', 'Slug', 'Loại', 'Nhóm', ['Số SP đang bán', 'num'], 'Trạng thái', ''],
         cats.map((c) => `
           <tr class="${c.isActive ? '' : 'is-off'}">
             <td class="num">${c.sortOrder}</td>
             <td>${esc(c.name)}<br><small class="muted">${esc(c.description || '')}</small></td>
             <td>${esc(c.slug)}</td>
             <td>${c.isFood ? 'Đồ ăn' : 'Phụ kiện / khác'}</td>
+            <td>${esc(c.group || '')}</td>
             <td class="num">${c.productCount}</td>
             <td>${c.isActive ? badge('on', 'Hiển thị') : badge('off', 'Đang ẩn')}</td>
             <td><button type="button" class="btn sm" data-cat="${c.id}">Sửa</button></td>
@@ -819,6 +820,8 @@
         <label>Tên danh mục *<input name="name" required maxlength="120" value="${esc(c ? c.name : '')}"></label>
         <label>Slug (đường dẫn) *<input name="slug" required maxlength="60" pattern="[a-z0-9-]+" value="${esc(c ? c.slug : '')}"><small>Chữ thường không dấu, số, dấu gạch ngang. Vd: do-choi</small></label>
         <label class="full">Mô tả<input name="description" maxlength="255" value="${esc(c ? c.description || '' : '')}"></label>
+        <label>Nhóm<input name="group" maxlength="60" list="catGroups" value="${esc(c ? c.group || '' : '')}"><small>Gom danh mục trong menu "Đồ dùng & chăm sóc", vd: Vệ sinh. Để trống với đồ ăn.</small></label>
+        <datalist id="catGroups"><option value="Phụ kiện & đồ dùng"><option value="Vệ sinh"><option value="Sức khỏe"><option value="Đồ chơi"></datalist>
         <label>Thứ tự hiển thị<input name="sortOrder" type="number" min="0" max="999" value="${c ? c.sortOrder : 0}"></label>
         <div>
           <label class="inline"><input type="checkbox" name="isFood"${c ? (c.isFood ? ' checked' : '') : ' checked'}> Là đồ ăn (có bảng dinh dưỡng, dùng cho gợi ý khẩu phần)</label>

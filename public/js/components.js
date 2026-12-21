@@ -22,6 +22,14 @@ const DOCA_CATEGORY_ICONS = {
   'suc-khoe': '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
   'cham-soc': '<path d="M9 8h6v12H9z"/><path d="M10.5 4h3v4h-3z"/><path d="M19 9c-1 1.5-1 2.5 0 3.5"/>',
   'do-choi': '<circle cx="12" cy="12" r="8"/><path d="M4.8 9c4.2 2 10.2 2 14.4 0M4.8 15c4.2-2 10.2-2 14.4 0"/>',
+  'vong-co-day-dat': '<circle cx="9" cy="13" r="5"/><path d="M14 13h3a3 3 0 0 0 3-3V4"/><circle cx="9" cy="18" r="1"/>',
+  'bat-binh': '<path d="M3 13h18l-2 6H5z"/><path d="M15 13V5h4v8"/><path d="M15 8h4"/>',
+  'nem-nha': '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M9 20v-5h6v5"/>',
+  'van-chuyen': '<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/><path d="M8 12h8M8 15h8"/>',
+  'khay-ta': '<rect x="3" y="9" width="18" height="10" rx="2"/><path d="M7 9V6h10v3"/>',
+  'phong-ve-ran': '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  'bo-sung': '<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m10 9 4 6"/>',
+  'cao-mong': '<path d="M12 3v18M8 21h8"/><path d="M9 7h6M9 11h6M9 15h6"/>',
   _default: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 1.5-1.5 2-4 2s-4-.5-4-2z"/>'
 };
 
@@ -220,7 +228,7 @@ const DocaComponents = {
 
   // Danh mục trong menu lấy từ CSDL: thêm danh mục ở trang quản trị thì menu tự có
   // Thanh danh mục trên máy tính: nhóm thức ăn hiện thẳng, nhóm ngoài thức ăn gom vào một menu thả xuống
-  // (12 mục không đủ chỗ trên một hàng). Menu điện thoại và footer vẫn liệt kê đủ.
+  // (không đủ chỗ trên một hàng). Menu điện thoại liệt kê đủ, footer gom theo nhóm.
   _loadNavCategories() {
     const paint = (categories) => {
       const current = new URLSearchParams(location.search).get('category');
@@ -232,7 +240,13 @@ const DocaComponents = {
       const gear = categories.filter((c) => c.isFood === false);
       document.querySelectorAll('[data-nav-categories]').forEach((el) => {
         const inHeaderBar = !!el.closest('.header-nav');
-        el.innerHTML = inHeaderBar && gear.length > 1 ? food.map(link).join('') + this._megaMenuHTML(gear, current, onList) : html;
+        const inFooter = !!el.closest('footer');
+        if (inHeaderBar && gear.length > 1) el.innerHTML = food.map(link).join('') + this._megaMenuHTML(gear, current, onList);
+        else if (inFooter && gear.length > 1) {
+          // Chân trang: thức ăn liệt kê từng loại, ngoài thức ăn chỉ hiện tên nhóm cho gọn
+          el.innerHTML = food.map(link).join('') + this.groupCategories(gear)
+            .map((g) => `<a href="${this.categoriesHref(g.items)}">${docaEscape(g.name)}</a>`).join('');
+        } else el.innerHTML = html;
         el.hidden = !categories.length;
       });
       const mega = document.querySelector('.nav-mega');
@@ -245,14 +259,42 @@ const DocaComponents = {
     }
   },
 
+  // Biểu tượng cho cả nhóm: mượn hình của danh mục cũ cùng chủ đề
+  groupIcon(name, extraClass) {
+    const slug = { 'Phụ kiện & đồ dùng': 'do-dung', 'Vệ sinh': 'cat-ve-sinh', 'Sức khỏe': 'suc-khoe', 'Đồ chơi': 'do-choi' }[name];
+    return this.categoryIcon(slug || '_default', extraClass);
+  },
+
+  // Link tới trang danh sách lọc theo nhiều danh mục
+  categoriesHref(cats) {
+    return '/collections.html?category=' + encodeURIComponent(cats.map((c) => c.slug).join(','));
+  },
+
+  // Gom danh mục ngoài thức ăn theo nhóm (categories.group_name), giữ thứ tự sort_order
+  groupCategories(categories) {
+    const groups = [];
+    categories.forEach((c) => {
+      const name = c.group || 'Khác';
+      let g = groups.find((x) => x.name === name);
+      if (!g) { g = { name, items: [] }; groups.push(g); }
+      g.items.push(c);
+    });
+    return groups;
+  },
+
   _megaMenuHTML(gear, current, onList) {
     const active = onList && gear.some((c) => c.slug === current);
     const all = gear.map((c) => c.slug).join(',');
-    const items = gear.map((c) => `
+    const link = (c) => `
       <li><a class="nav-mega-item" href="/collections.html?category=${encodeURIComponent(c.slug)}"${current === c.slug && onList ? ' aria-current="page"' : ''}>
-        <span class="nav-mega-icon">${this.categoryIcon(c.slug)}</span>
-        <span class="nav-mega-text"><strong>${docaEscape(c.name)}</strong>${c.productCount ? `<small>${c.productCount} sản phẩm</small>` : ''}</span>
-      </a></li>`).join('');
+        <span class="nav-mega-icon">${this.categoryIcon(c.slug, 'icon-sm')}</span>
+        <span class="nav-mega-text">${docaEscape(c.name)}${c.productCount ? `<small>${c.productCount}</small>` : ''}</span>
+      </a></li>`;
+    const cols = this.groupCategories(gear).map((g) => `
+      <span class="nav-mega-col">
+        <a class="nav-mega-head" href="/collections.html?category=${encodeURIComponent(g.items.map((c) => c.slug).join(','))}">${docaEscape(g.name)}</a>
+        <ul class="nav-mega-list">${g.items.map(link).join('')}</ul>
+      </span>`).join('');
     return `
       <span class="nav-mega">
         <button type="button" class="nav-mega-btn${active ? ' is-current' : ''}" aria-expanded="false" aria-controls="navMegaPanel">
@@ -260,7 +302,7 @@ const DocaComponents = {
         </button>
         <span class="nav-mega-panel" id="navMegaPanel" hidden>
           <span class="container nav-mega-inner">
-            <ul class="nav-mega-list">${items}</ul>
+            <span class="nav-mega-cols">${cols}</span>
             <a class="nav-mega-all" href="/collections.html?category=${encodeURIComponent(all)}">Xem tất cả đồ dùng ${this.icon('chevron-right', 'icon-sm')}</a>
           </span>
         </span>
