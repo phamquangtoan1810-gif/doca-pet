@@ -165,7 +165,8 @@
     function addToCart() {
       const res = Store.addItem(product, sel.variant.label, sel.qty, { subscription: sel.subscription });
       if (!res.ok) { C.toast(res.message, { type: 'error' }); return; }
-      C.openCart(); // khách thấy món vừa thêm, chọn tiếp tục mua hoặc thanh toán
+      // Ảnh món bay vào giỏ rồi mở ngăn kéo: khách thấy món vừa thêm, chọn tiếp tục mua hoặc thanh toán
+      C.afterAdd($('mainProductImg'));
     }
     $('addToCartDetailBtn').addEventListener('click', addToCart);
     $('buyBarBtn').addEventListener('click', addToCart);
@@ -178,6 +179,14 @@
 
   function renderInfo(product) {
     $('productInfo').hidden = false;
+    // Nhóm Sức khỏe: chỉ bán hàng không kê đơn, không ghi liều dùng trên web
+    if (product.category === 'suc-khoe' && !$('healthNote')) {
+      const note = document.createElement('p');
+      note.id = 'healthNote';
+      note.className = 'alert alert-warning pd-health';
+      note.textContent = 'Sản phẩm hỗ trợ sức khỏe, không thay thế khám và điều trị. Đọc kỹ hướng dẫn trên bao bì và hỏi bác sĩ thú y trước khi dùng, nhất là với thú đang mang thai, còn nhỏ hoặc đang điều trị bệnh.';
+      $('priceBox').before(note);
+    }
     $('ingredientsHeading').textContent = product.isFood ? 'Nguyên liệu chính' : 'Mô tả sản phẩm';
     $('detailFullIngredients').textContent = product.mainIngredients || product.shortDesc || '';
 
@@ -248,14 +257,24 @@
     calc();
   }
 
-  // Thanh mua cố định trên điện thoại: chỉ hiện khi hàng nút "Thêm vào giỏ" đã cuộn khỏi màn hình
+  // Thanh mua cố định trên điện thoại: chỉ hiện khi hàng nút "Thêm vào giỏ" đã cuộn lên khỏi màn hình.
+  // Đo vị trí mỗi lần cuộn (gộp theo khung hình). Không dùng IntersectionObserver: khi cuộn nhảy
+  // một lần từ dưới nút lên quá nút (kéo nhanh, bấm link neo), nút không lần nào "giao" với màn hình
+  // nên observer không báo, thanh mua không hiện.
   function bindBuyBar() {
     const bar = $('buyBar');
-    if (!('IntersectionObserver' in window)) return;
-    new IntersectionObserver(([entry]) => {
-      const show = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+    const row = $('addRow');
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const show = row.getBoundingClientRect().bottom < 0;
+      if (bar.hidden === !show) return;
       bar.hidden = !show;
       document.body.classList.toggle('has-buy-bar', show);
-    }).observe($('addRow'));
+    };
+    const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    update();
   }
 })();

@@ -1,5 +1,5 @@
 /**
- * js/home.js — Trang chủ: danh mục, gợi ý của bếp, món đang giảm giá, chính sách tóm tắt.
+ * js/home.js — Trang chủ: danh mục, gợi ý của bếp, đồ dùng (băng trượt), món đang giảm giá, chính sách tóm tắt.
  * Mọi dữ liệu lấy từ API (DocaCatalog, /api/config); khu vực nào không có dữ liệu thì ẩn.
  */
 (function () {
@@ -29,16 +29,18 @@
     products.forEach(function (p) { counts[p.category] = (counts[p.category] || 0) + 1; });
     var withProducts = categories.filter(function (c) { return counts[c.slug]; });
     box.innerHTML = withProducts.map(function (c) {
-      return '<li><a class="cat-tile" href="/collections.html?category=' + encodeURIComponent(c.slug) + '">' +
-        '<span class="cat-tile-name">' + esc(c.name) + '</span>' +
-        '<span class="cat-tile-count">' + counts[c.slug] + ' sản phẩm</span></a></li>';
+      return '<li><a class="cat-tile" href="/collections.html?category=' + encodeURIComponent(c.slug) + '" data-spotlight>' +
+        '<span class="cat-tile-icon">' + C.categoryIcon(c.slug) + '</span>' +
+        '<span class="cat-tile-text"><span class="cat-tile-name">' + esc(c.name) + '</span>' +
+        '<span class="cat-tile-count"><span data-count-up="' + counts[c.slug] + '">' + counts[c.slug] + '</span> sản phẩm</span></span>' +
+        '<svg class="icon cat-tile-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>';
     }).join('');
     box.hidden = !withProducts.length;
 
     ['cho', 'meo'].forEach(function (species) {
       var n = products.filter(function (p) { return p.species === species || p.species === 'chung'; }).length;
       var el = document.querySelector('[data-pet-count="' + species + '"]');
-      if (el) el.textContent = n + ' sản phẩm';
+      if (el) el.innerHTML = '<span data-count-up="' + n + '">' + n + '</span> sản phẩm';
     });
   }
 
@@ -52,6 +54,58 @@
       .slice(0, PICKS);
     grid.innerHTML = picks.map(function (p, i) { return C.productCard(p, { eager: i < 4 }); }).join('');
     grid.closest('section').hidden = !picks.length;
+  }
+
+  // Đồ dùng: món thuộc danh mục không phải thức ăn, lọc theo nhóm bằng các nút phía trên băng trượt
+  function renderGear(products, categories) {
+    var section = document.getElementById('homeGearSection');
+    var gearCats = categories.filter(function (c) { return c.isFood === false; });
+    var slugs = gearCats.map(function (c) { return c.slug; });
+    var gear = products.filter(function (p) { return slugs.indexOf(p.category) !== -1; });
+    if (!gear.length) { section.hidden = true; return; }
+    section.hidden = false;
+
+    var tabs = document.getElementById('gearTabs');
+    var rail = document.getElementById('gearRail');
+    var prev = document.getElementById('gearPrev');
+    var next = document.getElementById('gearNext');
+    var allLink = document.getElementById('gearAllLink');
+    var withItems = gearCats.filter(function (c) { return gear.some(function (p) { return p.category === c.slug; }); });
+
+    tabs.innerHTML = '<button type="button" class="gear-tab" data-gear="" aria-pressed="true">Tất cả</button>' +
+      withItems.map(function (c) {
+        return '<button type="button" class="gear-tab" data-gear="' + esc(c.slug) + '" aria-pressed="false">' +
+          C.categoryIcon(c.slug, 'icon-sm') + esc(c.name) + '</button>';
+      }).join('');
+
+    function paint(slug) {
+      var list = slug ? gear.filter(function (p) { return p.category === slug; }) : gear;
+      rail.innerHTML = list.map(function (p) { return '<li>' + C.productCard(p) + '</li>'; }).join('');
+      rail.scrollLeft = 0;
+      allLink.href = '/collections.html?category=' + encodeURIComponent(slug || slugs.join(','));
+      tabs.querySelectorAll('.gear-tab').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.gear === slug)); });
+      var note = document.getElementById('gearNote');
+      var samples = list.some(function (p) { return p.isSample; });
+      note.hidden = !samples;
+      note.textContent = samples ? 'Món gắn nhãn "Hàng mẫu" là dữ liệu thử nghiệm, giá và tồn kho chưa phải của cửa hàng.' : '';
+      updateNav();
+    }
+    function updateNav() {
+      prev.disabled = rail.scrollLeft <= 4;
+      next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4;
+    }
+    function step(dir) {
+      rail.scrollBy({ left: dir * Math.max(rail.clientWidth * 0.8, 240), behavior: window.DocaMotion && DocaMotion.enabled ? 'smooth' : 'auto' });
+    }
+    tabs.addEventListener('click', function (e) {
+      var b = e.target.closest('.gear-tab');
+      if (b) paint(b.dataset.gear);
+    });
+    prev.addEventListener('click', function () { step(-1); });
+    next.addEventListener('click', function () { step(1); });
+    rail.addEventListener('scroll', updateNav, { passive: true });
+    window.addEventListener('resize', updateNav);
+    paint('');
   }
 
   function renderSale(products) {
@@ -93,6 +147,7 @@
     var products = window.DocaCatalog.products || [];
     renderCategories(products, window.DocaCatalog.categories || []);
     renderPicks(products);
+    renderGear(products, window.DocaCatalog.categories || []);
     renderSale(products);
   }, renderError);
 

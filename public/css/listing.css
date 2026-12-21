@@ -61,7 +61,7 @@
   font: inherit;
   font-size: var(--fs-body);
 }
-.price-range input:focus { outline: none; border-color: var(--c-brand); box-shadow: 0 0 0 3px rgba(45, 74, 62, 0.18); }
+.price-range input:focus { outline: none; border-color: var(--c-brand); box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.2); }
 .price-range input[aria-invalid="true"] { border-color: var(--c-danger); }
 .price-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-2); }
 .price-presets .chip { min-height: 32px; font-size: var(--fs-tiny); }
@@ -114,7 +114,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(31, 36, 33, 0.4);
+    background: rgba(0, 0, 0, 0.4);
     opacity: 0;
     transition: opacity 200ms ease;
   }

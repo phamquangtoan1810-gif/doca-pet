@@ -64,6 +64,15 @@ class Browser {
     await this.send('Runtime.enable');
     await this.send('Log.enable');
     await this.viewport(width, height);
+    // Mặc định giả lập máy bật "giảm chuyển động": trang đứng yên, ảnh chụp và đo đạc ổn định.
+    // Bước kiểm thử hiệu ứng tự bật lại bằng b.motion(true).
+    await this.motion(false);
+  }
+
+  async motion(on) {
+    await this.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: on ? 'no-preference' : 'reduce' }]
+    });
   }
 
   _onMessage(m) {

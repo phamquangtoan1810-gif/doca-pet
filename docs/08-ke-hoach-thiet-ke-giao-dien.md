@@ -26,6 +26,8 @@ Tài liệu này mô tả giải pháp cụ thể cho từng phần. Chưa sửa
 
 ### 2.1. Màu sắc
 
+> **Đã thay (21/12/2026):** bảng màu xanh rêu dưới đây là bản Phase 2–5. Giao diện hiện dùng tông trắng đen, xem mục 9.
+
 Giữ nhận diện hiện có: nền kem, xanh rêu, đất nung. Chỉ chỉnh độ đậm những màu chưa đạt chuẩn tương phản WCAG AA (chữ thường cần ≥ 4,5:1; viền ô nhập cần ≥ 3:1).
 
 | Token | Giá trị | Dùng cho | Tương phản |
@@ -371,3 +373,57 @@ Mỗi bước là một commit riêng. Sau mỗi bước đều chạy lại 42 
 11. **SEO:** meta cho từng sản phẩm, sitemap, robots, cache file tĩnh.
 
 Ước lượng: bước 1–5 là phần thay đổi lớn nhất, làm trước để mọi trang sau dùng chung nền tảng.
+
+## 9. Cập nhật 21/12/2026: tông trắng đen, nhóm đồ dùng, hiệu ứng
+
+Yêu cầu: thêm đồ dùng cho thú cưng (đồ dùng, cát vệ sinh, thuốc, đồ chơi), tông trắng đen chủ đạo, bố cục đẹp hơn và nhiều hiệu ứng. Các lựa chọn đã chốt:
+
+| Câu hỏi | Chọn |
+|---|---|
+| Dữ liệu cho nhóm mới | Làm đủ khung, mỗi nhóm có vài sản phẩm mẫu ghi "(mẫu)", `is_sample = 1`, xóa được một lần khi có hàng thật |
+| Nhóm "Thuốc" | Đổi thành "Sức khỏe", chỉ hàng không kê đơn, không ghi liều dùng; trang sản phẩm luôn có lưu ý hỏi bác sĩ thú y |
+| Màu | Trắng đen, giữ đất nung `#B4472A` làm màu nhấn duy nhất |
+| Hiệu ứng | Mức nhiều; tắt hết khi máy bật "giảm chuyển động" |
+
+### 9.1. Màu (`css/tokens.css`)
+
+| Token | Mã | Dùng cho | Tương phản |
+|---|---|---|---|
+| `--c-bg`, `--c-surface` | `#FFFFFF` | Nền | |
+| `--c-surface-alt` | `#F4F4F4` | Khu nền phụ | |
+| `--c-ink`, `--c-brand` | `#111111` | Chữ, nút chính, khu nền đen, chân trang | 18,9:1 trên trắng |
+| `--c-ink-muted` | `#555555` | Chữ phụ | 7,5:1 trên trắng; 6,8:1 trên `#F4F4F4` |
+| `--c-ink-faint` | `#666666` | Chú thích | 5,7:1 trên trắng; 5,2:1 trên `#F4F4F4` |
+| `--c-border-control` | `#8A8A8A` | Viền ô nhập | 3,45:1 |
+| `--c-accent` | `#B4472A` | Giá giảm, số trên giỏ, thanh tiến độ, dấu ✦ | 5,4:1 trên trắng |
+| `--c-success` | `#1F6B45` | Thông báo thành công | 6,5:1 trên trắng |
+| Chữ trên nền đen | `#C8C8C8` / `#BDBDBD` / `#A8A8A8` | Link chân trang / chú thích khu đồ dùng / "Đang cập nhật" | 11,3 / 10,1 / 7,9:1 trên `#111111` |
+
+Logo giữ nguyên màu. Ở chân trang nền đen, logo nằm trên nền tròn trắng để nét viền tối không chìm.
+
+### 9.2. Danh mục và điều hướng
+
+- 9 danh mục: 4 nhóm thức ăn và 5 nhóm ngoài thức ăn (Đồ dùng, Cát & vệ sinh, Sức khỏe, Tắm & chăm sóc, Đồ chơi). Mỗi danh mục có icon nét (`DOCA_CATEGORY_ICONS` trong `components.js`); danh mục mới thêm ở trang quản trị dùng icon bàn chân.
+- Thanh danh mục trên máy tính: 12 mục không đủ một hàng, nên nhóm thức ăn hiện thẳng, 5 nhóm còn lại gom vào menu thả xuống "Đồ dùng & chăm sóc" (mở bằng bấm, bàn phím, rê chuột; Esc đóng và trả focus). Menu điện thoại và chân trang vẫn liệt kê đủ.
+
+### 9.3. Trang chủ
+
+Hero (chữ lớn, nút trắng) → dải chữ chạy tên các nhóm hàng (có nút tạm dừng) → Cho chó / Cho mèo và 9 ô danh mục có icon → Gợi ý của bếp → khu nền đen "Đồ dùng cho chó mèo" (nút lọc theo nhóm, băng trượt ngang, ghi chú hàng mẫu) → Đang giảm giá → Cách DOCA PET làm → Hướng dẫn → Chính sách.
+
+### 9.4. Hiệu ứng (`js/motion.js`, `css/motion.css`)
+
+| Hiệu ứng | Ở đâu |
+|---|---|
+| Chuyển trang mờ dần (View Transitions, Chrome/Edge) | Mọi trang |
+| Thanh tiến độ đọc màu đất nung, header đổ bóng khi cuộn, nút "Lên đầu trang" | Mọi trang |
+| Hiện dần khi cuộn tới, lệch nhau theo thứ tự; ảnh sản phẩm mờ dần khi tải xong | Thẻ sản phẩm, ô danh mục, các khối nội dung |
+| Thẻ sản phẩm nhấc lên, ảnh phóng nhẹ, nút đổi sang đen khi rê chuột | Mọi lưới sản phẩm |
+| Ảnh bay vào giỏ, giỏ rung và số nảy lên, rồi mở ngăn kéo | Nút "Thêm vào giỏ" trên thẻ và trang sản phẩm |
+| Gợn sóng khi bấm nút, nút lún nhẹ | Mọi `.btn` |
+| Thị sai (parallax) ảnh và chữ hero, tiêu đề hiện từng dòng | Trang chủ |
+| Nghiêng 3D, ánh đèn theo chuột | Ô Cho chó / Cho mèo, ô danh mục |
+| Nút hút theo chuột | Hai nút hero |
+| Đếm số | Số sản phẩm ở ô danh mục |
+| Dải chữ chạy có nút tạm dừng (WCAG 2.2.2) | Trang chủ |
+
+Nguyên tắc: chỉ animate `opacity` và `transform` (không đẩy bố cục, không tăng CLS); phần tử đã nằm trong màn hình lúc mở trang thì không bị ẩn đi; không có JS hoặc máy bật "giảm chuyển động" thì trang hiện đầy đủ và đứng yên. Hiệu ứng theo chuột chỉ bật trên máy có chuột.
