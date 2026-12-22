@@ -5,9 +5,9 @@
  * X-Forwarded-For giả, mỗi lần một giá trị, là né được mọi giới hạn.
  *
  * - Không khai báo TRUST_PROXY, chạy trên máy: không tin header, req.ip là địa chỉ kết nối thật.
- * - Không khai báo, chạy trên Render (Render luôn đặt RENDER=true): Render đặt IP thật của
- *   khách ở ĐẦU danh sách X-Forwarded-For và giữ nguyên phần khách tự gửi phía sau,
- *   nên dùng true (Express lấy IP đầu danh sách).
+ * - Không khai báo, chạy trên Render (Render luôn đặt RENDER=true): dùng true để đọc đúng
+ *   giao thức https. Giới hạn tần suất trên Render không dựa vào header này mà đọc
+ *   CF-Connecting-IP (utils/client-ip.js), vì Render chuyển nguyên X-Forwarded-For khách tự gửi.
  * - Sau Nginx (docs/05): TRUST_PROXY=1. Nginx thêm IP thật vào CUỐI danh sách.
  */
 'use strict';
