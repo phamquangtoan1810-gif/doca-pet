@@ -9,7 +9,7 @@ const { hashPassword, verifyPassword } = require('../utils/password');
 const { HttpError, asyncHandler } = require('../utils/http-error');
 const v = require('../utils/validate');
 const { issueSession, clearSession, requireLogin } = require('../middleware/auth');
-const { rateLimit } = require('../middleware/security');
+const { rateLimit, requestIp } = require('../middleware/security');
 const passwordReset = require('../services/password-reset');
 
 const router = express.Router();
@@ -119,7 +119,7 @@ router.post('/forgot-password',
     }
     const email = String(req.body.email || '').trim().toLowerCase();
     if (!v.isValidEmail(email)) throw new HttpError(400, 'Email không hợp lệ.');
-    await passwordReset.requestReset(email, req.ip);
+    await passwordReset.requestReset(email, requestIp(req));
     // Cùng một câu trả lời dù email có tài khoản hay không, để không dò được email nào đã đăng ký
     res.json({ message: FORGOT_MESSAGE });
   }));
