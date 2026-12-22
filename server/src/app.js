@@ -38,7 +38,8 @@ function staticCacheHeaders(res, filePath) {
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 1); // đọc đúng IP khách khi chạy sau Nginx / dịch vụ hosting
+  // Chỉ tin X-Forwarded-For khi thật sự chạy sau proxy, nếu không khách tự đặt header giả để né giới hạn tần suất
+  app.set('trust proxy', config.trustProxy);
 
   app.use(securityHeaders);
   app.use(compression());
