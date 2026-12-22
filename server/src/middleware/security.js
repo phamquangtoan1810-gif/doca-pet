@@ -7,6 +7,7 @@
 'use strict';
 
 const config = require('../config');
+const { clientIp } = require('../utils/client-ip');
 
 function securityHeaders(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -22,7 +23,7 @@ function rateLimit({ windowMs, max, message, enableInTest = false }) {
   if (config.isTest && !enableInTest) return (req, res, next) => next();
   const hits = new Map(); // key -> { count, resetAt }
   return (req, res, next) => {
-    const key = req.ip;
+    const key = clientIp(req, config.clientIpHeader);
     const now = Date.now();
     const entry = hits.get(key);
     if (!entry || entry.resetAt < now) {
@@ -38,4 +39,4 @@ function rateLimit({ windowMs, max, message, enableInTest = false }) {
   };
 }
 
-module.exports = { securityHeaders, rateLimit };
+module.exports = { securityHeaders, rateLimit, requestIp: (req) => clientIp(req, config.clientIpHeader) };
