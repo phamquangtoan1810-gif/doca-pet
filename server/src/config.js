@@ -6,6 +6,7 @@
 
 const path = require('path');
 const { parseTrustProxy } = require('./utils/trust-proxy');
+const { parseClientIpHeader } = require('./utils/client-ip');
 
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env'), quiet: true });
 
@@ -37,6 +38,8 @@ module.exports = {
   noindex: process.env.SITE_NOINDEX === 'true',
   // Có tin header X-Forwarded-For không (giới hạn tần suất đếm theo IP). Xem utils/trust-proxy.js
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY, process.env.RENDER === 'true'),
+  // Header chứa IP thật do proxy đặt (trên Render: cf-connecting-ip). Xem utils/client-ip.js
+  clientIpHeader: parseClientIpHeader(process.env.CLIENT_IP_HEADER, process.env.RENDER === 'true'),
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,

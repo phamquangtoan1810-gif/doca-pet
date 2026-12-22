@@ -87,3 +87,26 @@ test('rate limit: không né được bằng X-Forwarded-For giả', async () =>
   const n = await request(nginx).get('/ip').set('X-Forwarded-For', '203.0.113.9, 198.51.100.7');
   assert.equal(n.text, '198.51.100.7');
 });
+
+// ---- Trên Render: đếm theo CF-Connecting-IP, không theo X-Forwarded-For ----
+const { parseClientIpHeader, clientIp } = require('../../src/utils/client-ip');
+
+test('CLIENT_IP_HEADER: trên Render tự dùng cf-connecting-ip, trên máy không dùng header nào', () => {
+  assert.equal(parseClientIpHeader(undefined, true), 'cf-connecting-ip');
+  assert.equal(parseClientIpHeader('', false), '');
+  assert.equal(parseClientIpHeader('none', true), '');
+  assert.equal(parseClientIpHeader('X-Real-IP', false), 'x-real-ip');
+  assert.throws(() => parseClientIpHeader('a b', false), /CLIENT_IP_HEADER không hợp lệ/);
+});
+
+test('rate limit trên Render: đổi X-Forwarded-For giả không né được, vì đếm theo CF-Connecting-IP', () => {
+  const header = 'cf-connecting-ip';
+  const ipA = clientIp({ ip: '203.0.113.1', headers: { 'cf-connecting-ip': '198.51.100.7', 'x-forwarded-for': '203.0.113.1' } }, header);
+  const ipB = clientIp({ ip: '203.0.113.2', headers: { 'cf-connecting-ip': '198.51.100.7', 'x-forwarded-for': '203.0.113.2' } }, header);
+  assert.equal(ipA, '198.51.100.7');
+  assert.equal(ipB, '198.51.100.7');
+  // Header không phải IP hợp lệ thì quay về req.ip
+  assert.equal(clientIp({ ip: '10.0.0.1', headers: { 'cf-connecting-ip': 'khong-phai-ip' } }, header), '10.0.0.1');
+  // Không cấu hình header (chạy trên máy) thì dùng req.ip
+  assert.equal(clientIp({ ip: '10.0.0.2', headers: { 'cf-connecting-ip': '198.51.100.7' } }, ''), '10.0.0.2');
+});

@@ -20,13 +20,13 @@ Kiểm tra các hàm tính toán và kiểm tra dữ liệu, không cần CSDL.
 |---|---|---|
 | pricing.test.js | Giá giao định kỳ giảm 10% làm tròn nghìn; phí ship 30.000đ / 25.000đ; miễn ship từ 500.000đ sau giảm giá; voucher làm tiền xuống dưới ngưỡng thì tính lại ship; voucher cố định cần đơn tối thiểu; voucher % có trần; voucher hết hạn / chưa tới ngày / hết lượt / bị tắt bị từ chối; giảm không vượt tạm tính; giỏ trống không tính ship | Đạt |
 | validate.test.js | SĐT Việt Nam; email; chuỗi bắt buộc; số nguyên; băm mật khẩu (đúng/sai, hai lần băm khác nhau); đọc dữ liệu đặt hàng (gộp dòng trùng, chuẩn hóa SĐT); dữ liệu sai bị từ chối; định dạng mã đơn | Đạt |
-| security.test.js | Giới hạn tần suất trả 429 sau số lần cho phép; header bảo mật có trên mọi phản hồi; `TRUST_PROXY` đọc đúng (trống trên máy thì không tin header, trên Render thì tin); gửi `X-Forwarded-For` giả không đổi được IP dùng để đếm | Đạt |
+| security.test.js | Giới hạn tần suất trả 429 sau số lần cho phép; header bảo mật có trên mọi phản hồi; `TRUST_PROXY` đọc đúng (trống trên máy thì không tin header, trên Render thì tin); gửi `X-Forwarded-For` giả không đổi được IP dùng để đếm; trên Render đếm theo `CF-Connecting-IP` | Đạt |
 | compression.test.js | Đọc `Accept-Encoding` (kể cả `gzip;q=0`); phản hồi ghi nhiều lần được nén và giải nén ra đúng nội dung; không nén phản hồi dưới 1 KB và ảnh | Đạt |
 | notify.test.js | Email báo đơn mới: gửi đủ người nhận; tiêu đề có mã đơn, tổng tiền, tên khách; giờ Việt Nam; từng món (có giao định kỳ); dòng giảm giá kèm mã, phí giao hoặc "Miễn phí"; link mở đúng đơn trong trang quản trị; chữ khách nhập không chèn được HTML, không chèn được dòng mới vào tiêu đề; tên quá dài bị cắt | Đạt |
 | noindex.test.js | Bản demo đặt `SITE_NOINDEX=true`: mọi phản hồi có `X-Robots-Tag: noindex, nofollow`; `robots.txt` chặn toàn bộ, không giới thiệu sitemap | Đạt |
 | reports.test.js | Khoảng ngày báo cáo đổi đúng sang mốc UTC theo giờ Việt Nam; ngày không có thật, ngày đảo ngược, khoảng quá 366 ngày bị từ chối; ô CSV bọc dấu phẩy/nháy kép/xuống dòng, chặn công thức, giữ số 0 đầu SĐT; file có BOM và CRLF | Đạt |
 
-Tổng: 36 / 36 đạt (chạy ngày 22/12/2026).
+Tổng: 38 / 38 đạt (chạy ngày 23/12/2026).
 
 ## 3. Kiểm thử API (`server/tests/api/api.test.js`)
 
@@ -77,7 +77,7 @@ Tổng: 36 / 36 đạt (chạy ngày 22/12/2026).
 | TC-85 | Gửi đăng ký đại lý hợp lệ; rồi SĐT sai, loại hình lạ, không chọn nhóm hàng, nhóm hàng lạ, thiếu đăng ký kinh doanh, thiếu tên; tên cửa hàng có xuống dòng và thẻ HTML | 201, SĐT lưu dạng `0912345678`, đúng 1 thư cho cửa hàng; các trường hợp sai 400; tiêu đề thư không có xuống dòng, HTML trong thư được escape | Đạt |
 | TC-86 | Nhân viên xem, lọc, đổi trạng thái đơn đại lý; trạng thái lạ; mã đơn không có; khách và người chưa đăng nhập gọi API | Có nhãn tiếng Việt, cập nhật được ghi chú; 400; 404; khách 403, chưa đăng nhập 401 | Đạt |
 
-Tổng: 46 / 46 đạt (chạy ngày 21/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 83 kiểm thử (ngày 22/12/2026), tất cả đạt.
+Tổng: 46 / 46 đạt (chạy ngày 21/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 85 kiểm thử (ngày 23/12/2026), tất cả đạt.
 
 Trước khi đưa bản demo lên TiDB Cloud, toàn bộ `npm test` và `npm run test:e2e` được chạy thêm một lần với chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`): đều đạt, sau khi sửa câu truy vấn danh sách khách hàng ở trang quản trị (`GROUP BY u.id` lấy thêm cột không nằm trong `GROUP BY`; MariaDB chế độ chặt báo lỗi). Khi thử câu truy vấn cũ trên TiDB thật thì TiDB không báo lỗi, vì nó nhận ra `u.id` là khóa chính; bản sửa chạy đúng ở cả hai.
 
@@ -172,5 +172,5 @@ Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập
 | 21 | Mục Khách hàng ở trang quản trị không tải được khi MariaDB bật `ONLY_FULL_GROUP_BY` | `GROUP BY u.id` nhưng lấy thêm tên, email, số điện thoại | Liệt kê đủ các cột trong `GROUP BY` (TiDB thật không báo lỗi vì nhận ra khóa chính) | `npm test`, `test:e2e` ở chế độ chặt |
 | 22 | Trang sản phẩm trên điện thoại: cuộn nhảy một lần qua nút "Thêm vào giỏ" thì thanh mua cố định không hiện | IntersectionObserver chỉ báo khi phần tử đổi trạng thái giao với màn hình; đi thẳng từ dưới màn hình lên trên màn hình thì không lần nào "giao" | Đo vị trí nút mỗi lần cuộn (gộp theo khung hình) | `test:e2e` bước điện thoại |
 | 23 | `npm run db:seed` trên CSDL đã có từ trước báo `Unknown column 'group_name'` | Cột mới chỉ được thêm khi máy chủ khởi động (`migrate.js`), lệnh nạp dữ liệu chạy riêng nên chưa có cột | Lệnh nạp dữ liệu gọi `migrate` trước khi ghi | Chạy lại `db:seed` trên CSDL cũ: 126 sản phẩm |
-| 24 | Trên bản demo Render, gửi kèm `X-Forwarded-For` giả (mỗi lần một giá trị) là né được mọi giới hạn tần suất: 33 lần thử mã giảm giá không lần nào bị chặn | `trust proxy` đặt cứng là 1 nên Express lấy IP cuối danh sách. Render đặt IP thật ở đầu và giữ nguyên phần khách tự gửi, nên IP cuối do khách đặt. Chạy trên máy cũng tin header dù không có proxy | Biến `TRUST_PROXY`: trống trên máy thì không tin header, trên Render (biến `RENDER=true`) dùng IP đầu danh sách, sau Nginx đặt `1` | security.test.js; thử lại 12 lần đăng nhập sai với header giả: lần 11, 12 bị 429 |
+| 24 | Trên bản demo Render, gửi kèm `X-Forwarded-For` giả (mỗi lần một giá trị) là né được mọi giới hạn tần suất: 33 lần thử mã giảm giá không lần nào bị chặn | `trust proxy` đặt cứng là 1 nên Express lấy IP cuối danh sách. Render đặt IP thật ở đầu và giữ nguyên phần khách tự gửi, nên IP cuối do khách đặt. Chạy trên máy cũng tin header dù không có proxy | Biến `TRUST_PROXY`: trống trên máy thì không tin header, sau Nginx đặt `1`. Lần sửa đầu dùng IP đầu danh sách trên Render nhưng thử lại trên link vẫn né được: khách tự gửi header thì Render chuyển nguyên giá trị, không thêm IP thật. Lần sửa hai: trên Render (biến `RENDER=true`) đếm theo `CF-Connecting-IP` do Cloudflare đặt (biến `CLIENT_IP_HEADER`) | security.test.js; trên máy: 12 lần đăng nhập sai với header giả thì lần 11, 12 bị 429; giả lập Render: `X-Forwarded-For` giả đổi 32 lần thì lần 31, 32 bị 429 |
 | [ ] | | | | |
