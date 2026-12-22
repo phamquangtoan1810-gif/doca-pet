@@ -220,7 +220,7 @@ sudo certbot --nginx -d [tên miền]     # cấp HTTPS miễn phí, tự gia h�
 
 Máy chủ Node đã tự nén gzip cho HTML, CSS, JS, JSON, SVG, CSV (`server/src/middleware/compression.js`, dùng `zlib` có sẵn, không thêm thư viện), nên chạy không qua Nginx vẫn được nén. Nếu muốn để Nginx nén thì có thể bật thêm `gzip on;`; Nginx thấy phản hồi đã có `Content-Encoding` thì không nén lại.
 
-Khi chạy sau Nginx, Express cần biết địa chỉ IP thật của khách để giới hạn tần suất đúng người. Việc này đã bật sẵn bằng `app.set('trust proxy', 1)` trong `server/src/app.js`, và Nginx phải gửi header `X-Forwarded-For` như cấu hình trên. Không để cổng 3000 mở ra Internet (chỉ Nginx được gọi vào), nếu không người ngoài có thể tự gửi header giả để né giới hạn.
+Khi chạy sau Nginx, Express cần biết địa chỉ IP thật của khách để giới hạn tần suất đúng người. Khai báo `TRUST_PROXY=1` trong `.env` (Nginx thêm IP thật vào cuối header `X-Forwarded-For`), và Nginx phải gửi header này như cấu hình trên. Để trống `TRUST_PROXY` khi chạy trên máy: máy chủ không tin header này. Trên Render không cần khai báo: Render luôn đặt biến `RENDER=true`, máy chủ tự dùng IP đầu danh sách, là IP thật Render ghi vào. Không để cổng 3000 mở ra Internet (chỉ Nginx được gọi vào), nếu không người ngoài có thể tự gửi header giả để né giới hạn.
 
 **Sao lưu CSDL hằng ngày** (crontab của user có quyền đọc CSDL):
 

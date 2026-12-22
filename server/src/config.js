@@ -5,6 +5,7 @@
 'use strict';
 
 const path = require('path');
+const { parseTrustProxy } = require('./utils/trust-proxy');
 
 require('dotenv').config({ path: path.join(__dirname, '..', '..', '.env'), quiet: true });
 
@@ -34,6 +35,8 @@ module.exports = {
   siteUrl: String(process.env.SITE_URL || '').trim().replace(/\/+$/, ''),
   // Bản demo trên mạng: SITE_NOINDEX=true để công cụ tìm kiếm không đưa trang vào kết quả
   noindex: process.env.SITE_NOINDEX === 'true',
+  // Có tin header X-Forwarded-For không (giới hạn tần suất đếm theo IP). Xem utils/trust-proxy.js
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY, process.env.RENDER === 'true'),
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: Number(process.env.DB_PORT) || 3306,
