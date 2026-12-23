@@ -168,6 +168,11 @@ async function checkoutAndTracking({ b, check, shot }) {
     if (await b.evaluate('getComputedStyle(document.getElementById("checkoutEmpty")).display !== "none"')) throw new Error('giỏ có hàng nhưng vẫn hiện "Giỏ hàng đang trống"');
     return `mặc định ${checked}, VietQR ${hasQr ? 'có' : 'ẩn (chưa cấu hình ngân hàng)'}`;
   });
+  await check('Thanh toán: mỗi cách giao ghi ngày nhận dự kiến', async () => {
+    const etas = await b.evaluate('[...document.querySelectorAll("#shippingOptions .option-card")].map((c) => (c.querySelector(".option-eta") || {}).textContent || "")');
+    if (!etas.length || etas.some((t) => !t.startsWith('Dự kiến nhận: '))) throw new Error(JSON.stringify(etas));
+    return etas.join(' | ');
+  });
   await check('Thanh toán: số điện thoại sai báo lỗi ngay dưới ô, không gửi đơn', async () => {
     await b.evaluate(`(() => {
       document.getElementById("custName").value = "Khách Kiểm Thử";
@@ -202,6 +207,9 @@ async function checkoutAndTracking({ b, check, shot }) {
     await b.evaluate('document.getElementById("placeOrderBtn").click()');
     await b.waitFor('location.pathname.endsWith("tracking.html") && document.getElementById("orderResultCard").style.display === "block"', 10000);
     state.orderCode = await b.evaluate('document.getElementById("resOrderCode").textContent');
+    await b.waitFor('!document.getElementById("resEta").hidden');
+    const eta = await b.evaluate('document.getElementById("resEta").textContent');
+    if (!eta.startsWith('Dự kiến nhận: ')) throw new Error('ngày dự kiến: ' + eta);
     await shot('05-theo-doi-don');
     return state.orderCode + ' · ' + await b.evaluate('document.getElementById("resGrandTotal").textContent');
   });
@@ -215,7 +223,7 @@ async function checkoutAndTracking({ b, check, shot }) {
     await b.go(`/tracking.html?code=${state.orderCode}&phone=0901234567`, 'hủy đơn');
     await b.waitFor('!document.getElementById("cancelRow").hidden');
     await b.evaluate('window.confirm = () => true; document.getElementById("cancelOrderBtn").click()');
-    await b.waitFor('document.getElementById("resOrderStatus").textContent === "Đã hủy"');
+    await b.waitFor('document.getElementById("resOrderStatus").textContent === "Đã hủy" && document.getElementById("resEta").hidden');
     await shot('06-don-da-huy');
     return 'trạng thái: Đã hủy';
   });
@@ -239,6 +247,14 @@ async function catalogPages({ b, check, shot }) {
     await shot('07-thuc-don');
     if (boxes !== 15 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
     return await b.evaluate('document.getElementById("productCount").textContent') + ' món pate';
+  });
+  await check('Trang chi tiết: ngày nhận dự kiến cho từng cách giao', async () => {
+    await b.go('/product.html?id=dp-001', 'ngày dự kiến');
+    await b.waitFor('!document.getElementById("deliveryEta").hidden');
+    const cfg = await b.evaluate('DocaApi.get("/api/config")');
+    const rows = await b.evaluate('[...document.querySelectorAll("#deliveryEta li")].map((li) => li.textContent.trim())');
+    if (rows.length !== Object.keys(cfg.shippingMethods).length) throw new Error(JSON.stringify(rows));
+    return rows.join(' | ');
   });
   await check('Trang chi tiết món dp-001', async () => {
     await b.go('/product.html?id=dp-001', 'chi tiết');

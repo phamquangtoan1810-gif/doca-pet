@@ -8,9 +8,12 @@
 const SHOP_RULES = {
   freeShipThreshold: 500000,
   shippingMethods: {
-    standard: { label: 'Giao hàng tiêu chuẩn (2 – 4 ngày)', fee: 30000 },
-    express: { label: 'Giao hỏa tốc 2H (Nội thành TP.HCM)', fee: 25000 }
+    standard: { label: 'Giao hàng tiêu chuẩn (2 – 4 ngày)', shortLabel: 'Giao tiêu chuẩn', fee: 30000, delivery: { minDays: 2, maxDays: 4 } },
+    express: { label: 'Giao hỏa tốc 2H (Nội thành TP.HCM)', shortLabel: 'Hỏa tốc nội thành TP.HCM', fee: 25000, delivery: { hours: 2 } }
   },
+  // Giờ nhận đơn để tính ngày nhận dự kiến (public/js/delivery.js): đặt từ giờ chốt trở đi tính như đặt sáng hôm sau.
+  // Số liệu tạm, chờ cửa hàng xác nhận (docs/09-noi-dung-can-xac-nhan.md)
+  deliveryHours: { open: 8, cutoff: 17 },
   defaultShipping: 'standard',
   subscriptionDiscount: 0.1
 };

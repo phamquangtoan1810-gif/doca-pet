@@ -38,10 +38,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const keep = current ? current.value : Store.DEFAULT_SHIPPING;
     const methods = Store.SHIPPING_METHODS;
     const chosen = methods[keep] ? keep : Store.DEFAULT_SHIPPING;
+    const now = new Date();
+    const eta = (method) => {
+      const D = window.DocaDelivery;
+      const est = D && D.estimate(method, Store.DELIVERY_HOURS, now);
+      return est ? `<small class="option-eta">Dự kiến nhận: ${escapeHtml(D.format(est, now))}</small>` : '';
+    };
     shippingList.innerHTML = Object.keys(methods).map((key) => `
       <label class="option-card">
         <input type="radio" name="shipping" value="${escapeHtml(key)}"${key === chosen ? ' checked' : ''}>
-        <span class="option-text"><strong>${escapeHtml(methods[key].label)}</strong></span>
+        <span class="option-text"><strong>${escapeHtml(methods[key].label)}</strong>${eta(methods[key])}</span>
         <span class="option-price" data-fee="${Number(methods[key].fee) || 0}"></span>
       </label>`).join('');
   }
