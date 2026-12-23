@@ -153,7 +153,7 @@ async function cartAndVoucher({ b, check, shot }) {
   });
 }
 
-async function checkoutAndTracking({ b, check, shot }) {
+async function checkoutAndTracking({ b, check, shot, sleep }) {
   b.expectedFailures.push(/\/api\/orders\/lookup/);
   await check('Thanh toán: cách giao theo cấu hình máy chủ, VietQR chỉ hiện khi có tài khoản ngân hàng', async () => {
     await b.go('/checkout.html', 'thanh toán - cấu hình');
@@ -209,12 +209,31 @@ async function checkoutAndTracking({ b, check, shot }) {
     await shot('30-thanh-toan-loi-sdt');
     return await b.evaluate('document.getElementById("custPhoneError").textContent');
   });
+  await check('Thanh toán: email không bắt buộc, nhập sai thì báo lỗi dưới ô', async () => {
+    await b.evaluate(`(() => {
+      document.getElementById("custPhone").value = "0901234567";
+      document.getElementById("custEmail").value = "khach@";
+      document.getElementById("placeOrderBtn").click();
+    })()`);
+    await b.waitFor('!document.getElementById("custEmailError").hidden');
+    const st = await b.evaluate(`({
+      focused: document.activeElement.id,
+      onPage: location.pathname.endsWith("checkout.html"),
+      required: document.getElementById("custEmail").required,
+      msg: document.getElementById("custEmailError").textContent
+    })`);
+    if (st.focused !== 'custEmail' || !st.onPage || st.required) throw new Error(JSON.stringify(st));
+    await b.evaluate('(() => { const el = document.getElementById("custEmail"); el.value = ""; el.dispatchEvent(new Event("input", { bubbles: true })); })()');
+    if (!await b.evaluate('document.getElementById("custEmailError").hidden')) throw new Error('xóa email mà lỗi vẫn hiện');
+    return st.msg;
+  });
   await check('Đặt hàng COD ở trang thanh toán → sang trang theo dõi', async () => {
     await b.go('/checkout.html', 'thanh toán');
     await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length > 0');
     await b.evaluate(`(() => {
       document.getElementById("custName").value = "Khách Kiểm Thử";
       document.getElementById("custPhone").value = "0901234567";
+      document.getElementById("custEmail").value = "khach.e2e@example.com";
       document.getElementById("custDistrict").value = "Quận 1";
       document.getElementById("custAddress").value = "1 Đường Thử";
       document.querySelector('input[name="payment"][value="cod"]').checked = true;
@@ -227,6 +246,9 @@ async function checkoutAndTracking({ b, check, shot }) {
     await b.waitFor('!document.getElementById("resEta").hidden');
     const eta = await b.evaluate('document.getElementById("resEta").textContent');
     if (!eta.startsWith('Dự kiến nhận: ')) throw new Error('ngày dự kiến: ' + eta);
+    await sleep(100);
+    const sent = require('../../src/services/mailer').outbox.filter((m) => m.to === 'khach.e2e@example.com' && m.subject.includes(state.orderCode));
+    if (sent.length !== 1 || !/đã nhận đơn/.test(sent[0].subject)) throw new Error('thư cho khách: ' + JSON.stringify(sent.map((m) => m.subject)));
     await shot('05-theo-doi-don');
     return state.orderCode + ' · ' + await b.evaluate('document.getElementById("resGrandTotal").textContent');
   });
@@ -692,7 +714,7 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     const code = await b.evaluate(`(async () => {
       const prods = await DocaApi.get("/api/products");
       const v = prods.products[0].variants[0];
-      const o = await DocaApi.post("/api/orders", { customer: { name: "Khách Thử 2", phone: "0907654321", address: "2 Đường Thử, Quận 3" }, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: "cod", shippingMethod: "standard" });
+      const o = await DocaApi.post("/api/orders", { customer: { name: "Khách Thử 2", phone: "0907654321", email: "thu2.e2e@example.com", address: "2 Đường Thử, Quận 3" }, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: "cod", shippingMethod: "standard" });
       return o.orderId;
     })()`);
     await b.evaluate('location.hash = "#dashboard"');
@@ -701,11 +723,15 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     await b.waitFor(`!!document.querySelector('#orderList [data-order="${code}"]')`);
     await b.evaluate(`document.querySelector('#orderList [data-order="${code}"]').click()`);
     await b.waitFor('!!document.querySelector("#admDialogBody [data-next=confirmed]")');
+    if (!await b.evaluate('document.querySelector("#admDialogBody .adm-kv").textContent.includes("thu2.e2e@example.com")')) throw new Error('chi tiết đơn không hiện email khách');
     await shot('12-admin-chi-tiet-don');
     await b.evaluate('document.querySelector("#admDialogBody [data-next=confirmed]").click()');
     await b.waitFor('/Đã xác nhận/.test(document.querySelector("#admDialogBody .adm-kv").textContent)');
+    await sleep(100);
+    const outbox = require('../../src/services/mailer').outbox;
+    if (!outbox.some((m) => m.to === 'thu2.e2e@example.com' && m.subject === `Đơn đã được xác nhận ${code}`)) throw new Error('không có thư báo xác nhận cho khách');
     state.adminOrderCode = code;
-    return code + ' → Đã xác nhận';
+    return code + ' → Đã xác nhận, khách nhận thư';
   });
   await check('Email báo đơn mới: có thư cho bếp, link trong thư mở đúng đơn', async () => {
     const code = state.adminOrderCode;

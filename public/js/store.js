@@ -333,7 +333,7 @@
 
   /**
    * Gửi đơn lên máy chủ.
-   * @param {{ name, phone, address, district?, city?, deliveryNote?, paymentMethod, shippingMethod? }} info
+   * @param {{ name, phone, email?, address, district?, city?, deliveryNote?, paymentMethod, shippingMethod? }} info
    * @returns {Promise<{ ok: boolean, order?: object, message?: string }>}
    */
   function placeOrder(info) {
@@ -345,6 +345,7 @@
       customer: {
         name: info.name,
         phone: info.phone,
+        email: info.email || undefined,
         address: info.address,
         district: info.district,
         city: info.city
