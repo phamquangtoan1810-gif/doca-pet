@@ -113,4 +113,4 @@ function onOrderCreated(order) {
   });
 }
 
-module.exports = { isEnabled, buildNewOrderEmail, notifyNewOrder, onOrderCreated, adminLink };
+module.exports = { isEnabled, buildNewOrderEmail, notifyNewOrder, onOrderCreated, adminLink, escapeHtml, oneLine, vnd, vnTime };

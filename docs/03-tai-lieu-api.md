@@ -79,7 +79,7 @@ Body đặt hàng:
 
 ```json
 {
-  "customer": { "name": "Nguyễn Văn A", "phone": "0908123456",
+  "customer": { "name": "Nguyễn Văn A", "phone": "0908123456", "email": "a@example.com",
                 "address": "12 Lê Lợi", "district": "Quận 1", "city": "TP. Hồ Chí Minh" },
   "items": [ { "variantId": 1, "quantity": 2, "subscription": false } ],
   "voucherCode": "DOCA10",
@@ -92,6 +92,8 @@ Body đặt hàng:
 Trình duyệt **không gửi giá**. Nếu có gửi trường `price` thì máy chủ cũng bỏ qua (kiểm thử TC-20).
 
 Giới hạn: tối đa 50 dòng, mỗi dòng tối đa 99 sản phẩm. `paymentMethod`: `cod` | `vietqr` | `bank`. `shippingMethod`: `standard` | `express`.
+
+`customer.email` không bắt buộc. Có email thì máy chủ lưu (chữ thường) và gửi thư báo trạng thái đơn cho khách: đã nhận đơn, đã xác nhận, đang giao, đã giao, đã hủy (xem `docs/05`, mục 2). Email sai dạng trả 400. Chi tiết đơn ở trang quản trị (`GET /api/admin/orders/:code`) có thêm trường `customerEmail`.
 
 ## 4. Trang do máy chủ tạo (SEO)
 
