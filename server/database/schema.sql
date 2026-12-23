@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS product_variants (
   grams      INT UNSIGNED NULL,
   price      INT UNSIGNED NOT NULL,
   compare_at_price INT UNSIGNED NULL,               -- giá gốc hiện gạch ngang khi giảm giá; NULL = không giảm
+  cost_price INT UNSIGNED NULL,                     -- giá vốn bình quân 1 sản phẩm; NULL = chưa nhập giá vốn
   stock      INT          NOT NULL DEFAULT 0,
   sort_order INT          NOT NULL DEFAULT 0,
   is_active  TINYINT(1)   NOT NULL DEFAULT 1,
@@ -149,6 +150,13 @@ CREATE TABLE IF NOT EXISTS orders (
   discount        INT UNSIGNED NOT NULL DEFAULT 0,
   shipping_fee    INT UNSIGNED NOT NULL DEFAULT 0,
   total           INT UNSIGNED NOT NULL,
+  cod_settled_at  DATETIME     NULL,                 -- đơn COD: lúc cửa hàng nhận được tiền shipper chuyển về
+  cod_settled_by  INT UNSIGNED NULL,
+  cod_settle_note VARCHAR(120) NULL,
+  refund_amount   INT UNSIGNED NULL,                 -- khi payment_status = 'refunded'
+  refund_reason   VARCHAR(255) NULL,
+  refunded_at     DATETIME     NULL,
+  refunded_by     INT UNSIGNED NULL,
   created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_orders_code (order_code),
@@ -168,6 +176,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   product_name  VARCHAR(160) NOT NULL,
   variant_label VARCHAR(60)  NOT NULL,
   unit_price    INT UNSIGNED NOT NULL,
+  unit_cost     INT UNSIGNED NULL,                 -- giá vốn 1 sản phẩm lúc bán; NULL = chưa có giá vốn
   quantity      INT UNSIGNED NOT NULL,
   subscription  TINYINT(1)   NOT NULL DEFAULT 0,
   line_total    INT UNSIGNED NOT NULL,
@@ -201,6 +210,7 @@ CREATE TABLE IF NOT EXISTS stock_batches (
   expires_on  DATE         NOT NULL,
   qty_in      INT UNSIGNED NOT NULL,
   qty_left    INT UNSIGNED NOT NULL,
+  unit_cost   INT UNSIGNED NULL,                   -- giá nhập 1 sản phẩm của lô
   note        VARCHAR(255) NULL,
   created_by  INT UNSIGNED NULL,
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -231,6 +241,7 @@ CREATE TABLE IF NOT EXISTS inventory_logs (
   reason     ENUM('order', 'cancel', 'import', 'adjust', 'dispose') NOT NULL,
   dispose_reason VARCHAR(20) NULL,                 -- khi reason = 'dispose': expired, damaged, thawed, quality, other
   batch_id   INT UNSIGNED NULL,                    -- lô liên quan (nhập lô, hủy lô)
+  unit_cost  INT UNSIGNED NULL,                    -- nhập kho: giá nhập; hủy hàng: giá vốn lúc hủy
   order_id   INT UNSIGNED NULL,
   user_id    INT UNSIGNED NULL,
   note       VARCHAR(255) NULL,

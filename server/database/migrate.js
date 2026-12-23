@@ -122,6 +122,61 @@ const COLUMNS = [
     table: 'inventory_logs',
     column: 'batch_id',
     ddl: 'ALTER TABLE inventory_logs ADD COLUMN batch_id INT UNSIGNED NULL AFTER dispose_reason'
+  },
+  {
+    table: 'product_variants',
+    column: 'cost_price',
+    ddl: 'ALTER TABLE product_variants ADD COLUMN cost_price INT UNSIGNED NULL AFTER compare_at_price'
+  },
+  {
+    table: 'stock_batches',
+    column: 'unit_cost',
+    ddl: 'ALTER TABLE stock_batches ADD COLUMN unit_cost INT UNSIGNED NULL AFTER qty_left'
+  },
+  {
+    table: 'inventory_logs',
+    column: 'unit_cost',
+    ddl: 'ALTER TABLE inventory_logs ADD COLUMN unit_cost INT UNSIGNED NULL AFTER batch_id'
+  },
+  {
+    table: 'order_items',
+    column: 'unit_cost',
+    ddl: 'ALTER TABLE order_items ADD COLUMN unit_cost INT UNSIGNED NULL AFTER unit_price'
+  },
+  {
+    table: 'orders',
+    column: 'cod_settled_at',
+    ddl: 'ALTER TABLE orders ADD COLUMN cod_settled_at DATETIME NULL AFTER total'
+  },
+  {
+    table: 'orders',
+    column: 'cod_settled_by',
+    ddl: 'ALTER TABLE orders ADD COLUMN cod_settled_by INT UNSIGNED NULL AFTER cod_settled_at'
+  },
+  {
+    table: 'orders',
+    column: 'cod_settle_note',
+    ddl: 'ALTER TABLE orders ADD COLUMN cod_settle_note VARCHAR(120) NULL AFTER cod_settled_by'
+  },
+  {
+    table: 'orders',
+    column: 'refund_amount',
+    ddl: 'ALTER TABLE orders ADD COLUMN refund_amount INT UNSIGNED NULL AFTER cod_settle_note'
+  },
+  {
+    table: 'orders',
+    column: 'refund_reason',
+    ddl: 'ALTER TABLE orders ADD COLUMN refund_reason VARCHAR(255) NULL AFTER refund_amount'
+  },
+  {
+    table: 'orders',
+    column: 'refunded_at',
+    ddl: 'ALTER TABLE orders ADD COLUMN refunded_at DATETIME NULL AFTER refund_reason'
+  },
+  {
+    table: 'orders',
+    column: 'refunded_by',
+    ddl: 'ALTER TABLE orders ADD COLUMN refunded_by INT UNSIGNED NULL AFTER refunded_at'
   }
 ];
 
