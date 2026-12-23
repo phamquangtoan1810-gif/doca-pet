@@ -9,7 +9,9 @@ const SHOP_RULES = {
   freeShipThreshold: 500000,
   shippingMethods: {
     standard: { label: 'Giao hàng tiêu chuẩn (2 – 4 ngày)', shortLabel: 'Giao tiêu chuẩn', fee: 30000, delivery: { minDays: 2, maxDays: 4 } },
-    express: { label: 'Giao hỏa tốc 2H (Nội thành TP.HCM)', shortLabel: 'Hỏa tốc nội thành TP.HCM', fee: 25000, delivery: { hours: 2 } }
+    express: { label: 'Giao hỏa tốc 2H (trong TP.HCM)', shortLabel: 'Hỏa tốc trong TP.HCM', fee: 25000, delivery: { hours: 2 },
+      // Chỉ nhận khi tỉnh/thành giao hàng là TP.HCM (so khớp không dấu, bỏ dấu cách: "TP. Hồ Chí Minh", "HCM", "Sài Gòn"...)
+      area: { name: 'TP.HCM', match: ['hochiminh', 'hcm', 'saigon'] } }
   },
   // Giờ nhận đơn để tính ngày nhận dự kiến (public/js/delivery.js): đặt từ giờ chốt trở đi tính như đặt sáng hôm sau.
   // Số liệu tạm, chờ cửa hàng xác nhận (docs/09-noi-dung-can-xac-nhan.md)

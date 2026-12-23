@@ -47,9 +47,34 @@ document.addEventListener('DOMContentLoaded', () => {
     shippingList.innerHTML = Object.keys(methods).map((key) => `
       <label class="option-card">
         <input type="radio" name="shipping" value="${escapeHtml(key)}"${key === chosen ? ' checked' : ''}>
-        <span class="option-text"><strong>${escapeHtml(methods[key].label)}</strong>${eta(methods[key])}</span>
+        <span class="option-text"><strong>${escapeHtml(methods[key].label)}</strong>${eta(methods[key])}${methods[key].area ? `<small class="option-area" hidden>Chỉ giao trong ${escapeHtml(methods[key].area.name)}. Địa chỉ đang nhập ở tỉnh/thành khác.</small>` : ''}</span>
         <span class="option-price" data-fee="${Number(methods[key].fee) || 0}"></span>
       </label>`).join('');
+  }
+
+  // Cách giao giới hạn khu vực (hỏa tốc chỉ trong TP.HCM): khóa khi tỉnh/thành không khớp.
+  // Đang chọn mà bị khóa thì chuyển về cách giao mặc định và tính lại phí.
+  function applyShippingArea() {
+    const D = window.DocaDelivery;
+    const methods = Store.SHIPPING_METHODS || {};
+    const city = $('custCity').value;
+    let lost = false;
+    shippingList.querySelectorAll('.option-card').forEach((card) => {
+      const input = card.querySelector('input[name="shipping"]');
+      const method = methods[input.value];
+      const ok = !method || !D || D.inArea(city, method.area);
+      input.disabled = !ok;
+      card.classList.toggle('is-disabled', !ok);
+      const note = card.querySelector('.option-area');
+      if (note) note.hidden = ok;
+      if (!ok && input.checked) { input.checked = false; lost = true; }
+    });
+    if (!shippingList.querySelector('input[name="shipping"]:checked')) {
+      const fallback = shippingList.querySelector(`input[name="shipping"][value="${Store.DEFAULT_SHIPPING}"]:not(:disabled)`) ||
+        shippingList.querySelector('input[name="shipping"]:not(:disabled)');
+      if (fallback) fallback.checked = true;
+    }
+    if (lost) renderSummary();
   }
 
   // VietQR chỉ hiện khi cửa hàng đã cấu hình tài khoản nhận tiền
@@ -140,6 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   shippingList.addEventListener('change', renderSummary);
+  $('custCity').addEventListener('input', applyShippingArea);
 
   // ==================== KIỂM TRA Ô NHẬP ====================
   // Cùng quy tắc với máy chủ (server/src/utils/validate.js, services/orders.js)
@@ -251,6 +277,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('custDistrict').value = a.district;
     $('custAddress').value = a.street;
     RULES.forEach(([id]) => setFieldError(id, ''));
+    applyShippingArea();
   }
 
   function onSavedAddressChange() {
@@ -297,10 +324,12 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('doca:cart-change', renderSummary);
 
   renderShippingOptions();
+  applyShippingArea();
   renderSummary();
 
   Store.configReady.then(() => {
     renderShippingOptions();
+    applyShippingArea();
     renderPaymentOptions();
     renderSummary();
   });
