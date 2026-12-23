@@ -137,7 +137,7 @@ test('TC-21b giao hỏa tốc ngoài TP.HCM bị từ chối, kho không đổi;
   const res = await request(app).post('/api/orders').send({
     customer: { ...customer, city: 'Hà Nội' }, items: [{ variantId: variant.id, quantity: 1 }], shippingMethod: 'express', paymentMethod: 'cod'
   }).expect(400);
-  assert.match(res.body.error, /chỉ giao trong TP\.HCM/);
+  assert.match(res.body.error, /ngoài TP\.HCM không dùng được/);
   assert.equal(await stockOf(variant.id), before);
   const ok = await request(app).post('/api/orders').send({
     customer, items: [{ variantId: variant.id, quantity: 1 }], shippingMethod: 'express', paymentMethod: 'cod'
