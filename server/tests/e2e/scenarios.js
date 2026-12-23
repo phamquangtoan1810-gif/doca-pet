@@ -173,6 +173,23 @@ async function checkoutAndTracking({ b, check, shot }) {
     if (!etas.length || etas.some((t) => !t.startsWith('Dự kiến nhận: '))) throw new Error(JSON.stringify(etas));
     return etas.join(' | ');
   });
+  await check('Thanh toán: hỏa tốc chỉ chọn được khi tỉnh/thành là TP.HCM', async () => {
+    const setCity = (v) => b.evaluate(`(() => { const el = document.getElementById("custCity"); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    await setCity('TP. Hồ Chí Minh');
+    await b.evaluate('document.querySelector("#shippingOptions input[value=express]").click()');
+    if (!await b.evaluate('document.querySelector("#shippingOptions input[value=express]").checked')) throw new Error('không chọn được hỏa tốc ở TP.HCM');
+    await setCity('Hà Nội');
+    const st = await b.evaluate(`({
+      disabled: document.querySelector("#shippingOptions input[value=express]").disabled,
+      checked: document.querySelector("#shippingOptions input:checked").value,
+      note: !document.querySelector("#shippingOptions .option-area").hidden
+    })`);
+    if (!st.disabled || st.checked !== 'standard' || !st.note) throw new Error(JSON.stringify(st));
+    await shot('30b-thanh-toan-hoa-toc-ngoai-hcm');
+    await setCity('TP. Hồ Chí Minh');
+    if (await b.evaluate('document.querySelector("#shippingOptions input[value=express]").disabled')) throw new Error('về TP.HCM mà hỏa tốc vẫn bị khóa');
+    return 'Hà Nội: khóa hỏa tốc, tự chuyển về tiêu chuẩn';
+  });
   await check('Thanh toán: số điện thoại sai báo lỗi ngay dưới ô, không gửi đơn', async () => {
     await b.evaluate(`(() => {
       document.getElementById("custName").value = "Khách Kiểm Thử";

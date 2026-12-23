@@ -42,6 +42,7 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | # | Nội dung | Vị trí | Cửa hàng xác nhận |
 |---|---|---|---|
 | 1 | Phí giao tiêu chuẩn 30.000đ (2–4 ngày), giao hỏa tốc 2 giờ nội thành TP.HCM 25.000đ | `server/src/services/pricing.js`, trang thanh toán (cách giao mặc định cũng đặt ở đây: `defaultShipping`) | Phí hỏa tốc đang **rẻ hơn** phí tiêu chuẩn |
+| 1a | Giao hỏa tốc chỉ nhận đơn có tỉnh/thành là TP.HCM (nhận "TP. Hồ Chí Minh", "HCM", "Sài Gòn"; không phân biệt nội thành, ngoại thành). Trang thanh toán khóa lựa chọn hỏa tốc khi nhập tỉnh khác, máy chủ cũng từ chối | `server/src/services/pricing.js` (`area`) | Có giao hỏa tốc ra huyện ngoại thành (Củ Chi, Cần Giờ...) hay khu vực mới sáp nhập vào TP.HCM không |
 | 1b | Ngày nhận dự kiến: giao tiêu chuẩn 2–4 ngày, hỏa tốc trong 2 giờ; nhận đơn từ 8:00, chốt đơn 17:00 (đặt sau 17:00 tính như đặt sáng hôm sau, hỏa tốc giao từ 10:00 hôm sau); tính cả thứ Bảy, Chủ nhật, chưa trừ ngày lễ | `server/src/services/pricing.js` (`delivery`, `deliveryHours`); hiện ở trang chi tiết, trang thanh toán, trang tra cứu đơn | Giờ chốt đơn và việc có giao Chủ nhật, ngày lễ hay không chưa xác nhận |
 | 2 | Miễn phí giao cho đơn từ 500.000đ (tính sau khi trừ mã giảm giá) | Như trên | |
 | 3 | Giảm 10 % cho món đăng ký giao định kỳ | Như trên | |

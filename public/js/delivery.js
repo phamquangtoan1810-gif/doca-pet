@@ -8,6 +8,8 @@
  *   deliveryHours.open / cutoff: giờ bắt đầu và giờ chốt đơn trong ngày.
  *   Đặt từ giờ chốt trở đi thì tính như đặt sáng hôm sau.
  * Mọi giờ tính theo giờ Việt Nam (UTC+7, không đổi giờ theo mùa), dù máy khách đặt múi giờ nào.
+ *
+ * inArea(): cách giao có area chỉ dùng được khi tỉnh/thành khớp khu vực (máy chủ cũng kiểm tra lại).
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -81,5 +83,19 @@
 
   function today(now) { return vnClock(now || new Date()).day; }
 
-  return { estimate: estimate, format: format, lastDay: lastDay, today: today };
+  // "TP. Hồ Chí Minh" → "tphochiminh": bỏ dấu, chữ thường, chỉ giữ chữ và số
+  function compact(text) {
+    return String(text == null ? '' : text).toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+      .replace(/[^a-z0-9]/g, '');
+  }
+
+  /** Tỉnh/thành có nằm trong khu vực giao của cách giao không. Cách giao không giới hạn khu vực thì luôn đúng. */
+  function inArea(city, area) {
+    if (!area || !area.match || !area.match.length) return true;
+    var c = compact(city);
+    return Boolean(c) && area.match.some(function (key) { return c.indexOf(compact(key)) !== -1; });
+  }
+
+  return { estimate: estimate, format: format, lastDay: lastDay, today: today, inArea: inArea };
 }));
