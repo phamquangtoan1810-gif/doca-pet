@@ -907,6 +907,54 @@ async function adminOrderTools({ b, check, shot, sleep }) {
   });
 }
 
+// Kho: nhập lô có hạn dùng, xem lô sắp hết hạn, ghi hủy hàng, báo cáo hàng hủy
+async function adminInventoryBatches({ b, check, shot }) {
+  const soon = new Date(Date.now() + 7 * 3600000 + 3 * 86400000).toISOString().slice(0, 10);
+  await check('Kho: nhập lô có hạn dùng từ hộp thoại, lô hiện ở tab Lô & hạn dùng là "Sắp hết hạn"', async () => {
+    await b.go('/admin/?kho=1#inventory', 'kho - nhập lô');
+    await b.waitFor('!!document.querySelector("#invTable [data-stock]")');
+    const name = await b.evaluate('document.querySelector("#invTable tr[data-variant] td").textContent');
+    await b.evaluate('document.querySelector("#invTable [data-stock]").click()');
+    await b.waitFor('!!document.getElementById("stockForm") && !!document.querySelector("#variantBatches table")');
+    await b.evaluate(`(() => {
+      const f = document.getElementById("stockForm");
+      f.elements.qty.value = "6";
+      f.elements.expiresOn.value = "${soon}";
+      f.elements.batchCode.value = "E2E-LO1";
+      f.querySelector("[type=submit]").click();
+    })()`);
+    await b.waitFor('!document.getElementById("admDialog").open && /Tồn kho mới/.test(document.getElementById("admFlash").textContent)');
+    await b.evaluate('document.querySelector("#invTabs [data-tab=batches]").click()');
+    await b.waitFor('[...document.querySelectorAll("#batchTable tr[data-batch]")].some((tr) => tr.textContent.includes("E2E-LO1"))');
+    const row = await b.evaluate('[...document.querySelectorAll("#batchTable tr[data-batch]")].find((tr) => tr.textContent.includes("E2E-LO1")).textContent.replace(/\\s+/g, " ")');
+    if (!/Sắp hết hạn/.test(row) || !/6 \/ 6/.test(row)) throw new Error(row);
+    const nav = await b.evaluate('document.getElementById("navBatches").hidden');
+    await shot('19-kho-lo-han-dung');
+    return name.trim() + ' · ' + row.trim().slice(0, 80) + (nav ? '' : ' · menu Kho có số lô cần xử lý');
+  });
+  await check('Kho: ghi hủy hàng theo lô, có trong báo cáo Hàng hủy và nhật ký kho', async () => {
+    await b.evaluate('[...document.querySelectorAll("#batchTable tr[data-batch]")].find((tr) => tr.textContent.includes("E2E-LO1")).querySelector("[data-dispose]").click()');
+    await b.waitFor('!!document.getElementById("disposeForm")');
+    await shot('20-kho-chi-tiet-lo');
+    await b.evaluate(`(() => {
+      window.confirm = () => true;
+      const f = document.getElementById("disposeForm");
+      f.elements.qty.value = "2";
+      f.elements.reason.value = "thawed";
+      f.elements.note.value = "Tủ đông mất điện";
+      f.querySelector("[type=submit]").click();
+    })()`);
+    await b.waitFor('/Đã ghi hủy 2/.test(document.getElementById("admFlash").textContent)');
+    await b.evaluate('document.querySelector("#invTabs [data-tab=disposals]").click()');
+    await b.waitFor('!!document.getElementById("disposalRange") && document.body.textContent.includes("Tủ đông mất điện")');
+    const total = await b.evaluate('document.querySelector("#invBody .adm-card strong").textContent');
+    await shot('21-kho-hang-huy');
+    await b.evaluate('document.querySelector("#invTabs [data-tab=logs]").click()');
+    await b.waitFor('!!document.querySelector("#invBody table") && document.querySelector("#invBody tbody tr").textContent.includes("Hủy hàng")');
+    return 'đã hủy ' + total + ' sản phẩm (Mất lạnh, rã đông)';
+  });
+}
+
 async function mobile({ b, check, shot, sleep }) {
   await b.viewport(390, 844, true);
   for (const [url, name, ready] of [
@@ -962,4 +1010,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, mobile];
+module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, mobile];

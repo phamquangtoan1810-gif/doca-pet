@@ -11,6 +11,7 @@ const catalog = require('../services/catalog');
 const orders = require('../services/orders');
 const reports = require('../services/reports');
 const pricing = require('../services/pricing');
+const stock = require('../services/stock');
 const config = require('../config');
 const { hashPassword } = require('../utils/password');
 const { HttpError, asyncHandler } = require('../utils/http-error');
@@ -56,8 +57,10 @@ router.get('/stats', asyncHandler(async (req, res) => {
             (SELECT COUNT(*) FROM users WHERE role = 'customer' AND created_at >= ${since}) AS new_customers,
             (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending_orders,
             (SELECT COUNT(*) FROM contact_messages WHERE is_handled = 0) AS open_messages,
-            (SELECT COUNT(*) FROM dealer_applications WHERE status = 'new') AS new_dealers`,
-    [LOW_STOCK]
+            (SELECT COUNT(*) FROM dealer_applications WHERE status = 'new') AS new_dealers,
+            (SELECT COUNT(*) FROM stock_batches WHERE qty_left > 0 AND expires_on < ?) AS expired_batches,
+            (SELECT COUNT(*) FROM stock_batches WHERE qty_left > 0 AND expires_on >= ? AND expires_on <= ?) AS expiring_batches`,
+    [LOW_STOCK, stock.todayVN(), stock.todayVN(), stock.addDays(stock.todayVN(), stock.EXPIRY_WARN_DAYS)]
   );
 
   res.json({
@@ -76,7 +79,10 @@ router.get('/stats', asyncHandler(async (req, res) => {
     newCustomers: extra.new_customers,
     pendingOrders: extra.pending_orders,
     openMessages: extra.open_messages,
-    newDealers: extra.new_dealers
+    newDealers: extra.new_dealers,
+    expiredBatches: extra.expired_batches,
+    expiringBatches: extra.expiring_batches,
+    expiryWarnDays: stock.EXPIRY_WARN_DAYS
   });
 }));
 
@@ -234,39 +240,174 @@ router.put('/variants/:id', asyncHandler(async (req, res) => {
 }));
 
 // ==================== KHO HÀNG ====================
+// Nhập kho (có thể kèm lô: hạn dùng, ngày sản xuất, mã lô), điều chỉnh khi kiểm kê, hoặc hủy hàng chưa gán lô.
+// Hủy hàng thuộc một lô cụ thể dùng POST /batches/:id/dispose.
 router.post('/variants/:id/stock', asyncHandler(async (req, res) => {
   const id = v.requireInt(req.params.id, 'Mã quy cách', { min: 1 });
   const change = v.requireInt(req.body.change, 'Số lượng thay đổi', { min: -100000, max: 100000 });
   if (change === 0) throw new HttpError(400, 'Số lượng thay đổi phải khác 0.');
-  const reason = v.oneOf(req.body.reason || (change > 0 ? 'import' : 'adjust'), 'Lý do', ['import', 'adjust']);
+  const reason = v.oneOf(req.body.reason || (change > 0 ? 'import' : 'adjust'), 'Lý do', ['import', 'adjust', 'dispose']);
   const note = v.optionalText(req.body.note, 'Ghi chú', { max: 255 });
+  if (reason === 'import' && change < 0) throw new HttpError(400, 'Nhập kho cần số dương. Giảm kho thì chọn Điều chỉnh hoặc Hủy hàng.');
+  if (reason === 'dispose' && change > 0) throw new HttpError(400, 'Hủy hàng cần số âm (số lượng bị hủy).');
+  const disposeReason = reason === 'dispose'
+    ? v.oneOf(req.body.disposeReason || 'other', 'Lý do hủy', Object.keys(stock.DISPOSE_REASONS)) : null;
+  const batch = reason === 'import' ? stock.parseBatchInput(req.body) : null;
 
   const stockAfter = await db.withTransaction(async (tx) => {
     const [row] = await tx.query('SELECT stock FROM product_variants WHERE id = ? FOR UPDATE', [id]);
     if (!row) throw new HttpError(404, 'Không tìm thấy quy cách.');
     const next = row.stock + change;
     if (next < 0) throw new HttpError(400, `Tồn kho hiện có ${row.stock}, không thể giảm ${-change}.`);
+    let batchId = null;
+    if (batch) {
+      const r = await tx.query(
+        `INSERT INTO stock_batches (variant_id, batch_code, produced_on, expires_on, qty_in, qty_left, note, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, batch.batchCode, batch.producedOn, batch.expiresOn, change, change, note, req.user.id]
+      );
+      batchId = r.insertId;
+    }
+    if (change < 0) await stock.reduceUnassigned(tx, id, -change, row.stock);
     await tx.query('UPDATE product_variants SET stock = ? WHERE id = ?', [next, id]);
     await tx.query(
-      'INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, user_id, note) VALUES (?, ?, ?, ?, ?, ?)',
-      [id, change, next, reason, req.user.id, note]
+      `INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, dispose_reason, batch_id, user_id, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, change, next, reason, disposeReason, batchId, req.user.id, note]
     );
     return next;
   });
   res.json({ stock: stockAfter });
 }));
 
+// ==================== LÔ HÀNG, HẠN DÙNG, HÀNG HỦY ====================
+const BATCH_SELECT = `
+  SELECT b.id, b.variant_id, b.batch_code, DATE_FORMAT(b.produced_on, '%Y-%m-%d') AS produced_on,
+         DATE_FORMAT(b.expires_on, '%Y-%m-%d') AS expires_on, b.qty_in, b.qty_left, b.note, b.created_at,
+         v.label, v.price, p.code, p.name AS product_name, u.full_name AS created_by_name
+  FROM stock_batches b
+  JOIN product_variants v ON v.id = b.variant_id JOIN products p ON p.id = v.product_id
+  LEFT JOIN users u ON u.id = b.created_by`;
+
+function toBatchDto(r, today) {
+  return {
+    id: r.id, variantId: r.variant_id, batchCode: r.batch_code || '', producedOn: r.produced_on, expiresOn: r.expires_on,
+    qtyIn: r.qty_in, qtyLeft: r.qty_left, note: r.note || '', createdAt: new Date(r.created_at).toISOString(),
+    createdBy: r.created_by_name || '', productCode: r.code, productName: r.product_name, label: r.label, price: r.price,
+    state: stock.expiryState(r.expires_on, today),
+    daysLeft: Math.round((Date.parse(r.expires_on + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000)
+  };
+}
+
+// ?state=all|expired|soon (mặc định: lô còn hàng, hạn gần nhất trước); ?variantId= để xem lô của một quy cách
+router.get('/batches', asyncHandler(async (req, res) => {
+  const today = stock.todayVN();
+  const where = ['b.qty_left > 0'];
+  const params = [];
+  const state = v.oneOf(req.query.state || 'all', 'Lọc', ['all', 'expired', 'soon']);
+  if (state === 'expired') { where.push('b.expires_on < ?'); params.push(today); }
+  if (state === 'soon') { where.push('b.expires_on >= ? AND b.expires_on <= ?'); params.push(today, stock.addDays(today, stock.EXPIRY_WARN_DAYS)); }
+  if (req.query.variantId) { where.push('b.variant_id = ?'); params.push(v.requireInt(req.query.variantId, 'Mã quy cách', { min: 1 })); }
+  const rows = await db.query(`${BATCH_SELECT} WHERE ${where.join(' AND ')} ORDER BY b.expires_on, b.id LIMIT 500`, params);
+  res.json({ today, warnDays: stock.EXPIRY_WARN_DAYS, reasons: stock.DISPOSE_REASONS, items: rows.map((r) => toBatchDto(r, today)) });
+}));
+
+// Chi tiết một lô: các đơn đã lấy hàng từ lô (truy xuất khi cần thu hồi) và các lần hủy
+router.get('/batches/:id', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã lô', { min: 1 });
+  const today = stock.todayVN();
+  const [row] = await db.query(`${BATCH_SELECT} WHERE b.id = ?`, [id]);
+  if (!row) throw new HttpError(404, 'Không tìm thấy lô hàng.');
+  const orderRows = await db.query(
+    `SELECT o.order_code, o.customer_name, o.phone, o.status, o.created_at, SUM(a.qty) AS qty
+     FROM order_batch_items a JOIN orders o ON o.id = a.order_id
+     WHERE a.batch_id = ? GROUP BY o.id ORDER BY o.created_at DESC`,
+    [id]
+  );
+  const disposals = await db.query(
+    `SELECT l.change_qty, l.dispose_reason, l.note, l.created_at, u.full_name
+     FROM inventory_logs l LEFT JOIN users u ON u.id = l.user_id
+     WHERE l.batch_id = ? AND l.reason = 'dispose' ORDER BY l.id DESC`,
+    [id]
+  );
+  res.json({
+    ...toBatchDto(row, today),
+    reasons: stock.DISPOSE_REASONS,
+    orders: orderRows.map((o) => ({
+      orderId: o.order_code, customerName: o.customer_name, phone: o.phone, qty: Number(o.qty),
+      statusCode: o.status, status: orders.STATUS_LABELS[o.status], createdAt: new Date(o.created_at).toISOString()
+    })),
+    disposals: disposals.map((d) => ({
+      qty: -d.change_qty, reason: d.dispose_reason, reasonLabel: stock.DISPOSE_REASONS[d.dispose_reason] || d.dispose_reason,
+      note: d.note || '', userName: d.full_name || '', at: new Date(d.created_at).toISOString()
+    }))
+  });
+}));
+
+router.post('/batches/:id/dispose', asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã lô', { min: 1 });
+  const qty = v.requireInt(req.body.qty, 'Số lượng hủy', { min: 1, max: 100000 });
+  const reason = v.oneOf(req.body.reason, 'Lý do hủy', Object.keys(stock.DISPOSE_REASONS));
+  const note = v.optionalText(req.body.note, 'Ghi chú', { max: 255 });
+  const stockAfter = await db.withTransaction((tx) => stock.disposeBatch(tx, id, { qty, reason, note, userId: req.user.id }));
+  res.json({ stock: stockAfter, message: `Đã ghi hủy ${qty} sản phẩm.` });
+}));
+
+// Báo cáo hàng hủy ?from=YYYY-MM-DD&to=YYYY-MM-DD (giờ Việt Nam). Giá trị tính theo giá bán hiện tại
+// vì website chưa lưu giá nhập.
+router.get('/disposals', asyncHandler(async (req, res) => {
+  const range = reports.parseRange(req.query);
+  const rows = await db.query(
+    `SELECT l.id, l.change_qty, l.dispose_reason, l.note, l.created_at, v.label, v.price, p.code, p.name AS product_name,
+            b.batch_code, DATE_FORMAT(b.expires_on, '%Y-%m-%d') AS expires_on, u.full_name
+     FROM inventory_logs l
+     JOIN product_variants v ON v.id = l.variant_id JOIN products p ON p.id = v.product_id
+     LEFT JOIN stock_batches b ON b.id = l.batch_id LEFT JOIN users u ON u.id = l.user_id
+     WHERE l.reason = 'dispose' AND l.created_at >= ? AND l.created_at < ?
+     ORDER BY l.id DESC`,
+    [range.start, range.end]
+  );
+  const items = rows.map((r) => ({
+    id: r.id, at: new Date(r.created_at).toISOString(), productCode: r.code, productName: r.product_name, label: r.label,
+    qty: -r.change_qty, value: -r.change_qty * r.price, reason: r.dispose_reason,
+    reasonLabel: stock.DISPOSE_REASONS[r.dispose_reason] || 'Lý do khác', batchCode: r.batch_code || '',
+    expiresOn: r.expires_on || '', userName: r.full_name || '', note: r.note || ''
+  }));
+  const byReason = Object.keys(stock.DISPOSE_REASONS).map((key) => {
+    const list = items.filter((it) => (it.reason || 'other') === key);
+    return { reason: key, label: stock.DISPOSE_REASONS[key], qty: list.reduce((s, it) => s + it.qty, 0), value: list.reduce((s, it) => s + it.value, 0) };
+  }).filter((r) => r.qty > 0);
+  res.json({
+    from: range.from, to: range.to, items, byReason,
+    totalQty: items.reduce((s, it) => s + it.qty, 0),
+    totalValue: items.reduce((s, it) => s + it.value, 0)
+  });
+}));
+
 router.get('/inventory', asyncHandler(async (req, res) => {
+  const today = stock.todayVN();
+  const soon = stock.addDays(today, stock.EXPIRY_WARN_DAYS);
   const rows = await db.query(
     `SELECT v.id, v.label, v.price, v.stock, v.is_active, p.id AS product_id, p.code, p.name, p.is_active AS product_active,
-            c.name AS category_name
+            c.name AS category_name,
+            COALESCE(SUM(b.qty_left), 0) AS batched,
+            COALESCE(SUM(CASE WHEN b.expires_on < ? THEN b.qty_left END), 0) AS expired,
+            COALESCE(SUM(CASE WHEN b.expires_on >= ? AND b.expires_on <= ? THEN b.qty_left END), 0) AS soon,
+            DATE_FORMAT(MIN(CASE WHEN b.expires_on >= ? THEN b.expires_on END), '%Y-%m-%d') AS next_expiry
      FROM product_variants v JOIN products p ON p.id = v.product_id JOIN categories c ON c.id = p.category_id
-     ORDER BY v.stock ASC, p.id, v.sort_order`
+     LEFT JOIN stock_batches b ON b.variant_id = v.id AND b.qty_left > 0
+     GROUP BY v.id, v.label, v.price, v.stock, v.is_active, p.id, p.code, p.name, p.is_active, c.name, v.sort_order
+     ORDER BY v.stock ASC, p.id, v.sort_order`,
+    [today, today, soon, today]
   );
   res.json({
     threshold: LOW_STOCK,
+    warnDays: stock.EXPIRY_WARN_DAYS,
+    reasons: stock.DISPOSE_REASONS,
     items: rows.map((r) => ({
       variantId: r.id, label: r.label, price: r.price, stock: r.stock,
+      batched: Number(r.batched), unassigned: r.stock - Number(r.batched),
+      expired: Number(r.expired), expiringSoon: Number(r.soon), nextExpiry: r.next_expiry || null,
       isActive: Boolean(r.is_active && r.product_active),
       productId: r.product_id, productCode: r.code, productName: r.name, category: r.category_name
     }))
@@ -275,15 +416,19 @@ router.get('/inventory', asyncHandler(async (req, res) => {
 
 router.get('/inventory/logs', asyncHandler(async (req, res) => {
   const rows = await db.query(
-    `SELECT l.*, v.label, p.name AS product_name, p.code, u.full_name AS user_name, o.order_code
+    `SELECT l.*, v.label, p.name AS product_name, p.code, u.full_name AS user_name, o.order_code,
+            b.batch_code, DATE_FORMAT(b.expires_on, '%Y-%m-%d') AS batch_expires_on
      FROM inventory_logs l
      JOIN product_variants v ON v.id = l.variant_id JOIN products p ON p.id = v.product_id
      LEFT JOIN users u ON u.id = l.user_id LEFT JOIN orders o ON o.id = l.order_id
+     LEFT JOIN stock_batches b ON b.id = l.batch_id
      ORDER BY l.id DESC LIMIT 200`
   );
   res.json(rows.map((r) => ({
     id: r.id, at: new Date(r.created_at).toISOString(), productCode: r.code, productName: r.product_name,
     label: r.label, change: r.change_qty, stockAfter: r.stock_after, reason: r.reason,
+    disposeReason: r.dispose_reason ? (stock.DISPOSE_REASONS[r.dispose_reason] || r.dispose_reason) : '',
+    batchId: r.batch_id, batchCode: r.batch_code || '', batchExpiresOn: r.batch_expires_on || '',
     orderCode: r.order_code, userName: r.user_name, note: r.note
   })));
 }));
@@ -349,7 +494,9 @@ router.get('/orders/pulse', asyncHandler(async (req, res) => {
     `SELECT (SELECT COALESCE(MAX(id), 0) FROM orders) AS last_id,
             (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending_orders,
             (SELECT COUNT(*) FROM contact_messages WHERE is_handled = 0) AS open_messages,
-            (SELECT COUNT(*) FROM dealer_applications WHERE status = 'new') AS new_dealers`
+            (SELECT COUNT(*) FROM dealer_applications WHERE status = 'new') AS new_dealers,
+            (SELECT COUNT(*) FROM stock_batches WHERE qty_left > 0 AND expires_on <= ?) AS batches_to_check`,
+    [stock.addDays(stock.todayVN(), stock.EXPIRY_WARN_DAYS)]
   );
   let newOrders = [];
   let newCount = 0;
@@ -367,6 +514,7 @@ router.get('/orders/pulse', asyncHandler(async (req, res) => {
     pendingOrders: c.pending_orders,
     openMessages: c.open_messages,
     newDealers: c.new_dealers,
+    batchesToCheck: c.batches_to_check,
     newCount,
     newOrders: newOrders.map((r) => ({
       orderId: r.order_code,

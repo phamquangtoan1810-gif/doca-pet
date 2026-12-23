@@ -891,3 +891,102 @@ test('TC-89 đổi trạng thái hàng loạt: đơn đúng quy trình được 
   await staff.post('/api/admin/orders/bulk-status').send({ codes: [a], status: 'xong' }).expect(400);
   await request(app).post('/api/admin/orders/bulk-status').send({ codes: [a], status: 'preparing' }).expect(401);
 });
+
+// ---------- Lô hàng, hạn dùng, hàng hủy ----------
+const stockLib = require('../../src/services/stock');
+
+/** Một quy cách riêng cho từng ca kiểm thử: đặt tồn kho đúng số cần, xóa lô cũ */
+async function freshVariant(index, stockQty) {
+  const rows = await db.query('SELECT v.id, v.price FROM product_variants v JOIN products p ON p.id = v.product_id WHERE v.is_active = 1 AND p.is_active = 1 ORDER BY v.id LIMIT 1 OFFSET ?', [index]);
+  const v = rows[0];
+  await db.query('DELETE FROM stock_batches WHERE variant_id = ?', [v.id]);
+  await db.query('UPDATE product_variants SET stock = ? WHERE id = ?', [stockQty, v.id]);
+  return v;
+}
+async function batchesOf(admin, variantId) {
+  return (await admin.get('/api/admin/batches?variantId=' + variantId).expect(200)).body.items;
+}
+async function sellableOf(variantId) {
+  const list = (await request(app).get('/api/products').expect(200)).body.products;
+  for (const p of list) for (const v of p.variants) if (v.id === variantId) return v.stock;
+  return null;
+}
+
+test('TC-90 nhập lô: bán lấy lô hạn gần nhất trước, hủy đơn trả đúng lô, truy được đơn đã lấy từ lô', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(20, 0);
+  const today = stockLib.todayVN();
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 3, reason: 'import', expiresOn: stockLib.addDays(today, 20), batchCode: 'LO-XA' }).expect(200);
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 2, reason: 'import', expiresOn: stockLib.addDays(today, 10), producedOn: today, batchCode: 'LO-GAN' }).expect(200);
+  let batches = await batchesOf(admin, v.id);
+  assert.deepEqual(batches.map((b) => b.batchCode), ['LO-GAN', 'LO-XA']); // hạn gần nhất đứng trước
+
+  const order = (await request(app).post('/api/orders').send({ customer, items: [{ variantId: v.id, quantity: 3 }], paymentMethod: 'cod' }).expect(201)).body.orderId;
+  batches = await batchesOf(admin, v.id);
+  assert.deepEqual(batches.map((b) => [b.batchCode, b.qtyLeft]), [['LO-XA', 2]]); // LO-GAN hết (2), LO-XA còn 2
+  const gan = (await db.query("SELECT id FROM stock_batches WHERE variant_id = ? AND batch_code = 'LO-GAN'", [v.id]))[0].id;
+  const detail = (await admin.get('/api/admin/batches/' + gan).expect(200)).body;
+  assert.deepEqual(detail.orders.map((o) => [o.orderId, o.qty]), [[order, 2]]);
+
+  await admin.patch(`/api/admin/orders/${order}/status`).send({ status: 'cancelled' }).expect(200);
+  batches = await batchesOf(admin, v.id);
+  assert.deepEqual(batches.map((b) => [b.batchCode, b.qtyLeft]), [['LO-GAN', 2], ['LO-XA', 3]]);
+  assert.equal(await stockOf(v.id), 5);
+});
+
+test('TC-91 hàng quá hạn: không bán được, cảnh báo ở tổng quan; ghi hủy theo lô và có trong báo cáo hàng hủy', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(21, 6);
+  const today = stockLib.todayVN();
+  // Lô đã quá hạn (giả lập thời gian trôi qua: API không cho nhập lô đã hết hạn)
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 1, reason: 'import', expiresOn: stockLib.addDays(today, -1) }).expect(400);
+  const r = await db.query('INSERT INTO stock_batches (variant_id, batch_code, expires_on, qty_in, qty_left) VALUES (?, ?, ?, 4, 4)', [v.id, 'LO-CU', stockLib.addDays(today, -2)]);
+  assert.equal(await sellableOf(v.id), 2); // 6 trong kho, 4 quá hạn
+  const res = await request(app).post('/api/orders').send({ customer, items: [{ variantId: v.id, quantity: 3 }], paymentMethod: 'cod' }).expect(409);
+  assert.match(res.body.error, /chỉ còn 2/);
+  const stats = (await admin.get('/api/admin/stats').expect(200)).body;
+  assert.ok(stats.expiredBatches >= 1);
+  const expiredList = (await admin.get('/api/admin/batches?state=expired').expect(200)).body.items;
+  assert.ok(expiredList.some((b) => b.id === r.insertId && b.state === 'expired' && b.daysLeft === -2));
+
+  await admin.post(`/api/admin/batches/${r.insertId}/dispose`).send({ qty: 5, reason: 'expired' }).expect(400);
+  await admin.post(`/api/admin/batches/${r.insertId}/dispose`).send({ qty: 4, reason: 'xau' }).expect(400);
+  const done = (await admin.post(`/api/admin/batches/${r.insertId}/dispose`).send({ qty: 4, reason: 'expired', note: 'Kiểm kho cuối tuần' }).expect(200)).body;
+  assert.equal(done.stock, 2);
+  assert.equal(await sellableOf(v.id), 2);
+  const report = (await admin.get(`/api/admin/disposals?from=${today}&to=${today}`).expect(200)).body;
+  const line = report.items.find((it) => it.batchCode === 'LO-CU');
+  assert.equal(line.qty, 4);
+  assert.equal(line.value, 4 * v.price);
+  assert.equal(line.reasonLabel, 'Hết hạn');
+  assert.ok(report.byReason.find((x) => x.reason === 'expired').qty >= 4);
+  const logs = (await admin.get('/api/admin/inventory/logs').expect(200)).body;
+  assert.equal(logs[0].reason, 'dispose');
+  assert.equal(logs[0].disposeReason, 'Hết hạn');
+});
+
+test('TC-92 kiểm kê và hủy hàng chưa gán lô: tổng các lô không vượt tồn kho; dữ liệu lô sai bị từ chối', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(22, 2);
+  const today = stockLib.todayVN();
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 3, reason: 'import', expiresOn: stockLib.addDays(today, 30) }).expect(200);
+  // Tồn 5: lô 3, chưa gán lô 2. Kiểm kê thiếu 3: trừ hết phần chưa gán lô rồi trừ lô 1
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: -3, reason: 'adjust', note: 'Kiểm kê' }).expect(200);
+  assert.equal(await stockOf(v.id), 2);
+  assert.equal((await batchesOf(admin, v.id))[0].qtyLeft, 2);
+  const inv = (await admin.get('/api/admin/inventory').expect(200)).body.items.find((it) => it.variantId === v.id);
+  assert.equal(inv.unassigned, 0);
+  assert.equal(inv.batched, 2);
+  // Hủy hàng không theo lô
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: -1, reason: 'dispose', disposeReason: 'damaged' }).expect(200);
+  assert.equal(await stockOf(v.id), 1);
+  assert.equal((await batchesOf(admin, v.id))[0].qtyLeft, 1);
+
+  const bad = (body) => admin.post(`/api/admin/variants/${v.id}/stock`).send(body).expect(400);
+  await bad({ change: 2, reason: 'dispose' });
+  await bad({ change: -2, reason: 'import' });
+  await bad({ change: 2, reason: 'import', expiresOn: stockLib.addDays(today, 5), producedOn: stockLib.addDays(today, 6) });
+  await bad({ change: 2, reason: 'import', batchCode: 'KHONG-HSD' });
+  await bad({ change: 2, reason: 'import', expiresOn: '2026-02-30' });
+  await bad({ change: -1, reason: 'dispose', disposeReason: 'khong-ro' });
+});
