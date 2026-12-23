@@ -175,6 +175,9 @@
           <div class="adm-card${s.lowStock ? ' warn' : ''}"><span>Quy cách sắp hết (≤ ${s.lowStockThreshold})</span><strong>${s.lowStock}</strong><small><a href="#inventory" data-low-only>Xem kho</a></small></div>
           <div class="adm-card${s.expiredBatches ? ' warn' : ''}"><span>Lô quá hạn còn trong kho</span><strong>${s.expiredBatches}</strong><small><a href="#inventory" data-batch-state="expired">Xử lý hàng hủy</a></small></div>
           <div class="adm-card${s.expiringBatches ? ' warn' : ''}"><span>Lô hết hạn trong ${s.expiryWarnDays} ngày</span><strong>${s.expiringBatches}</strong><small><a href="#inventory" data-batch-state="soon">Ưu tiên bán trước</a></small></div>
+          ${s.codUnsettledTotal !== undefined ? `
+          <div class="adm-card"><span>Tiền COD chưa nhận về</span><strong>${vnd(s.codUnsettledTotal)}</strong><small>${s.codUnsettledCount} đơn đã giao · <a href="#money">Đối soát</a></small></div>
+          <div class="adm-card${s.transfersOverdue ? ' warn' : ''}"><span>Chuyển khoản chờ tiền quá ${s.transferWaitHours} giờ</span><strong>${s.transfersOverdue}</strong><small><a href="#money">Xem đơn</a></small></div>` : ''}
           <div class="adm-card"><span>Khách có tài khoản</span><strong>${s.customers}</strong><small>+${s.newCustomers} trong kỳ</small></div>
           <div class="adm-card${s.openMessages ? ' warn' : ''}"><span>Tin nhắn chưa xử lý</span><strong>${s.openMessages}</strong></div>
           <div class="adm-card${s.newDealers ? ' warn' : ''}"><span>Đăng ký đại lý mới</span><strong>${s.newDealers}</strong><small><a href="#dealers">Xem</a></small></div>
@@ -218,6 +221,12 @@
     batches.hidden = !toCheck;
     batches.textContent = toCheck;
     batches.title = toCheck ? toCheck + ' lô quá hạn hoặc sắp hết hạn' : '';
+    if (s.transfersOverdue !== undefined) {
+      const money = $('#navMoney');
+      money.hidden = !s.transfersOverdue;
+      money.textContent = s.transfersOverdue;
+      money.title = s.transfersOverdue ? s.transfersOverdue + ' đơn chuyển khoản chờ tiền quá 24 giờ' : '';
+    }
   }
 
   content.addEventListener('click', (e) => {
@@ -302,7 +311,8 @@
           <button type="button" class="btn" data-csv="orders">Tải CSV từng đơn</button>
         </span>
       </form>
-      <div id="reportBody"><div class="adm-empty">Đang tải...</div></div>`;
+      <div id="reportBody"><div class="adm-empty">Đang tải...</div></div>
+      ${isAdmin() ? '<div id="profitBody"><div class="adm-empty">Đang tính lãi...</div></div>' : ''}`;
 
     $('#reportPresets').addEventListener('click', (e) => {
       const b = e.target.closest('[data-preset]');
@@ -325,6 +335,7 @@
       if (b) downloadCsv(b.dataset.csv, b);
     };
 
+    if (isAdmin()) loadProfit();
     api.get('/api/admin/reports/revenue', { from: reportState.from, to: reportState.to }).then((r) => {
       const s = r.summary;
       const activeDays = r.daily.filter((d) => d.orders > 0);
@@ -367,6 +378,177 @@
       if (err && err.status === 401) { DocaAuth.redirectToLogin(); return; }
       $('#reportBody').innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`;
     });
+  }
+
+  // ==================== LÃI GỘP (quản trị viên) ====================
+  const pct = (x) => (x === null || x === undefined ? '—' : (Math.round(x * 1000) / 10).toLocaleString('vi-VN') + '%');
+  function profitCell(x) {
+    if (x.costedSales === 0) return '<span class="muted">Chưa có giá vốn</span>';
+    return `<span class="${x.grossProfit < 0 ? 'adm-down' : ''}">${vnd(x.grossProfit)}</span>`;
+  }
+
+  function loadProfit() {
+    api.get('/api/admin/reports/profit', { from: reportState.from, to: reportState.to }).then((r) => {
+      const s = r.summary;
+      const box = $('#profitBody');
+      if (!box) return;
+      const products = r.products.slice(0, 50);
+      box.innerHTML = `
+        <div class="adm-box" id="profitBox">
+          <h2>Lãi gộp trong kỳ</h2>
+          <p class="muted adm-report-note">Lãi gộp = tiền hàng sau giảm giá − giá vốn lúc bán. Không tính phí giao và các chi phí khác (mặt bằng, lương, quảng cáo).
+            Giá vốn lấy từ giá nhập khi nhập kho (bình quân) hoặc giá vốn đặt trong Kho hàng.</p>
+          ${s.uncostedSales > 0 ? `<div class="adm-flash err">${vnd(s.uncostedSales)} tiền hàng (${pct(s.netSales ? s.uncostedSales / s.netSales : 0)}) bán ra khi món đó chưa có giá vốn nên chưa tính được lãi.
+            Ghi giá nhập khi nhập kho hoặc đặt giá vốn ở <a href="#inventory">Kho hàng</a>; đơn đặt sau đó mới có lãi.</div>` : ''}
+          <div class="adm-cards">
+            <div class="adm-card"><span>Tiền hàng sau giảm giá</span><strong>${vnd(s.netSales)}</strong><small>${s.quantity} sản phẩm</small></div>
+            <div class="adm-card"><span>Giá vốn hàng bán</span><strong>${vnd(s.cogs)}</strong><small>Trên ${vnd(s.costedSales)} tiền hàng có giá vốn</small></div>
+            <div class="adm-card"><span>Lãi gộp</span><strong class="${s.grossProfit < 0 ? 'adm-down' : ''}">${vnd(s.grossProfit)}</strong><small>Biên lãi ${pct(s.margin)}</small></div>
+            <div class="adm-card${s.disposalCost || s.refunds ? ' warn' : ''}"><span>Còn lại sau hàng hủy và hoàn tiền</span><strong class="${s.profitAfterLosses < 0 ? 'adm-down' : ''}">${vnd(s.profitAfterLosses)}</strong>
+              <small>Hàng hủy: −${vnd(s.disposalCost)}${s.disposalUncostedQty ? ` (thêm ${s.disposalUncostedQty} sp chưa có giá vốn)` : ''} · Hoàn tiền: −${vnd(s.refunds)}</small></div>
+          </div>
+          <div class="adm-grid-2">
+            <div>
+              <h3 class="adm-subhead">Theo ngày</h3>
+              ${table(['Ngày', ['Tiền hàng', 'num'], ['Giá vốn', 'num'], ['Lãi gộp', 'num'], ['Biên', 'num']],
+                r.daily.map((d) => `<tr><td>${esc(dayLabel(d.day))}</td><td class="num">${vnd(d.netSales)}</td><td class="num">${vnd(d.cogs)}</td><td class="num">${profitCell(d)}</td><td class="num">${pct(d.margin)}</td></tr>`).join(''),
+                'Không có đơn nào trong kỳ này.')}
+            </div>
+            <div>
+              <h3 class="adm-subhead">Theo danh mục</h3>
+              ${table(['Danh mục', ['Tiền hàng', 'num'], ['Lãi gộp', 'num'], ['Biên', 'num']],
+                r.byCategory.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${vnd(c.netSales)}</td><td class="num">${profitCell(c)}</td><td class="num">${pct(c.margin)}</td></tr>`).join(''),
+                'Không có đơn nào trong kỳ này.')}
+            </div>
+          </div>
+          <h3 class="adm-subhead">Theo sản phẩm (bán nhiều nhất trước)</h3>
+          ${table(['Mã', 'Sản phẩm', ['SL', 'num'], ['Tiền hàng', 'num'], ['Giá vốn', 'num'], ['Lãi gộp', 'num'], ['Biên', 'num'], ''],
+            products.map((p) => `<tr data-product="${esc(p.code)}"><td>${esc(p.code)}</td><td>${esc(p.name)}</td><td class="num">${p.quantity}</td><td class="num">${vnd(p.netSales)}</td>
+              <td class="num">${p.costedSales ? vnd(p.cogs) : '—'}</td><td class="num">${profitCell(p)}</td><td class="num">${pct(p.margin)}</td>
+              <td>${p.lowMargin ? badge('low', 'Lãi thấp') : ''}${p.missingCost ? ' ' + badge('', 'Thiếu giá vốn') : ''}</td></tr>`).join(''),
+            'Chưa có món nào được bán trong kỳ.')}
+          <p class="muted adm-report-note">"Lãi thấp": biên lãi dưới ${pct(r.lowMargin)}. ${r.products.length > 50 ? `Đang hiện 50 trên ${r.products.length} sản phẩm.` : ''}</p>
+        </div>`;
+    }, (err) => {
+      const box = $('#profitBody');
+      if (box) box.innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`;
+    });
+  }
+
+  // ==================== ĐỐI SOÁT TIỀN (quản trị viên) ====================
+  const moneyState = { from: '', to: '', selected: new Set() };
+
+  function renderMoney() {
+    actions.innerHTML = '';
+    if (!moneyState.from) { moneyState.from = vnDay(-29); moneyState.to = vnDay(); }
+    loadingBox();
+    api.get('/api/admin/reconcile', { from: moneyState.from, to: moneyState.to }).then((r) => {
+      const valid = new Set(r.codPending.map((o) => o.orderId));
+      moneyState.selected.forEach((c) => { if (!valid.has(c)) moneyState.selected.delete(c); });
+      const overdue = r.transfers.filter((t) => t.overdue);
+      content.innerHTML = `
+        <div class="adm-cards">
+          <div class="adm-card${r.codPending.length ? ' warn' : ''}"><span>Tiền COD shipper chưa chuyển về</span><strong>${vnd(r.codPendingTotal)}</strong><small>${r.codPending.length} đơn đã giao xong</small></div>
+          <div class="adm-card${overdue.length ? ' warn' : ''}"><span>Chuyển khoản chờ tiền quá ${r.waitHours} giờ</span><strong>${overdue.length}</strong><small>${r.transfers.length} đơn chuyển khoản chưa nhận tiền</small></div>
+          <div class="adm-card"><span>COD đã nhận trong kỳ</span><strong>${vnd(r.settledTotal)}</strong><small>${r.settled.length} đơn</small></div>
+          <div class="adm-card${r.refunds.length ? ' warn' : ''}"><span>Đã hoàn tiền trong kỳ</span><strong>${vnd(r.refundTotal)}</strong><small>${r.refunds.length} đơn</small></div>
+        </div>
+
+        <div class="adm-box" id="codBox">
+          <h2>COD đã giao, chưa nhận tiền</h2>
+          <p class="muted adm-report-note">Đối chiếu với bảng kê của bên giao hàng. Chọn các đơn có trong bảng kê rồi bấm "Đã nhận tiền". Ghi mã phiên đối soát để sau này tra lại.</p>
+          <form class="adm-bulk" id="codForm">
+            <span id="codSum">Chưa chọn đơn nào</span>
+            <input name="note" maxlength="120" aria-label="Ghi chú đối soát" placeholder="Mã phiên đối soát / ghi chú" style="flex:1;min-width:200px">
+            <button type="submit" class="btn primary" disabled>Đã nhận tiền</button>
+          </form>
+          ${table([`<input type="checkbox" class="adm-select" id="codAll" aria-label="Chọn tất cả">`, 'Mã đơn', 'Giao xong lúc', 'Khách', 'SĐT', ['Tiền thu hộ', 'num']],
+            r.codPending.map((o) => `<tr><td><input type="checkbox" class="adm-select" data-cod="${esc(o.orderId)}" aria-label="Chọn đơn ${esc(o.orderId)}"${moneyState.selected.has(o.orderId) ? ' checked' : ''}></td>
+              <td><a href="#orders" data-open-order="${esc(o.orderId)}"><strong>${esc(o.orderId)}</strong></a></td><td class="nowrap">${o.completedAt ? esc(dateTime(o.completedAt)) : ''}</td>
+              <td>${esc(o.customerName)}</td><td>${esc(o.phone)}</td><td class="num">${vnd(o.total)}</td></tr>`).join(''),
+            'Không còn đơn COD nào chờ nhận tiền.')}
+        </div>
+
+        <div class="adm-box">
+          <h2>Chuyển khoản chưa nhận tiền</h2>
+          <p class="muted adm-report-note">Kiểm tra sao kê ngân hàng. Đã nhận thì mở đơn, chọn "Đã thanh toán". Quá ${r.waitHours} giờ chưa thấy tiền thì gọi khách hoặc hủy đơn để trả hàng về kho.</p>
+          ${table(['Mã đơn', 'Đặt lúc', 'Chờ', 'Khách', 'SĐT', 'Hình thức', 'Trạng thái đơn', ['Tổng', 'num']],
+            r.transfers.map((t) => `<tr><td><a href="#orders" data-open-order="${esc(t.orderId)}"><strong>${esc(t.orderId)}</strong></a></td>
+              <td class="nowrap">${esc(dateTime(t.createdAt))}</td><td>${t.overdue ? badge('off', t.hours + ' giờ') : t.hours + ' giờ'}</td>
+              <td>${esc(t.customerName)}</td><td>${esc(t.phone)}</td><td>${esc(t.paymentMethod)}</td><td>${badge(t.statusCode, t.status)}</td><td class="num">${vnd(t.total)}</td></tr>`).join(''),
+            'Không có đơn chuyển khoản nào chờ tiền.')}
+        </div>
+
+        <form class="adm-filters adm-report-range" id="moneyRange">
+          <label>Từ ngày <input type="date" name="from" value="${esc(r.from)}" required></label>
+          <label>Đến ngày <input type="date" name="to" value="${esc(r.to)}" required></label>
+          <button type="submit" class="btn sm">Xem</button>
+        </form>
+        <div class="adm-grid-2">
+          <div class="adm-box">
+            <h2>COD đã nhận trong kỳ</h2>
+            ${table(['Ngày nhận', 'Mã đơn', 'Ghi chú', 'Người ghi', ['Tiền', 'num'], ''],
+              r.settled.map((s) => `<tr><td class="nowrap">${esc(dateTime(s.settledAt))}</td><td>${esc(s.orderId)}</td><td>${esc(s.note)}</td><td>${esc(s.userName)}</td><td class="num">${vnd(s.total)}</td>
+                <td><button type="button" class="btn sm" data-unsettle="${esc(s.orderId)}">Bỏ ghi nhận</button></td></tr>`).join(''),
+              'Chưa ghi nhận tiền COD nào trong kỳ.')}
+          </div>
+          <div class="adm-box">
+            <h2>Hoàn tiền trong kỳ</h2>
+            ${table(['Ngày hoàn', 'Mã đơn', 'Lý do', 'Người ghi', ['Số tiền', 'num']],
+              r.refunds.map((x) => `<tr><td class="nowrap">${esc(dateTime(x.refundedAt))}</td><td>${esc(x.orderId)}</td><td>${esc(x.reason)}</td><td>${esc(x.userName)}</td><td class="num">${vnd(x.amount)}</td></tr>`).join(''),
+              'Không có đơn hoàn tiền trong kỳ.')}
+          </div>
+        </div>`;
+
+      const totals = new Map(r.codPending.map((o) => [o.orderId, o.total]));
+      const form = $('#codForm');
+      const sync = () => {
+        const n = moneyState.selected.size;
+        let sum = 0;
+        moneyState.selected.forEach((c) => { sum += totals.get(c) || 0; });
+        $('#codSum').innerHTML = n ? `Đã chọn <strong>${n}</strong> đơn · <strong>${vnd(sum)}</strong>` : 'Chưa chọn đơn nào';
+        form.querySelector('[type=submit]').disabled = !n;
+        const all = $('#codAll');
+        if (all) all.checked = n > 0 && n === totals.size;
+      };
+      $('#codBox').addEventListener('change', (e) => {
+        if (e.target.id === 'codAll') {
+          $$('[data-cod]').slice(0, 50).forEach((cb) => { cb.checked = e.target.checked; if (e.target.checked) moneyState.selected.add(cb.dataset.cod); else moneyState.selected.delete(cb.dataset.cod); });
+          if (!e.target.checked) moneyState.selected.clear();
+        } else if (e.target.dataset.cod) {
+          if (e.target.checked) moneyState.selected.add(e.target.dataset.cod); else moneyState.selected.delete(e.target.dataset.cod);
+        }
+        sync();
+      });
+      sync();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const codes = [...moneyState.selected];
+        if (codes.length > 50) { flash(false, 'Mỗi lần ghi nhận tối đa 50 đơn.'); return; }
+        busy(form.querySelector('[type=submit]'), api.post('/api/admin/reconcile/cod', { codes, note: form.elements.note.value.trim() })).then((res) => {
+          moneyState.selected.clear();
+          flash(res.failed.length === 0, `Đã ghi nhận ${res.updated.length} đơn, ${vnd(res.amount)}.` +
+            (res.failed.length ? ' Không ghi được: ' + res.failed.map((f) => f.orderId + ' (' + f.error + ')').join(', ') : ''));
+          renderMoney();
+        }, swallow);
+      });
+      $('#moneyRange').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (e.target.elements.from.value > e.target.elements.to.value) { flash(false, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.'); return; }
+        moneyState.from = e.target.elements.from.value;
+        moneyState.to = e.target.elements.to.value;
+        renderMoney();
+      });
+      content.onclick = (e) => {
+        const open = e.target.closest('[data-open-order]');
+        if (open) { e.preventDefault(); openOrder(open.dataset.openOrder); return; }
+        const un = e.target.closest('[data-unsettle]');
+        if (un && confirm(`Bỏ ghi nhận tiền COD của đơn ${un.dataset.unsettle}? Đơn sẽ quay lại danh sách chờ nhận tiền.`)) {
+          busy(un, api.del('/api/admin/reconcile/cod/' + encodeURIComponent(un.dataset.unsettle)))
+            .then((res) => { flash(true, res.message); renderMoney(); }, swallow);
+        }
+      };
+    }, errorBox);
   }
 
   // ==================== ĐƠN HÀNG ====================
@@ -513,6 +695,24 @@
     });
   }
 
+  /** Thông tin tiền nội bộ của đơn: đã nhận tiền COD chưa, hoàn tiền, lãi gộp (quản trị viên) */
+  function orderMoneyInfo(o) {
+    const m = o.money;
+    if (!m) return '';
+    const rows = [];
+    if (o.paymentMethodCode === 'cod') {
+      if (m.codSettledAt) rows.push(`<dt>Tiền COD</dt><dd>${badge('on', 'Đã nhận về')} ${esc(dateTime(m.codSettledAt))}${m.codSettledBy ? ' · ' + esc(m.codSettledBy) : ''}${m.codSettleNote ? ' · ' + esc(m.codSettleNote) : ''}</dd>`);
+      else if (o.statusCode === 'completed') rows.push(`<dt>Tiền COD</dt><dd>${badge('low', 'Chưa nhận về')}${isAdmin() ? ' <a href="#money">Đối soát</a>' : ''}</dd>`);
+    }
+    if (m.refundAmount != null) rows.push(`<dt>Đã hoàn</dt><dd><strong>${vnd(m.refundAmount)}</strong> · ${esc(m.refundReason)}<br><small class="muted">${esc(dateTime(m.refundedAt))}${m.refundedBy ? ' · ' + esc(m.refundedBy) : ''}</small></dd>`);
+    if (m.grossProfit !== undefined) {
+      rows.push(m.grossProfit === null
+        ? '<dt>Lãi gộp</dt><dd class="muted">Có món chưa có giá vốn lúc bán</dd>'
+        : `<dt>Lãi gộp</dt><dd><strong class="${m.grossProfit < 0 ? 'adm-down' : ''}">${vnd(m.grossProfit)}</strong> <small class="muted">giá vốn ${vnd(m.cogs)}, chưa tính phí giao</small></dd>`);
+    }
+    return rows.length ? `<dl class="adm-kv">${rows.join('')}</dl>` : '';
+  }
+
   function renderOrderDetail(o) {
     openDialog('Đơn ' + o.orderId, `
       <dl class="adm-kv">
@@ -524,6 +724,7 @@
         <dt>Giao hàng</dt><dd>${esc(o.shippingLabel)}</dd>
         <dt>Thanh toán</dt><dd>${esc(o.customer.paymentMethod)} · ${badge(o.paymentStatus, o.paymentStatusLabel)}</dd>
       </dl>
+      ${orderMoneyInfo(o)}
       <p><button type="button" class="btn sm" id="printOne">In phiếu giao</button></p>
 
       ${table(['Sản phẩm', 'Quy cách', ['Đơn giá', 'num'], ['SL', 'num'], ['Thành tiền', 'num']],
@@ -543,9 +744,15 @@
       <div class="adm-actionbar">
         <strong>Thanh toán:</strong>
         <select id="payStatus" aria-label="Tình trạng thanh toán">
-          ${[['unpaid', 'Chưa thanh toán'], ['paid', 'Đã thanh toán'], ['refunded', 'Đã hoàn tiền']].map(([k, l]) => `<option value="${k}"${k === o.paymentStatus ? ' selected' : ''}>${l}</option>`).join('')}
+          ${[['unpaid', 'Chưa thanh toán'], ['paid', 'Đã thanh toán'], ['refunded', 'Đã hoàn tiền']]
+            .filter(([k]) => isAdmin() || k !== 'refunded' || o.paymentStatus === 'refunded')
+            .map(([k, l]) => `<option value="${k}"${k === o.paymentStatus ? ' selected' : ''}>${l}</option>`).join('')}
         </select>
-        <button type="button" class="btn" id="savePay">Lưu</button>
+        <span id="refundFields" hidden>
+          <input type="number" id="refundAmount" min="1" max="${o.finalTotal}" step="1" aria-label="Số tiền hoàn" placeholder="Số tiền hoàn" value="${o.money && o.money.refundAmount != null ? o.money.refundAmount : o.finalTotal}" style="width:130px">
+          <input type="text" id="refundReason" maxlength="255" aria-label="Lý do hoàn tiền" placeholder="Lý do hoàn tiền" value="${esc(o.money ? o.money.refundReason : '')}" style="min-width:200px">
+        </span>
+        <button type="button" class="btn" id="savePay"${!isAdmin() && o.paymentStatus === 'refunded' ? ' disabled title="Chỉ quản trị viên được đổi"' : ''}>Lưu</button>
       </div>
 
       <h3 class="adm-subhead">Lịch sử xử lý</h3>
@@ -560,8 +767,18 @@
         .then(() => { flash(true, 'Đã cập nhật trạng thái đơn ' + o.orderId); openOrder(o.orderId); loadOrderList(); checkNewOrders(); }, swallow);
     }));
     $('#printOne').addEventListener('click', () => openPrint([o.orderId]));
+    const syncRefund = () => { $('#refundFields').hidden = $('#payStatus').value !== 'refunded'; };
+    $('#payStatus').addEventListener('change', syncRefund);
+    syncRefund();
     $('#savePay').addEventListener('click', (e) => {
-      busy(e.target, api.patch(`/api/admin/orders/${encodeURIComponent(o.orderId)}/payment`, { paymentStatus: $('#payStatus').value }))
+      const body = { paymentStatus: $('#payStatus').value };
+      if (body.paymentStatus === 'refunded') {
+        body.refundAmount = Number($('#refundAmount').value);
+        body.refundReason = $('#refundReason').value.trim();
+        if (!Number.isInteger(body.refundAmount) || body.refundAmount < 1 || body.refundAmount > o.finalTotal) { flash(false, `Số tiền hoàn phải từ 1đ đến ${vnd(o.finalTotal)}.`); return; }
+        if (body.refundReason.length < 3) { flash(false, 'Ghi lý do hoàn tiền (ít nhất 3 ký tự).'); return; }
+      }
+      busy(e.target, api.patch(`/api/admin/orders/${encodeURIComponent(o.orderId)}/payment`, body))
         .then((res) => { flash(true, res.message); openOrder(o.orderId); loadOrderList(); }, swallow);
     });
   }
@@ -940,19 +1157,21 @@
   }
 
   function drawStock() {
-    const { threshold, items } = inventoryState.data;
+    const { threshold, items, showCost } = inventoryState.data;
     const q = inventoryState.q.trim().toLowerCase();
     const list = items.filter((it) =>
       (!inventoryState.lowOnly || (it.isActive && it.stock <= threshold)) &&
       (!q || (it.productName + ' ' + it.productCode).toLowerCase().includes(q)));
     $('#invTable').innerHTML = table(
-      ['Sản phẩm', 'Quy cách', 'Danh mục', ['Giá', 'num'], ['Tồn', 'num'], 'Hạn dùng', ''],
+      ['Sản phẩm', 'Quy cách', 'Danh mục', ['Giá', 'num'], ...(showCost ? [['Giá vốn', 'num'], ['Biên lãi', 'num']] : []), ['Tồn', 'num'], 'Hạn dùng', ''],
       list.slice(0, 300).map((it) => `
         <tr class="${it.isActive ? '' : 'is-off'}" data-variant="${it.variantId}">
           <td>${esc(it.productCode)} · ${esc(it.productName)}</td>
           <td>${esc(it.label)}</td>
           <td>${esc(it.category)}</td>
           <td class="num">${vnd(it.price)}</td>
+          ${showCost ? `<td class="num">${it.costPrice != null ? vnd(it.costPrice) : '<span class="muted">Chưa có</span>'}</td>
+            <td class="num">${it.costPrice != null ? pct((it.price - it.costPrice) / it.price) : ''}</td>` : ''}
           <td class="num">${it.stock <= threshold ? badge('low', it.stock) : it.stock}</td>
           <td>${expiryCell(it)}</td>
           <td class="nowrap"><button type="button" class="btn sm" data-stock>Nhập / điều chỉnh</button></td>
@@ -988,10 +1207,20 @@
           <small>Bỏ trống nếu hàng không có hạn dùng (đồ dùng, đồ chơi).</small></label>
         <label data-for="import">Ngày sản xuất <small>(không bắt buộc)</small><input type="date" name="producedOn"></label>
         <label data-for="import">Mã lô <small>(không bắt buộc)</small><input name="batchCode" maxlength="40" placeholder="Vd: L2612-01"></label>
+        <label data-for="import">Giá nhập 1 sản phẩm (đ) <small>(không bắt buộc)</small><input type="number" name="unitCost" min="0" step="1" placeholder="Vd: 32000">
+          <small>Dùng để tính giá vốn bình quân và lãi gộp.</small></label>
         <label class="full">Ghi chú <input name="note" maxlength="255" placeholder="Vd: nhập mẻ sáng 23/12, hỏng 2 túi khi vận chuyển"></label>
         <p class="adm-form-error" id="stockError" hidden></p>
         <div class="adm-form-actions"><button type="submit" class="btn primary">Lưu</button></div>
       </form>
+      ${inventoryState.data.showCost ? `
+      <form class="adm-actionbar" id="costForm">
+        <strong>Giá vốn hiện tại:</strong>
+        <input type="number" name="costPrice" min="0" step="1" value="${item.costPrice != null ? item.costPrice : ''}" aria-label="Giá vốn 1 sản phẩm" placeholder="Chưa có" style="width:140px">
+        <span class="muted">đ / sản phẩm · giá bán ${vnd(item.price)}</span>
+        <button type="submit" class="btn">Lưu giá vốn</button>
+      </form>
+      <p class="muted adm-report-note">Tự cập nhật theo bình quân khi nhập kho có giá nhập. Sửa tay khi hàng đang có trong kho chưa từng ghi giá nhập. Đơn đã đặt giữ giá vốn lúc bán.</p>` : ''}
       <h3 class="adm-subhead">Lô của quy cách này</h3>
       <div id="variantBatches"><div class="adm-empty">Đang tải...</div></div>`);
 
@@ -1017,7 +1246,7 @@
         return;
       }
       const body = { change: kind === 'dispose' ? -n : n, reason: kind, note: form.elements.note.value.trim() };
-      if (kind === 'import') Object.assign(body, { expiresOn: form.elements.expiresOn.value, producedOn: form.elements.producedOn.value, batchCode: form.elements.batchCode.value.trim() });
+      if (kind === 'import') Object.assign(body, { expiresOn: form.elements.expiresOn.value, producedOn: form.elements.producedOn.value, batchCode: form.elements.batchCode.value.trim(), unitCost: form.elements.unitCost.value });
       if (kind === 'dispose') body.disposeReason = form.elements.disposeReason.value;
       busy(form.querySelector('[type=submit]'), api.post(`/api/admin/variants/${item.variantId}/stock`, body), err).then((res) => {
         closeDialog();
@@ -1026,6 +1255,15 @@
         checkNewOrders();
       }, swallow);
     });
+
+    const costForm = $('#costForm');
+    if (costForm) {
+      costForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        busy(costForm.querySelector('[type=submit]'), api.patch(`/api/admin/variants/${item.variantId}/cost`, { costPrice: costForm.elements.costPrice.value }))
+          .then((res) => { flash(true, res.message); item.costPrice = res.costPrice; drawStock(); }, swallow);
+      });
+    }
 
     api.get('/api/admin/batches', { variantId: item.variantId }).then((res) => {
       $('#variantBatches').innerHTML = batchTable(res.items, { compact: true });
@@ -1141,7 +1379,7 @@
         </form>
         <div class="adm-cards">
           <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Số sản phẩm đã hủy</span><strong>${res.totalQty}</strong></div>
-          <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Giá trị theo giá bán</span><strong>${vnd(res.totalValue)}</strong><small>Chưa có giá nhập nên tính theo giá bán hiện tại</small></div>
+          <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Giá trị hàng hủy</span><strong>${vnd(res.totalValue)}</strong><small>Theo giá vốn lúc hủy${res.atPriceQty ? `; ${res.atPriceQty} sp chưa có giá vốn tạm tính theo giá bán` : ''}</small></div>
           ${res.byReason.map((r) => `<div class="adm-card"><span>${esc(r.label)}</span><strong>${r.qty}</strong><small>${vnd(r.value)}</small></div>`).join('')}
         </div>
         ${table(['Thời gian', 'Sản phẩm', 'Quy cách', 'Lô', ['SL', 'num'], ['Giá trị', 'num'], 'Lý do', 'Người làm', 'Ghi chú'],
@@ -1151,7 +1389,7 @@
             <td>${esc(d.label)}</td>
             <td>${d.expiresOn ? `${esc(d.batchCode || '')} <small class="muted">HSD ${esc(dateOnly(d.expiresOn + 'T00:00:00Z'))}</small>` : '<span class="muted">Chưa gán lô</span>'}</td>
             <td class="num">${d.qty}</td>
-            <td class="num">${vnd(d.value)}</td>
+            <td class="num">${vnd(d.value)}${d.atPrice ? '<br><small class="muted">theo giá bán</small>' : ''}</td>
             <td>${esc(d.reasonLabel)}</td>
             <td>${esc(d.userName)}</td>
             <td>${esc(d.note)}</td>
@@ -1532,6 +1770,7 @@
   const SECTIONS = {
     dashboard: { title: 'Tổng quan', render: renderDashboard },
     reports: { title: 'Báo cáo doanh thu', render: renderReports },
+    money: { title: 'Đối soát tiền', render: renderMoney, adminOnly: true },
     orders: { title: 'Đơn hàng', render: renderOrders },
     products: { title: 'Sản phẩm & giá', render: renderProducts },
     inventory: { title: 'Kho hàng', render: renderInventory },

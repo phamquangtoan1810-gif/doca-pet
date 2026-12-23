@@ -990,3 +990,141 @@ test('TC-92 kiểm kê và hủy hàng chưa gán lô: tổng các lô không v�
   await bad({ change: 2, reason: 'import', expiresOn: '2026-02-30' });
   await bad({ change: -1, reason: 'dispose', disposeReason: 'khong-ro' });
 });
+
+// ---------- Giá vốn, lãi gộp, đối soát tiền ----------
+async function staffLogin() {
+  const staff = browser();
+  await staff.post('/api/auth/login').send({ email: 'nhanvien@docapet.local', password: 'NhanVien123' }).expect(200);
+  return staff;
+}
+async function placeOrder(variantId, quantity, paymentMethod = 'cod') {
+  return (await request(app).post('/api/orders').send({ customer, items: [{ variantId, quantity }], paymentMethod }).expect(201)).body.orderId;
+}
+async function completeOrder(admin, code) {
+  for (const status of ['confirmed', 'preparing', 'shipping', 'completed']) {
+    await admin.patch(`/api/admin/orders/${code}/status`).send({ status }).expect(200);
+  }
+}
+
+test('TC-93 giá vốn: nhập có giá nhập tính bình quân, đơn giữ giá vốn lúc bán, báo cáo lãi gộp; nhân viên không xem được', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(23, 0);
+  await db.query('UPDATE product_variants SET cost_price = NULL WHERE id = ?', [v.id]);
+  const today = stockLib.todayVN();
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 10, reason: 'import', unitCost: 20000 }).expect(200);
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 30, reason: 'import', unitCost: 24000, expiresOn: stockLib.addDays(today, 30) }).expect(200);
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 1, reason: 'import', unitCost: -5 }).expect(400);
+  let inv = (await admin.get('/api/admin/inventory').expect(200)).body;
+  assert.equal(inv.showCost, true);
+  assert.equal(inv.items.find((it) => it.variantId === v.id).costPrice, 23000); // (10×20.000 + 30×24.000) / 40
+
+  const code = await placeOrder(v.id, 2);
+  const [line] = await db.query('SELECT oi.unit_cost FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.order_code = ?', [code]);
+  assert.equal(line.unit_cost, 23000);
+  // Đổi giá vốn sau khi bán: đơn cũ giữ nguyên giá vốn lúc bán
+  await admin.patch(`/api/admin/variants/${v.id}/cost`).send({ costPrice: 25000 }).expect(200);
+  await admin.patch(`/api/admin/variants/${v.id}/cost`).send({ costPrice: 'abc' }).expect(400);
+  const detail = (await admin.get(`/api/admin/orders/${code}`).expect(200)).body;
+  assert.equal(detail.money.cogs, 46000);
+  assert.equal(detail.money.grossProfit, 2 * v.price - 46000);
+
+  const report = (await admin.get(`/api/admin/reports/profit?from=${today}&to=${today}`).expect(200)).body;
+  const p = report.products.find((x) => x.quantity >= 2 && x.cogs >= 46000);
+  assert.ok(p, 'có dòng sản phẩm vừa bán');
+  assert.equal(report.summary.grossProfit, report.summary.costedSales - report.summary.cogs);
+  assert.ok(report.summary.uncostedSales >= 0);
+
+  const staff = await staffLogin();
+  await staff.get(`/api/admin/reports/profit?from=${today}&to=${today}`).expect(403);
+  await staff.patch(`/api/admin/variants/${v.id}/cost`).send({ costPrice: 1 }).expect(403);
+  inv = (await staff.get('/api/admin/inventory').expect(200)).body;
+  assert.equal(inv.showCost, false);
+  assert.equal(inv.items[0].costPrice, undefined);
+  const staffDetail = (await staff.get(`/api/admin/orders/${code}`).expect(200)).body;
+  assert.equal(staffDetail.money.grossProfit, undefined);
+});
+
+test('TC-94 đối soát COD: chỉ đơn COD đã giao chờ nhận tiền; ghi nhận nhiều đơn, bỏ ghi nhận; hàng hủy tính theo giá vốn', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(24, 20);
+  await admin.patch(`/api/admin/variants/${v.id}/cost`).send({ costPrice: 15000 }).expect(200);
+  const done = await placeOrder(v.id, 1);
+  const open = await placeOrder(v.id, 1);
+  await completeOrder(admin, done);
+  const today = stockLib.todayVN();
+  let rec = (await admin.get(`/api/admin/reconcile?from=${today}&to=${today}`).expect(200)).body;
+  assert.ok(rec.codPending.some((o) => o.orderId === done && o.completedAt));
+  assert.ok(!rec.codPending.some((o) => o.orderId === open), 'đơn chưa giao không nằm trong danh sách');
+  const before = (await admin.get('/api/admin/stats').expect(200)).body;
+  assert.ok(before.codUnsettledCount >= 1);
+
+  const res = (await admin.post('/api/admin/reconcile/cod').send({ codes: [done, open], note: 'Phiên GHN 23/12' }).expect(200)).body;
+  assert.deepEqual(res.updated, [done]);
+  assert.equal(res.failed[0].orderId, open);
+  assert.equal(res.amount, (await admin.get(`/api/admin/orders/${done}`).expect(200)).body.finalTotal);
+  rec = (await admin.get(`/api/admin/reconcile?from=${today}&to=${today}`).expect(200)).body;
+  assert.ok(!rec.codPending.some((o) => o.orderId === done));
+  assert.equal(rec.settled.find((s) => s.orderId === done).note, 'Phiên GHN 23/12');
+  const again = (await admin.post('/api/admin/reconcile/cod').send({ codes: [done] }).expect(200)).body;
+  assert.match(again.failed[0].error, /trước đó/);
+  const detail = (await admin.get(`/api/admin/orders/${done}`).expect(200)).body;
+  assert.ok(detail.money.codSettledAt);
+  assert.equal(detail.paymentMethodCode, 'cod');
+
+  await admin.delete(`/api/admin/reconcile/cod/${done}`).expect(200);
+  await admin.delete(`/api/admin/reconcile/cod/${done}`).expect(404);
+  rec = (await admin.get(`/api/admin/reconcile?from=${today}&to=${today}`).expect(200)).body;
+  assert.ok(rec.codPending.some((o) => o.orderId === done));
+
+  const staff = await staffLogin();
+  await staff.get(`/api/admin/reconcile?from=${today}&to=${today}`).expect(403);
+  await staff.post('/api/admin/reconcile/cod').send({ codes: [done] }).expect(403);
+
+  // Hủy hàng không theo lô: giá trị theo giá vốn lúc hủy
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: -2, reason: 'dispose', disposeReason: 'damaged' }).expect(200);
+  const disp = (await admin.get(`/api/admin/disposals?from=${today}&to=${today}`).expect(200)).body;
+  const it = disp.items.find((x) => x.productCode && x.qty === 2 && x.value === 30000);
+  assert.ok(it, 'hàng hủy tính 2 × 15.000đ');
+  assert.equal(it.atPrice, false);
+});
+
+test('TC-95 hoàn tiền cần số tiền và lý do, chỉ quản trị viên; chuyển khoản chờ quá 24 giờ được báo', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(25, 10);
+  const code = await placeOrder(v.id, 1, 'bank');
+  const total = (await admin.get(`/api/admin/orders/${code}`).expect(200)).body.finalTotal;
+  const pay = (body) => admin.patch(`/api/admin/orders/${code}/payment`).send(body);
+  await pay({ paymentStatus: 'paid' }).expect(200);
+  await pay({ paymentStatus: 'refunded' }).expect(400);
+  await pay({ paymentStatus: 'refunded', refundAmount: total + 1, refundReason: 'Khách đổi ý' }).expect(400);
+  await pay({ paymentStatus: 'refunded', refundAmount: 20000, refundReason: '' }).expect(400);
+  const staff = await staffLogin();
+  await staff.patch(`/api/admin/orders/${code}/payment`).send({ paymentStatus: 'refunded', refundAmount: 1000, refundReason: 'Thử' }).expect(403);
+  await pay({ paymentStatus: 'refunded', refundAmount: 20000, refundReason: 'Một hộp bị móp khi giao' }).expect(200);
+  await staff.patch(`/api/admin/orders/${code}/payment`).send({ paymentStatus: 'paid' }).expect(403);
+  const detail = (await admin.get(`/api/admin/orders/${code}`).expect(200)).body;
+  assert.equal(detail.money.refundAmount, 20000);
+  assert.equal(detail.money.refundReason, 'Một hộp bị móp khi giao');
+  const today = stockLib.todayVN();
+  const rec = (await admin.get(`/api/admin/reconcile?from=${today}&to=${today}`).expect(200)).body;
+  assert.equal(rec.refunds.find((r) => r.orderId === code).amount, 20000);
+  const profit = (await admin.get(`/api/admin/reports/profit?from=${today}&to=${today}`).expect(200)).body;
+  assert.ok(profit.summary.refunds >= 20000);
+  // Bỏ trạng thái hoàn tiền thì xóa thông tin hoàn
+  await pay({ paymentStatus: 'paid' }).expect(200);
+  assert.equal((await admin.get(`/api/admin/orders/${code}`).expect(200)).body.money.refundAmount, null);
+
+  // Đơn chuyển khoản chưa trả tiền, đặt từ 25 giờ trước
+  const late = await placeOrder(v.id, 1, 'vietqr');
+  await db.query('UPDATE orders SET created_at = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 25 HOUR) WHERE order_code = ?', [late]);
+  const rec2 = (await admin.get(`/api/admin/reconcile?from=${today}&to=${today}`).expect(200)).body;
+  const t = rec2.transfers.find((x) => x.orderId === late);
+  assert.equal(t.overdue, true);
+  assert.ok(t.hours >= 24);
+  assert.ok(!rec2.transfers.some((x) => x.orderId === code), 'đơn đã thanh toán không nằm trong danh sách chờ');
+  const stats = (await admin.get('/api/admin/stats').expect(200)).body;
+  assert.ok(stats.transfersOverdue >= 1);
+  const pulse = (await admin.get('/api/admin/orders/pulse').expect(200)).body;
+  assert.ok(pulse.transfersOverdue >= 1);
+  assert.equal((await staff.get('/api/admin/orders/pulse').expect(200)).body.transfersOverdue, undefined);
+});
