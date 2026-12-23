@@ -97,6 +97,7 @@
 }
 .option-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .option-text small { color: var(--c-ink-muted); font-size: var(--fs-small); }
+.option-text .option-eta { color: var(--c-ink); }
 .option-price { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .option-price s { color: var(--c-ink-faint); font-weight: 400; margin-right: 4px; }
 
