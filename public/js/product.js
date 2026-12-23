@@ -236,6 +236,21 @@
     parts.push('miễn phí cho đơn từ ' + fmt(Store.FREE_SHIP_THRESHOLD));
     const text = parts.join(', ');
     $('shippingNote').textContent = text.charAt(0).toUpperCase() + text.slice(1) + '. Chọn cách giao ở bước thanh toán.';
+    renderDeliveryEta(methods);
+  }
+
+  // Ngày nhận dự kiến nếu đặt ngay bây giờ, theo từng cách giao
+  function renderDeliveryEta(methods) {
+    const D = window.DocaDelivery;
+    if (!D) return;
+    const now = new Date();
+    const rows = Object.keys(methods).map((key) => {
+      const est = D.estimate(methods[key], Store.DELIVERY_HOURS, now);
+      if (!est) return '';
+      return `<li>${C.icon(est.type === 'time' ? 'clock' : 'truck', 'icon-sm')}<span>${esc(methods[key].shortLabel || methods[key].label)}: <strong>${esc(D.format(est, now))}</strong></span></li>`;
+    }).join('');
+    $('deliveryEta').hidden = !rows;
+    $('deliveryEta').innerHTML = rows && `<p class="pd-eta-title">Đặt bây giờ, dự kiến nhận hàng:</p><ul>${rows}</ul><p class="pd-eta-note">Cửa hàng gọi xác nhận đơn trước khi giao.</p>`;
   }
 
   // Khẩu phần nhanh: dùng cùng công thức với trang Tính khẩu phần (portions.js)
