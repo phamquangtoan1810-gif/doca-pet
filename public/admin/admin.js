@@ -361,7 +361,9 @@
   }
 
   // ==================== ĐƠN HÀNG ====================
-  const ordersState = { status: '', q: '', page: 1 };
+  // selected: mã đơn đang chọn để in phiếu / đổi trạng thái hàng loạt (giữ khi chuyển trang danh sách)
+  const ordersState = { status: '', q: '', page: 1, selected: new Set() };
+  const BULK_STATUSES = ['confirmed', 'preparing', 'shipping', 'completed'];
 
   function renderOrders() {
     actions.innerHTML = '';
@@ -372,13 +374,29 @@
       <div class="adm-filters">
         <input type="search" id="orderSearch" aria-label="Tìm đơn hàng" placeholder="Tìm mã đơn, SĐT, tên khách" value="${esc(ordersState.q)}" style="min-width:260px">
       </div>
+      <div class="adm-bulk" id="orderBulk" hidden>
+        <strong id="bulkCount"></strong>
+        <button type="button" class="btn sm primary" id="bulkPrint">In phiếu giao</button>
+        <span class="muted">Chuyển sang:</span>
+        ${BULK_STATUSES.map((s) => `<button type="button" class="btn sm" data-bulk="${s}">${esc(ORDER_STATUSES.find((x) => x[0] === s)[1])}</button>`).join('')}
+        <button type="button" class="btn sm" id="bulkClear">Bỏ chọn</button>
+      </div>
       <div id="orderList"><div class="adm-empty">Đang tải...</div></div>`;
+
+    $('#orderBulk').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'bulkClear') { ordersState.selected.clear(); syncSelection(); return; }
+      if (b.id === 'bulkPrint') { openPrint([...ordersState.selected]); return; }
+      if (b.dataset.bulk) bulkStatus(b.dataset.bulk, b);
+    });
 
     $('#orderTabs').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       ordersState.status = b.dataset.status;
       ordersState.page = 1;
+      ordersState.selected.clear();
       $$('#orderTabs button').forEach((x) => x.classList.toggle('is-active', x === b));
       loadOrderList();
     });
@@ -399,9 +417,10 @@
       if (seq !== orderListSeq) return; // đã có lần tìm mới hơn
       const pages = Math.max(1, Math.ceil(res.total / res.pageSize));
       box.innerHTML = table(
-        ['Mã đơn', 'Ngày đặt', 'Khách hàng', 'SĐT', ['Tổng tiền', 'num'], 'Thanh toán', 'Trạng thái'],
+        [['<input type="checkbox" id="orderSelectAll" aria-label="Chọn tất cả đơn trên trang này">', 'adm-select'], 'Mã đơn', 'Ngày đặt', 'Khách hàng', 'SĐT', ['Tổng tiền', 'num'], 'Thanh toán', 'Trạng thái'],
         res.items.map((o) => `
           <tr class="clickable" data-order="${esc(o.orderId)}">
+            <td class="adm-select"><input type="checkbox" data-select="${esc(o.orderId)}" aria-label="Chọn đơn ${esc(o.orderId)}"${ordersState.selected.has(o.orderId) ? ' checked' : ''}></td>
             <td><strong>${esc(o.orderId)}</strong></td>
             <td class="nowrap">${esc(dateTime(o.createdAt))}</td>
             <td>${esc(o.customerName)}</td>
@@ -420,10 +439,62 @@
       box.onclick = (e) => {
         const pg = e.target.closest('[data-page]');
         if (pg) { ordersState.page = Number(pg.dataset.page); loadOrderList(); return; }
+        if (e.target.closest('.adm-select')) return; // bấm ô chọn: không mở chi tiết đơn
         const row = e.target.closest('[data-order]');
         if (row) openOrder(row.dataset.order);
       };
+      box.onchange = (e) => {
+        const one = e.target.closest('[data-select]');
+        if (one) {
+          if (one.checked) ordersState.selected.add(one.dataset.select); else ordersState.selected.delete(one.dataset.select);
+        } else if (e.target.id === 'orderSelectAll') {
+          $$('[data-select]', box).forEach((cb) => {
+            cb.checked = e.target.checked;
+            if (cb.checked) ordersState.selected.add(cb.dataset.select); else ordersState.selected.delete(cb.dataset.select);
+          });
+        }
+        syncSelection();
+      };
+      syncSelection();
     }, (err) => { box.innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`; });
+  }
+
+  // Cập nhật ô chọn, ô "chọn tất cả" và thanh thao tác theo các đơn đang chọn
+  function syncSelection() {
+    const bar = $('#orderBulk');
+    if (!bar) return;
+    const n = ordersState.selected.size;
+    bar.hidden = n === 0;
+    $('#bulkCount').textContent = `Đã chọn ${n} đơn`;
+    const boxes = $$('#orderList [data-select]');
+    boxes.forEach((cb) => { cb.checked = ordersState.selected.has(cb.dataset.select); });
+    const all = $('#orderSelectAll');
+    if (all) {
+      const on = boxes.filter((cb) => cb.checked).length;
+      all.checked = boxes.length > 0 && on === boxes.length;
+      all.indeterminate = on > 0 && on < boxes.length;
+    }
+  }
+
+  // Mở trang in phiếu giao ở tab mới; trang đó tự mở hộp thoại in
+  function openPrint(codes) {
+    if (!codes.length) return;
+    const url = '/admin/print.html?codes=' + encodeURIComponent(codes.join(',')) + '&auto=1';
+    if (!window.open(url, '_blank')) flash(false, 'Trình duyệt đã chặn cửa sổ in. Cho phép mở cửa sổ bật lên cho trang quản trị rồi bấm lại.');
+  }
+
+  function bulkStatus(status, button) {
+    const codes = [...ordersState.selected];
+    const label = ORDER_STATUSES.find((x) => x[0] === status)[1];
+    if (!codes.length || !confirm(`Chuyển ${codes.length} đơn sang "${label}"?`)) return;
+    busy(button, window.DocaApi.post('/api/admin/orders/bulk-status', { codes, status })).then((res) => {
+      let msg = `Đã chuyển ${res.updated.length} đơn sang "${res.statusLabel}".`;
+      if (res.failed.length) msg += ` ${res.failed.length} đơn không chuyển được (vẫn đang chọn): ` + res.failed.map((f) => `${f.orderId}: ${f.error}`).join(' ');
+      flash(!res.failed.length, msg);
+      ordersState.selected = new Set(res.failed.map((f) => f.orderId));
+      loadOrderList();
+      checkNewOrders();
+    }, swallow);
   }
 
   function openOrder(code) {
@@ -444,6 +515,7 @@
         <dt>Giao hàng</dt><dd>${esc(o.shippingLabel)}</dd>
         <dt>Thanh toán</dt><dd>${esc(o.customer.paymentMethod)} · ${badge(o.paymentStatus, o.paymentStatusLabel)}</dd>
       </dl>
+      <p><button type="button" class="btn sm" id="printOne">In phiếu giao</button></p>
 
       ${table(['Sản phẩm', 'Quy cách', ['Đơn giá', 'num'], ['SL', 'num'], ['Thành tiền', 'num']],
         o.items.map((it) => `<tr><td>${esc(it.name)}${it.subscription ? ' ' + badge('', 'Định kỳ') : ''}</td><td>${esc(it.variantLabel)}</td><td class="num">${vnd(it.unitPrice)}</td><td class="num">${it.quantity}</td><td class="num">${vnd(it.unitPrice * it.quantity)}</td></tr>`).join('') +
@@ -476,12 +548,129 @@
       const next = btn.dataset.next;
       if (next === 'cancelled' && !confirm('Hủy đơn này? Hàng sẽ được cộng lại vào kho.')) return;
       busy(btn, api.patch(`/api/admin/orders/${encodeURIComponent(o.orderId)}/status`, { status: next, note: $('#statusNote').value }))
-        .then(() => { flash(true, 'Đã cập nhật trạng thái đơn ' + o.orderId); openOrder(o.orderId); loadOrderList(); }, swallow);
+        .then(() => { flash(true, 'Đã cập nhật trạng thái đơn ' + o.orderId); openOrder(o.orderId); loadOrderList(); checkNewOrders(); }, swallow);
     }));
+    $('#printOne').addEventListener('click', () => openPrint([o.orderId]));
     $('#savePay').addEventListener('click', (e) => {
       busy(e.target, api.patch(`/api/admin/orders/${encodeURIComponent(o.orderId)}/payment`, { paymentStatus: $('#payStatus').value }))
         .then((res) => { flash(true, res.message); openOrder(o.orderId); loadOrderList(); }, swallow);
     });
+  }
+
+  // ==================== BÁO ĐƠN MỚI ====================
+  // Hỏi máy chủ mỗi 30 giây (và ngay khi quay lại tab). Có đơn mới thì: hiện khung báo, cập nhật số trên menu,
+  // thêm số đơn mới vào tiêu đề tab, kêu chuông (nếu bật) và hiện thông báo của máy (nếu đã cho phép, khi đang ở tab khác).
+  const PULSE_MS = 30000;
+  const SOUND_KEY = 'docapet_admin_sound';
+  const pulse = { lastId: null, busy: false, lastAt: 0, unseen: 0, items: [], stopped: false };
+  let baseTitle = document.title;
+  let audioCtx = null;
+
+  function soundOn() {
+    try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { return true; }
+  }
+  // Trình duyệt chỉ cho phát âm thanh sau khi người dùng đã bấm vào trang một lần
+  document.addEventListener('pointerdown', () => {
+    if (audioCtx || !window.AudioContext) return;
+    try { audioCtx = new AudioContext(); } catch (e) { audioCtx = null; }
+  });
+  function chime() {
+    if (!soundOn() || !audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    [[784, 0], [1046, 0.22]].forEach(([freq, at]) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t0 + at);
+      gain.gain.exponentialRampToValueAtTime(0.3, t0 + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.2);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t0 + at);
+      osc.stop(t0 + at + 0.22);
+    });
+  }
+
+  function setTitle() {
+    document.title = (pulse.unseen ? `(${pulse.unseen}) ` : '') + baseTitle;
+  }
+
+  function showNewOrders() {
+    const box = $('#admNotice');
+    $('#admNoticeText').innerHTML = `<strong>${pulse.unseen} đơn mới</strong>
+      <ul>${pulse.items.map((o) => `<li><strong>${esc(o.orderId)}</strong> · ${esc(o.customerName)} · ${vnd(o.total)}${o.shippingMethod === 'express' ? ' · ' + badge('pending', 'Hỏa tốc') : ''} <small>${esc(dateTime(o.createdAt))}</small></li>`).join('')}</ul>`;
+    box.hidden = false;
+    setTitle();
+  }
+
+  function clearNewOrders() {
+    pulse.unseen = 0;
+    pulse.items = [];
+    $('#admNotice').hidden = true;
+    setTitle();
+  }
+
+  function desktopNotify(res) {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
+    const o = res.newOrders[0];
+    const n = new Notification(res.newCount > 1 ? `${res.newCount} đơn mới · DOCA PET` : 'Đơn mới · DOCA PET', {
+      body: `${o.orderId} · ${o.customerName} · ${vnd(o.total)}${o.shippingMethod === 'express' ? ' · Hỏa tốc' : ''}`,
+      tag: 'docapet-new-order'
+    });
+    n.onclick = () => { window.focus(); n.close(); };
+  }
+
+  function checkNewOrders() {
+    if (pulse.busy || pulse.stopped) return;
+    pulse.busy = true;
+    pulse.lastAt = Date.now();
+    window.DocaApi.get('/api/admin/orders/pulse', { afterId: pulse.lastId === null ? undefined : pulse.lastId }).then((res) => {
+      pulse.busy = false;
+      updateNavCounts(res);
+      const first = pulse.lastId === null;
+      pulse.lastId = res.lastId;
+      if (first || !res.newCount) return;
+      pulse.unseen += res.newCount;
+      pulse.items = res.newOrders.concat(pulse.items).slice(0, 5);
+      showNewOrders();
+      chime();
+      desktopNotify(res);
+      if ($('#orderList')) loadOrderList();
+    }, (err) => {
+      pulse.busy = false;
+      if (err.status === 401 || err.status === 403) {
+        pulse.stopped = true;
+        flash(false, 'Phiên đăng nhập đã hết nên trang không còn báo đơn mới. Tải lại trang để đăng nhập.');
+      }
+    });
+  }
+
+  function startPulse() {
+    const sound = $('#admSound');
+    sound.checked = soundOn();
+    sound.addEventListener('change', () => {
+      try { localStorage.setItem(SOUND_KEY, sound.checked ? 'on' : 'off'); } catch (e) { /* bỏ qua */ }
+    });
+    const perm = $('#admNotifyPerm');
+    perm.hidden = !('Notification' in window) || Notification.permission !== 'default';
+    perm.addEventListener('click', () => {
+      Notification.requestPermission().then(() => { perm.hidden = Notification.permission !== 'default'; });
+    });
+    $('#admNoticeView').addEventListener('click', (e) => {
+      e.preventDefault();
+      clearNewOrders();
+      ordersState.status = 'pending';
+      ordersState.q = '';
+      ordersState.page = 1;
+      if (location.hash === '#orders') route(); else location.hash = '#orders';
+    });
+    $('#admNoticeHide').addEventListener('click', clearNewOrders);
+
+    checkNewOrders();
+    setInterval(checkNewOrders, PULSE_MS);
+    const soon = () => { if (!document.hidden && Date.now() - pulse.lastAt > 5000) checkNewOrders(); };
+    window.addEventListener('focus', soon);
+    document.addEventListener('visibilitychange', soon);
   }
 
   // ==================== SẢN PHẨM ====================
@@ -1159,7 +1348,8 @@
     closeDialog();
     content.onclick = null;
     $('#admTitle').textContent = SECTIONS[key].title;
-    document.title = SECTIONS[key].title + ' | Quản trị DOCA PET';
+    baseTitle = SECTIONS[key].title + ' | Quản trị DOCA PET';
+    setTitle();
     $$('#admNav a').forEach((a) => a.classList.toggle('is-active', a.dataset.section === key));
     SECTIONS[key].render();
   }
@@ -1182,9 +1372,7 @@
     $('#admShell').hidden = false;
     window.addEventListener('hashchange', route);
     route();
-    // Số đơn chờ / tin nhắn mới trên thanh bên (khi không mở trang Tổng quan)
-    if (location.hash && location.hash !== '#dashboard') {
-      api.get('/api/admin/stats', { days: 1 }).then(updateNavCounts, swallow);
-    }
+    // Báo đơn mới; cũng cập nhật số đơn chờ / tin nhắn mới trên thanh bên
+    startPulse();
   });
 })();

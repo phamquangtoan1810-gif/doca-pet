@@ -78,7 +78,7 @@ function parseOrderInput(body) {
   const shippingMethod = v.oneOf(body.shippingMethod || 'standard', 'Phương thức giao hàng', Object.keys(pricing.SHOP_RULES.shippingMethods));
   const area = pricing.SHOP_RULES.shippingMethods[shippingMethod].area;
   if (!inArea(customer.city, area)) {
-    throw new HttpError(400, `${pricing.SHOP_RULES.shippingMethods[shippingMethod].shortLabel} chỉ giao trong ${area.name}. Vui lòng chọn cách giao khác.`);
+    throw new HttpError(400, `Địa chỉ ngoài ${area.name} không dùng được cách giao này. Vui lòng chọn cách giao khác.`);
   }
 
   return {
