@@ -24,7 +24,7 @@
     freeShipThreshold: 500000,
     shippingMethods: {
       standard: { label: 'Giao hàng tiêu chuẩn (2 – 4 ngày)', shortLabel: 'Giao tiêu chuẩn', fee: 30000, delivery: { minDays: 2, maxDays: 4 } },
-      express: { label: 'Giao hỏa tốc 2H (Nội thành TP.HCM)', shortLabel: 'Hỏa tốc nội thành TP.HCM', fee: 25000, delivery: { hours: 2 } }
+      express: { label: 'Giao hỏa tốc 2H (trong TP.HCM)', shortLabel: 'Hỏa tốc trong TP.HCM', fee: 25000, delivery: { hours: 2 }, area: { name: 'TP.HCM', match: ['hochiminh', 'hcm', 'saigon'] } }
     },
     deliveryHours: { open: 8, cutoff: 17 },
     defaultShipping: 'standard',

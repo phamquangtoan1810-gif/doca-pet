@@ -52,6 +52,17 @@ test('trang tra cứu: ngày đặt cũ ghi thứ và ngày, không ghi "hôm na
   assert.ok(D.lastDay(est) < D.today(at('2026-12-23T09:00:00')));
 });
 
+test('khu vực giao: nhận nhiều cách viết TP.HCM, từ chối tỉnh khác', () => {
+  const area = SHOP_RULES.shippingMethods.express.area;
+  for (const city of ['TP. Hồ Chí Minh', 'TP.HCM', 'tp hcm', 'Thành phố Hồ Chí Minh', 'Ho Chi Minh City', 'Sài Gòn', 'HỒ CHÍ MINH']) {
+    assert.equal(D.inArea(city, area), true, city);
+  }
+  for (const city of ['Hà Nội', 'Đà Nẵng', 'Bình Dương', '', null]) {
+    assert.equal(D.inArea(city, area), false, String(city));
+  }
+  assert.equal(D.inArea('Hà Nội', undefined), true, 'cách giao không giới hạn khu vực');
+});
+
 test('không có quy tắc giao thì không tính', () => {
   assert.equal(D.estimate({ fee: 0 }, hours, new Date()), null);
   assert.equal(D.estimate(standard, null, new Date()), null);

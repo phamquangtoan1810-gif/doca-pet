@@ -132,6 +132,19 @@ test('TC-21 đặt quá số lượng tồn kho bị từ chối, kho không đ�
   assert.equal(await stockOf(variant.id), before);
 });
 
+test('TC-21b giao hỏa tốc ngoài TP.HCM bị từ chối, kho không đổi; trong TP.HCM thì đặt được', async () => {
+  const before = await stockOf(variant.id);
+  const res = await request(app).post('/api/orders').send({
+    customer: { ...customer, city: 'Hà Nội' }, items: [{ variantId: variant.id, quantity: 1 }], shippingMethod: 'express', paymentMethod: 'cod'
+  }).expect(400);
+  assert.match(res.body.error, /chỉ giao trong TP\.HCM/);
+  assert.equal(await stockOf(variant.id), before);
+  const ok = await request(app).post('/api/orders').send({
+    customer, items: [{ variantId: variant.id, quantity: 1 }], shippingMethod: 'express', paymentMethod: 'cod'
+  }).expect(201);
+  assert.equal(ok.body.shippingMethod, 'express');
+});
+
 test('TC-22 dữ liệu đặt hàng không hợp lệ trả 400', async () => {
   const send = (body) => request(app).post('/api/orders').send(body);
   await send({ customer, items: [] }).expect(400);

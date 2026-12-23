@@ -8,6 +8,8 @@ const db = require('../db');
 const pricing = require('./pricing');
 const { HttpError } = require('../utils/http-error');
 const v = require('../utils/validate');
+// Dùng chung với trình duyệt để hai bên cùng một quy tắc khu vực giao
+const { inArea } = require('../../../public/js/delivery');
 
 const STATUS_LABELS = {
   pending: 'Chờ xác nhận',
@@ -73,12 +75,18 @@ function parseOrderInput(body) {
     lineMap.set(key, { variantId, subscription, quantity: (prev ? prev.quantity : 0) + quantity });
   }
 
+  const shippingMethod = v.oneOf(body.shippingMethod || 'standard', 'Phương thức giao hàng', Object.keys(pricing.SHOP_RULES.shippingMethods));
+  const area = pricing.SHOP_RULES.shippingMethods[shippingMethod].area;
+  if (!inArea(customer.city, area)) {
+    throw new HttpError(400, `${pricing.SHOP_RULES.shippingMethods[shippingMethod].shortLabel} chỉ giao trong ${area.name}. Vui lòng chọn cách giao khác.`);
+  }
+
   return {
     name,
     phone,
     address,
     deliveryNote: v.optionalText(body.deliveryNote, 'Ghi chú', { max: 500 }),
-    shippingMethod: v.oneOf(body.shippingMethod || 'standard', 'Phương thức giao hàng', Object.keys(pricing.SHOP_RULES.shippingMethods)),
+    shippingMethod,
     paymentMethod: v.oneOf(body.paymentMethod || 'cod', 'Phương thức thanh toán', Object.keys(PAYMENT_LABELS)),
     voucherCode: body.voucherCode ? String(body.voucherCode).trim().toUpperCase().slice(0, 30) : null,
     lines: [...lineMap.values()]

@@ -73,6 +73,10 @@ test('đặt hàng bị từ chối khi dữ liệu sai', () => {
   assert.throws(bad({ items: [{ variantId: 'x', quantity: 1 }] }), { status: 400 });
   assert.throws(bad({ customer: { ...validOrder.customer, phone: '123' } }), { status: 400 });
   assert.throws(bad({ customer: { ...validOrder.customer, name: '' } }), { status: 400 });
+  // Hỏa tốc chỉ giao trong TP.HCM
+  assert.throws(bad({ customer: { ...validOrder.customer, city: 'Hà Nội' } }), { status: 400, message: /chỉ giao trong TP.HCM/ });
+  assert.throws(bad({ customer: { ...validOrder.customer, city: '' } }), { status: 400 });
+  assert.equal(parseOrderInput({ ...validOrder, shippingMethod: 'standard', customer: { ...validOrder.customer, city: 'Hà Nội' } }).shippingMethod, 'standard');
   assert.throws(bad({ paymentMethod: 'the-tin-dung' }), { status: 400 });
 });
 
