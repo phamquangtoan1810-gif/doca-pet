@@ -10,6 +10,8 @@ const db = require('../db');
 const catalog = require('../services/catalog');
 const orders = require('../services/orders');
 const reports = require('../services/reports');
+const pricing = require('../services/pricing');
+const config = require('../config');
 const { hashPassword } = require('../utils/password');
 const { HttpError, asyncHandler } = require('../utils/http-error');
 const v = require('../utils/validate');
@@ -326,6 +328,91 @@ router.put('/categories/:id', adminOnly, asyncHandler(async (req, res) => {
 }));
 
 // ==================== ĐƠN HÀNG ====================
+const MAX_BATCH = 50; // số đơn tối đa cho một lần in phiếu hoặc đổi trạng thái hàng loạt
+
+/** Đọc danh sách mã đơn (mảng hoặc chuỗi "A,B,C"): viết hoa, bỏ trùng, giữ thứ tự */
+function readOrderCodes(raw) {
+  const list = Array.isArray(raw) ? raw : String(raw || '').split(',');
+  const codes = [...new Set(list.map((c) => String(c).trim().toUpperCase()).filter(Boolean))];
+  if (!codes.length) throw new HttpError(400, 'Chưa chọn đơn hàng nào.');
+  if (codes.length > MAX_BATCH) throw new HttpError(400, `Mỗi lần chọn tối đa ${MAX_BATCH} đơn.`);
+  if (codes.some((c) => !/^[A-Z0-9-]{1,30}$/.test(c))) throw new HttpError(400, 'Mã đơn không hợp lệ.');
+  return codes;
+}
+
+// Trang quản trị hỏi định kỳ (khoảng 30 giây) để báo đơn mới.
+// Lần đầu không gửi afterId: chỉ nhận mốc lastId. Các lần sau gửi lastId đã biết để lấy đơn mới hơn.
+router.get('/orders/pulse', asyncHandler(async (req, res) => {
+  const afterId = req.query.afterId === undefined || req.query.afterId === ''
+    ? null : v.requireInt(req.query.afterId, 'Mốc đơn hàng', { min: 0 });
+  const [c] = await db.query(
+    `SELECT (SELECT COALESCE(MAX(id), 0) FROM orders) AS last_id,
+            (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending_orders,
+            (SELECT COUNT(*) FROM contact_messages WHERE is_handled = 0) AS open_messages,
+            (SELECT COUNT(*) FROM dealer_applications WHERE status = 'new') AS new_dealers`
+  );
+  let newOrders = [];
+  let newCount = 0;
+  if (afterId !== null) {
+    const [n] = await db.query('SELECT COUNT(*) AS n FROM orders WHERE id > ?', [afterId]);
+    newCount = n.n;
+    newOrders = await db.query(
+      `SELECT order_code, customer_name, total, shipping_method, created_at
+       FROM orders WHERE id > ? ORDER BY id DESC LIMIT 5`,
+      [afterId]
+    );
+  }
+  res.json({
+    lastId: Number(c.last_id),
+    pendingOrders: c.pending_orders,
+    openMessages: c.open_messages,
+    newDealers: c.new_dealers,
+    newCount,
+    newOrders: newOrders.map((r) => ({
+      orderId: r.order_code,
+      customerName: r.customer_name,
+      total: r.total,
+      shippingMethod: r.shipping_method,
+      shippingLabel: (pricing.SHOP_RULES.shippingMethods[r.shipping_method] || {}).label || r.shipping_method,
+      createdAt: new Date(r.created_at).toISOString()
+    }))
+  });
+}));
+
+// Dữ liệu in phiếu giao hàng: ?codes=A,B,C (theo đúng thứ tự gửi lên)
+router.get('/orders/print', asyncHandler(async (req, res) => {
+  const codes = readOrderCodes(req.query.codes);
+  const found = [];
+  const missing = [];
+  for (const code of codes) {
+    const order = await orders.getOrderByCode(code);
+    if (order) found.push(order.dto); else missing.push(code);
+  }
+  if (!found.length) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+  res.json({ orders: found, missing, shop: config.shop, printedAt: new Date().toISOString() });
+}));
+
+// Đổi trạng thái nhiều đơn một lần. Mỗi đơn kiểm tra quy trình riêng: đơn không chuyển được thì báo lại,
+// các đơn khác vẫn được cập nhật. Không cho hủy hàng loạt (hủy làm từng đơn để ghi lý do, tránh bấm nhầm).
+router.post('/orders/bulk-status', asyncHandler(async (req, res) => {
+  const codes = readOrderCodes(req.body.codes);
+  const status = v.oneOf(req.body.status, 'Trạng thái', Object.keys(orders.STATUS_LABELS));
+  if (status === 'cancelled' || status === 'pending') throw new HttpError(400, 'Hủy đơn cần làm từng đơn để ghi lý do.');
+  const note = v.optionalText(req.body.note, 'Ghi chú', { max: 255 });
+  const updated = [];
+  const failed = [];
+  for (const code of codes) {
+    try {
+      await orders.changeStatus(code, status, { userId: req.user.id, note });
+      updated.push(code);
+    } catch (err) {
+      if (!(err instanceof HttpError)) throw err;
+      failed.push({ orderId: code, error: err.message });
+    }
+  }
+  res.json({ status, statusLabel: orders.STATUS_LABELS[status], updated, failed });
+}));
+
 router.get('/orders', asyncHandler(async (req, res) => {
   const page = v.requireInt(req.query.page || 1, 'Trang', { min: 1, max: 10000 });
   const pageSize = v.requireInt(req.query.pageSize || 20, 'Số dòng', { min: 1, max: 100 });

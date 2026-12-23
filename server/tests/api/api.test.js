@@ -137,7 +137,7 @@ test('TC-21b giao hỏa tốc ngoài TP.HCM bị từ chối, kho không đổi;
   const res = await request(app).post('/api/orders').send({
     customer: { ...customer, city: 'Hà Nội' }, items: [{ variantId: variant.id, quantity: 1 }], shippingMethod: 'express', paymentMethod: 'cod'
   }).expect(400);
-  assert.match(res.body.error, /chỉ giao trong TP\.HCM/);
+  assert.match(res.body.error, /ngoài TP\.HCM không dùng được/);
   assert.equal(await stockOf(variant.id), before);
   const ok = await request(app).post('/api/orders').send({
     customer, items: [{ variantId: variant.id, quantity: 1 }], shippingMethod: 'express', paymentMethod: 'cod'
@@ -833,4 +833,61 @@ test('TC-86 quản trị đại lý: nhân viên xem và cập nhật trạng th
   const cust = browser();
   await cust.post('/api/auth/register').send({ fullName: 'Khách Đại Lý', email: 'khach.daily@example.com', phone: '0933111222', password: 'KhachHang123' }).expect(201);
   await cust.get('/api/admin/dealers').expect(403);
+});
+
+test('TC-87 báo đơn mới: lần đầu chỉ lấy mốc, có đơn mới thì trả về đơn đó; khách bị chặn', async () => {
+  await request(app).get('/api/admin/orders/pulse').expect(401);
+  const admin = await loginAdmin();
+  const first = (await admin.get('/api/admin/orders/pulse').expect(200)).body;
+  assert.equal(first.newCount, 0);
+  assert.equal(typeof first.lastId, 'number');
+  assert.equal(typeof first.pendingOrders, 'number');
+  const created = await request(app).post('/api/orders').send({ customer, items: [{ variantId: variant.id, quantity: 1 }], shippingMethod: 'express', paymentMethod: 'cod' }).expect(201);
+  const next = (await admin.get('/api/admin/orders/pulse?afterId=' + first.lastId).expect(200)).body;
+  assert.equal(next.newCount, 1);
+  assert.equal(next.newOrders[0].orderId, created.body.orderId);
+  assert.equal(next.newOrders[0].shippingMethod, 'express');
+  assert.ok(next.lastId > first.lastId);
+  const none = (await admin.get('/api/admin/orders/pulse?afterId=' + next.lastId).expect(200)).body;
+  assert.equal(none.newCount, 0);
+  await admin.get('/api/admin/orders/pulse?afterId=-1').expect(400);
+  const cust = browser();
+  await cust.post('/api/auth/register').send({ fullName: 'Khách Báo Đơn', email: 'khach.baodon@example.com', phone: '0933222333', password: 'KhachHang123' }).expect(201);
+  await cust.get('/api/admin/orders/pulse').expect(403);
+});
+
+test('TC-88 in phiếu giao: trả đơn theo đúng thứ tự, báo mã không có; giới hạn số đơn', async () => {
+  const admin = await loginAdmin();
+  const a = (await request(app).post('/api/orders').send({ customer, items: [{ variantId: variant.id, quantity: 2 }], paymentMethod: 'cod' }).expect(201)).body.orderId;
+  const b = (await request(app).post('/api/orders').send({ customer, items: [{ variantId: variant.id, quantity: 1 }], paymentMethod: 'cod', deliveryNote: 'Giao sau 17h' }).expect(201)).body.orderId;
+  const res = (await admin.get(`/api/admin/orders/print?codes=${b},${a.toLowerCase()},KHONGCO-1,${b}`).expect(200)).body;
+  assert.deepEqual(res.orders.map((o) => o.orderId), [b, a]);
+  assert.deepEqual(res.missing, ['KHONGCO-1']);
+  assert.equal(res.orders[0].deliveryNote, 'Giao sau 17h');
+  assert.equal(res.orders[1].items[0].quantity, 2);
+  assert.equal(typeof res.shop.name, 'string');
+  await admin.get('/api/admin/orders/print?codes=').expect(400);
+  await admin.get('/api/admin/orders/print?codes=KHONGCO-1').expect(404);
+  await admin.get('/api/admin/orders/print?codes=' + Array.from({ length: 51 }, (_, i) => 'DC000000-' + (1000 + i)).join(',')).expect(400);
+  await request(app).get('/api/admin/orders/print?codes=' + a).expect(401);
+});
+
+test('TC-89 đổi trạng thái hàng loạt: đơn đúng quy trình được chuyển, đơn sai báo lại; không cho hủy hàng loạt', async () => {
+  const staff = browser();
+  await staff.post('/api/auth/login').send({ email: 'nhanvien@docapet.local', password: 'NhanVien123' }).expect(200);
+  const make = async () => (await request(app).post('/api/orders').send({ customer, items: [{ variantId: variant.id, quantity: 1 }], paymentMethod: 'cod' }).expect(201)).body.orderId;
+  const a = await make();
+  const b = await make();
+  await staff.patch(`/api/admin/orders/${b}/status`).send({ status: 'confirmed' }).expect(200);
+  const res = (await staff.post('/api/admin/orders/bulk-status').send({ codes: [a, b, 'DC000000-0000'], status: 'confirmed', note: 'Gọi xác nhận buổi sáng' }).expect(200)).body;
+  assert.deepEqual(res.updated, [a]);
+  assert.deepEqual(res.failed.map((f) => f.orderId), [b, 'DC000000-0000']);
+  assert.match(res.failed[0].error, /Không thể chuyển/);
+  const detail = (await staff.get(`/api/admin/orders/${a}`).expect(200)).body;
+  assert.equal(detail.statusCode, 'confirmed');
+  assert.equal(detail.history.pop().note, 'Gọi xác nhận buổi sáng');
+  await staff.post('/api/admin/orders/bulk-status').send({ codes: [a], status: 'cancelled' }).expect(400);
+  await staff.post('/api/admin/orders/bulk-status').send({ codes: [], status: 'confirmed' }).expect(400);
+  await staff.post('/api/admin/orders/bulk-status').send({ codes: [a], status: 'xong' }).expect(400);
+  await request(app).post('/api/admin/orders/bulk-status').send({ codes: [a], status: 'preparing' }).expect(401);
 });

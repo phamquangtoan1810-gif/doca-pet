@@ -38,6 +38,10 @@
         <a href="#vouchers" data-section="vouchers" data-admin-only>Mã giảm giá</a>
         <a href="#users" data-section="users" data-admin-only>Tài khoản &amp; quyền</a>
       </nav>
+      <div class="adm-alerts">
+        <label><input type="checkbox" id="admSound"> Chuông báo đơn mới</label>
+        <button type="button" class="adm-linkbtn" id="admNotifyPerm" hidden>Bật thông báo trên màn hình</button>
+      </div>
       <div class="adm-user">
         <div><strong id="admUserName"></strong><span id="admUserRole"></span></div>
         <button type="button" id="admLogout">Đăng xuất</button>
@@ -50,6 +54,13 @@
         <div id="admActions"></div>
       </header>
       <div class="adm-flash" id="admFlash" role="status" hidden></div>
+      <div class="adm-notice" id="admNotice" role="status" hidden>
+        <div id="admNoticeText"></div>
+        <div class="adm-notice-actions">
+          <a class="btn sm primary" href="#orders" id="admNoticeView">Xem đơn chờ xác nhận</a>
+          <button type="button" class="btn sm" id="admNoticeHide">Ẩn</button>
+        </div>
+      </div>
       <div id="admContent"></div>
     </main>
   </div>
