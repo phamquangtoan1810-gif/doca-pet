@@ -286,6 +286,37 @@ async function catalogPages({ b, check, shot }) {
   });
 }
 
+// Nút "Quay lại" ở trang danh mục và trang chi tiết
+async function backLinks({ b, check, shot }) {
+  await check('Quay lại: từ danh mục vào món rồi quay lại đúng danh mục đang lọc', async () => {
+    await b.go('/collections.html?category=pate', 'quay lại');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length > 0 && !!document.querySelector(".crumbs-back")');
+    // Bấm vào món như khách thật, để trình duyệt ghi trang trước
+    await b.evaluate('document.querySelector("#collectionsGrid .p-card a[href*=\'product.html\']").click()');
+    await b.waitFor('location.pathname === "/product.html" && document.getElementById("crumbName").textContent !== "Đang tải…" && !!document.querySelector(".crumbs-back")');
+    await shot('07c-nut-quay-lai');
+    await b.evaluate('document.querySelector(".crumbs-back").click()');
+    await b.waitFor('location.pathname === "/collections.html" && new URLSearchParams(location.search).get("category") === "pate"');
+    return 'về lại ' + await b.evaluate('location.pathname + location.search');
+  });
+  await check('Quay lại: mở thẳng trang món (không có trang trước) thì về danh mục của món', async () => {
+    await b.go('/product.html?id=dp-001', 'quay lại trực tiếp');
+    await b.waitFor('document.getElementById("crumbName").textContent !== "Đang tải…" && !!document.querySelector(".crumbs-back")');
+    const href = await b.evaluate('document.querySelector(".crumbs-back").getAttribute("href")');
+    if (!href.startsWith('/collections.html?category=')) throw new Error('href ' + href);
+    await b.evaluate('document.querySelector(".crumbs-back").click()');
+    await b.waitFor('location.pathname === "/collections.html"');
+    return href;
+  });
+  await check('Quay lại: mở thẳng trang danh mục thì về trang chủ', async () => {
+    await b.go('/collections.html?category=pate', 'quay lại danh mục');
+    await b.waitFor('!!document.querySelector(".crumbs-back")');
+    await b.evaluate('document.querySelector(".crumbs-back").click()');
+    await b.waitFor('location.pathname === "/" || location.pathname === "/index.html"');
+    return 'về trang chủ';
+  });
+}
+
 async function listing({ b, check, shot, sleep }) {
   await check('Danh sách: bộ lọc đọc từ URL, tiêu đề đổi theo bộ lọc', async () => {
     await b.go('/collections.html?pet=cat&category=pate&max=100000&instock=1', 'danh sách lọc');
@@ -833,4 +864,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, mobile];
+module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, mobile];

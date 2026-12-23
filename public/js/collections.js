@@ -11,6 +11,7 @@
   C.renderHeader('collections');
   C.renderFooter();
   C.bindProductCards();
+  C.initBackLink();
 
   const PAGE_SIZE = 24;
   const PET_TO_SPECIES = { dog: 'cho', cat: 'meo' };
