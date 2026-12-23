@@ -63,6 +63,37 @@ const TABLES = [
   }
 ];
 
+// Lô hàng và hàng hủy (services/stock.js). Thứ tự: stock_batches trước order_batch_items
+TABLES.push(
+  { table: 'stock_batches', ddl: `CREATE TABLE IF NOT EXISTS stock_batches (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  variant_id  INT UNSIGNED NOT NULL,
+  batch_code  VARCHAR(40)  NULL,
+  produced_on DATE         NULL,
+  expires_on  DATE         NOT NULL,
+  qty_in      INT UNSIGNED NOT NULL,
+  qty_left    INT UNSIGNED NOT NULL,
+  note        VARCHAR(255) NULL,
+  created_by  INT UNSIGNED NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_batches_variant (variant_id, expires_on),
+  KEY idx_batches_expiry (expires_on),
+  CONSTRAINT fk_batches_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id) ON DELETE CASCADE,
+  CONSTRAINT fk_batches_user FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci` },
+  { table: 'order_batch_items', ddl: `CREATE TABLE IF NOT EXISTS order_batch_items (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id   INT UNSIGNED NOT NULL,
+  batch_id   INT UNSIGNED NOT NULL,
+  variant_id INT UNSIGNED NOT NULL,
+  qty        INT UNSIGNED NOT NULL,
+  KEY idx_order_batch_order (order_id),
+  KEY idx_order_batch_batch (batch_id),
+  CONSTRAINT fk_order_batch_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_batch_batch FOREIGN KEY (batch_id) REFERENCES stock_batches (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci` }
+);
+
 const COLUMNS = [
   {
     table: 'product_variants',
@@ -81,6 +112,26 @@ const COLUMNS = [
     column: 'group_name',
     // Gom danh mục ngoài thức ăn thành nhóm (Phụ kiện & đồ dùng, Vệ sinh, Sức khỏe, Đồ chơi)
     ddl: 'ALTER TABLE categories ADD COLUMN group_name VARCHAR(60) NULL AFTER is_food'
+  },
+  {
+    table: 'inventory_logs',
+    column: 'dispose_reason',
+    ddl: 'ALTER TABLE inventory_logs ADD COLUMN dispose_reason VARCHAR(20) NULL AFTER reason'
+  },
+  {
+    table: 'inventory_logs',
+    column: 'batch_id',
+    ddl: 'ALTER TABLE inventory_logs ADD COLUMN batch_id INT UNSIGNED NULL AFTER dispose_reason'
+  }
+];
+
+// Thêm giá trị mới vào cột ENUM đã có (chỉ thêm vào cuối danh sách, dữ liệu cũ giữ nguyên)
+const ENUM_VALUES = [
+  {
+    table: 'inventory_logs',
+    column: 'reason',
+    value: 'dispose',
+    ddl: "ALTER TABLE inventory_logs MODIFY COLUMN reason ENUM('order', 'cancel', 'import', 'adjust', 'dispose') NOT NULL"
   }
 ];
 
@@ -108,6 +159,16 @@ async function migrate(query) {
     if (rows.length) continue;
     await query(m.ddl);
     added.push(`${m.table}.${m.column}`);
+  }
+  for (const m of ENUM_VALUES) {
+    const rows = await query(
+      `SELECT COLUMN_TYPE AS t FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+      [m.table, m.column]
+    );
+    if (!rows.length || String(rows[0].t).includes(`'${m.value}'`)) continue;
+    await query(m.ddl);
+    added.push(`${m.table}.${m.column} += ${m.value}`);
   }
   return added;
 }

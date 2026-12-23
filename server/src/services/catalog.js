@@ -5,6 +5,7 @@
 'use strict';
 
 const db = require('../db');
+const { todayVN } = require('./stock');
 
 const SPECIES_LABELS = { cho: 'Cho Chó', meo: 'Cho Mèo', chung: 'Chó & Mèo' };
 const NEED_LABELS = {
@@ -58,6 +59,10 @@ function toProductDto(row, variants) {
   };
 }
 
+// Số khách mua được = tồn kho trừ phần đã quá hạn dùng chưa hủy (services/stock.js). Tham số: hôm nay (giờ VN)
+const SELLABLE_STOCK = `GREATEST(stock - COALESCE((SELECT SUM(b.qty_left) FROM stock_batches b
+    WHERE b.variant_id = product_variants.id AND b.expires_on < ?), 0), 0) AS stock`;
+
 const PRODUCT_SELECT = `
   SELECT p.*, c.slug AS category_slug, c.name AS category_name, c.is_food AS category_is_food
   FROM products p JOIN categories c ON c.id = p.category_id`;
@@ -73,9 +78,9 @@ async function listProducts({ includeInactive = false } = {}) {
 
   const variantWhere = includeInactive ? '' : 'AND is_active = 1';
   const variants = await db.query(
-    `SELECT id, product_id, label, grams, price, compare_at_price, stock, is_active FROM product_variants
+    `SELECT id, product_id, label, grams, price, compare_at_price, ${SELLABLE_STOCK}, is_active FROM product_variants
      WHERE product_id IN (?) ${variantWhere} ORDER BY product_id, sort_order, id`,
-    [rows.map((r) => r.id)]
+    [todayVN(), rows.map((r) => r.id)]
   );
   const byProduct = new Map();
   for (const v of variants) {
@@ -92,8 +97,8 @@ async function getProductByCode(code) {
   const rows = await db.query(`${PRODUCT_SELECT} WHERE p.code = ? AND p.is_active = 1 AND c.is_active = 1`, [code]);
   if (!rows.length) return null;
   const variants = await db.query(
-    'SELECT id, label, grams, price, compare_at_price, stock FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY sort_order, id',
-    [rows[0].id]
+    `SELECT id, label, grams, price, compare_at_price, ${SELLABLE_STOCK} FROM product_variants WHERE product_id = ? AND is_active = 1 ORDER BY sort_order, id`,
+    [todayVN(), rows[0].id]
   );
   return toProductDto(rows[0], variants);
 }
