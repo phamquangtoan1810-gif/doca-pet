@@ -35,6 +35,18 @@ document.addEventListener('DOMContentLoaded', () => {
     else errorText.innerHTML = defaultErrorHtml;
   }
 
+  // Ngày nhận dự kiến tính từ lúc đặt; ẩn khi đơn đã giao, đã hủy hoặc đã quá ngày dự kiến
+  function renderEta(order) {
+    const box = document.getElementById('resEta');
+    const D = window.DocaDelivery;
+    const method = (Store.SHIPPING_METHODS || {})[order.shippingMethod];
+    const done = order.statusCode === 'completed' || order.statusCode === 'cancelled';
+    const est = !done && D && method ? D.estimate(method, Store.DELIVERY_HOURS, new Date(order.createdAt)) : null;
+    const show = Boolean(est) && D.lastDay(est) >= D.today();
+    box.hidden = !show;
+    box.innerHTML = show ? `${DocaComponents.icon('truck', 'icon-sm')}<span>Dự kiến nhận: <strong>${escapeHtml(D.format(est, new Date()))}</strong></span>` : '';
+  }
+
   function renderProgress(order) {
     const steps = document.querySelectorAll('#progressSteps .step');
     const cancelled = order.statusCode === 'cancelled';
@@ -79,6 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderProgress(order);
     renderQr(order);
+    Store.configReady.then(() => renderEta(order));
 
     document.getElementById('resCustomerInfo').innerHTML =
       `<strong>${escapeHtml(order.customer.name)}</strong> • ${escapeHtml(order.customer.phone)}`;

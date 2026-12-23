@@ -23,9 +23,10 @@
   var CONFIG = {
     freeShipThreshold: 500000,
     shippingMethods: {
-      standard: { label: 'Giao hàng tiêu chuẩn (2 – 4 ngày)', fee: 30000 },
-      express: { label: 'Giao hỏa tốc 2H (Nội thành TP.HCM)', fee: 25000 }
+      standard: { label: 'Giao hàng tiêu chuẩn (2 – 4 ngày)', shortLabel: 'Giao tiêu chuẩn', fee: 30000, delivery: { minDays: 2, maxDays: 4 } },
+      express: { label: 'Giao hỏa tốc 2H (Nội thành TP.HCM)', shortLabel: 'Hỏa tốc nội thành TP.HCM', fee: 25000, delivery: { hours: 2 } }
     },
+    deliveryHours: { open: 8, cutoff: 17 },
     defaultShipping: 'standard',
     subscriptionDiscount: 0.1
   };
@@ -464,6 +465,7 @@
   Object.defineProperty(global.DocaStore, 'FREE_SHIP_THRESHOLD', { get: function () { return CONFIG.freeShipThreshold; } });
   Object.defineProperty(global.DocaStore, 'SHIPPING_METHODS', { get: function () { return CONFIG.shippingMethods; } });
   Object.defineProperty(global.DocaStore, 'DEFAULT_SHIPPING', { get: defaultShipping });
+  Object.defineProperty(global.DocaStore, 'DELIVERY_HOURS', { get: function () { return CONFIG.deliveryHours; } });
   // Tài khoản nhận chuyển khoản (null nếu cửa hàng chưa cấu hình)
   Object.defineProperty(global.DocaStore, 'shopInfo', { get: function () { return CONFIG.shop || { name: 'DOCA PET' }; } });
   Object.defineProperty(global.DocaStore, 'bankInfo', { get: function () { return CONFIG.bank || null; } });
