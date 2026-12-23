@@ -12,6 +12,7 @@
   C.renderHeader('collections');
   C.renderFooter();
   C.bindProductCards();
+  C.initBackLink();
 
   const esc = (text) => String(text == null ? '' : text)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -52,7 +53,9 @@
     if (meta && product.shortDesc) meta.content = product.shortDesc;
     $('crumbName').textContent = product.name;
     $('crumbCategory').textContent = product.categoryLabel;
-    $('crumbCategory').href = '/collections.html?category=' + encodeURIComponent(product.category);
+    const categoryUrl = '/collections.html?category=' + encodeURIComponent(product.category);
+    $('crumbCategory').href = categoryUrl;
+    C.setBackFallback(categoryUrl);
     $('detailCategory').textContent = `${product.categoryLabel} · ${SPECIES_TEXT[product.species] || ''}`;
     $('detailTitle').textContent = product.name;
     $('detailSku').textContent = product.sku ? 'Mã sản phẩm: ' + product.sku : '';

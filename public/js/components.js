@@ -98,6 +98,42 @@ const DocaComponents = {
       </a>`;
   },
 
+  // ==================== NÚT QUAY LẠI ====================
+  // Đặt ở đầu dòng đường dẫn của trang có <nav class="crumbs" data-back-fallback="...">.
+  // Khách đi từ một trang khác của website tới thì quay lại đúng trang đó (giữ bộ lọc, vị trí cuộn).
+  // Mở thẳng từ link bên ngoài hoặc tab mới thì không có trang trước, nên đi tới trang dự phòng.
+  initBackLink() {
+    document.querySelectorAll('.crumbs[data-back-fallback]').forEach((nav) => {
+      if (nav.querySelector('.crumbs-back')) return;
+      const link = document.createElement('a');
+      link.className = 'crumbs-back';
+      link.href = nav.dataset.backFallback;
+      link.innerHTML = `${this.icon('arrow-left', 'icon-sm')}<span>Quay lại</span>`;
+      link.addEventListener('click', (e) => {
+        // Ctrl/Cmd + bấm, chuột giữa: để trình duyệt mở trang dự phòng ở tab mới như link thường
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        if (!this.cameFromThisSite()) return;
+        e.preventDefault();
+        history.back();
+      });
+      nav.prepend(link);
+    });
+  },
+
+  cameFromThisSite() {
+    if (history.length < 2 || !document.referrer) return false;
+    try { return new URL(document.referrer).origin === location.origin; } catch { return false; }
+  },
+
+  // Trang sản phẩm đổi trang dự phòng thành danh mục của món sau khi tải xong
+  setBackFallback(url) {
+    document.querySelectorAll('.crumbs[data-back-fallback]').forEach((nav) => {
+      nav.dataset.backFallback = url;
+      const link = nav.querySelector('.crumbs-back');
+      if (link) link.href = url;
+    });
+  },
+
   // ==================== HEADER ====================
   renderHeader(activePage = '') {
     const target = document.getElementById('app-header');
