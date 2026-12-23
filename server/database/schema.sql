@@ -192,12 +192,45 @@ CREATE TABLE IF NOT EXISTS order_status_history (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Nhật ký kho: mọi thay đổi tồn kho đều ghi lại để đối soát
+-- Lô hàng có hạn dùng (services/stock.js). Tổng qty_left của một quy cách luôn ≤ product_variants.stock
+CREATE TABLE IF NOT EXISTS stock_batches (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  variant_id  INT UNSIGNED NOT NULL,
+  batch_code  VARCHAR(40)  NULL,
+  produced_on DATE         NULL,
+  expires_on  DATE         NOT NULL,
+  qty_in      INT UNSIGNED NOT NULL,
+  qty_left    INT UNSIGNED NOT NULL,
+  note        VARCHAR(255) NULL,
+  created_by  INT UNSIGNED NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_batches_variant (variant_id, expires_on),
+  KEY idx_batches_expiry (expires_on),
+  CONSTRAINT fk_batches_variant FOREIGN KEY (variant_id) REFERENCES product_variants (id) ON DELETE CASCADE,
+  CONSTRAINT fk_batches_user FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Đơn lấy hàng từ lô nào (để hủy đơn thì trả đúng lô, và truy lô đã giao cho khách nào)
+CREATE TABLE IF NOT EXISTS order_batch_items (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  order_id   INT UNSIGNED NOT NULL,
+  batch_id   INT UNSIGNED NOT NULL,
+  variant_id INT UNSIGNED NOT NULL,
+  qty        INT UNSIGNED NOT NULL,
+  KEY idx_order_batch_order (order_id),
+  KEY idx_order_batch_batch (batch_id),
+  CONSTRAINT fk_order_batch_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_batch_batch FOREIGN KEY (batch_id) REFERENCES stock_batches (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS inventory_logs (
   id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   variant_id INT UNSIGNED NOT NULL,
   change_qty INT          NOT NULL,                 -- âm: xuất kho, dương: nhập kho
   stock_after INT         NOT NULL,
-  reason     ENUM('order', 'cancel', 'import', 'adjust') NOT NULL,
+  reason     ENUM('order', 'cancel', 'import', 'adjust', 'dispose') NOT NULL,
+  dispose_reason VARCHAR(20) NULL,                 -- khi reason = 'dispose': expired, damaged, thawed, quality, other
+  batch_id   INT UNSIGNED NULL,                    -- lô liên quan (nhập lô, hủy lô)
   order_id   INT UNSIGNED NULL,
   user_id    INT UNSIGNED NULL,
   note       VARCHAR(255) NULL,

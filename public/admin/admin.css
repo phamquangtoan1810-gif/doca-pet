@@ -305,3 +305,9 @@ input.small { width: 90px; }
 @media (max-width: 900px) {
   .adm-alerts { display: none; }
 }
+
+/* ---------- Lô hàng, hạn dùng ---------- */
+.adm-seg { display: flex; flex-wrap: wrap; gap: 8px 18px; border: 0; padding: 0; margin: 0; }
+.adm-seg legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; padding: 0; }
+.adm-tabs-sub button { font-size: 13px; }
+.adm-form [hidden] { display: none !important; }

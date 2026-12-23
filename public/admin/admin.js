@@ -37,7 +37,7 @@
   };
   const SPECIES_LABELS = { cho: 'Chó', meo: 'Mèo', chung: 'Chó & Mèo' };
   const ROLE_LABELS = { customer: 'Khách hàng', staff: 'Nhân viên', admin: 'Quản trị viên' };
-  const REASON_LABELS = { order: 'Bán hàng', cancel: 'Hủy đơn, hoàn kho', import: 'Nhập kho', adjust: 'Điều chỉnh' };
+  const REASON_LABELS = { order: 'Bán hàng', cancel: 'Hủy đơn, hoàn kho', import: 'Nhập kho', adjust: 'Điều chỉnh', dispose: 'Hủy hàng' };
   const ORDER_STATUSES = [
     ['', 'Tất cả'], ['pending', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['preparing', 'Bếp đang chuẩn bị'],
     ['shipping', 'Đang giao'], ['completed', 'Đã giao'], ['cancelled', 'Đã hủy']
@@ -173,6 +173,8 @@
           <div class="adm-card"><span>Giá trị trung bình / đơn</span><strong>${vnd(s.averageOrder)}</strong></div>
           <div class="adm-card${s.pendingOrders ? ' warn' : ''}"><span>Đơn chờ xác nhận</span><strong>${s.pendingOrders}</strong><small><a href="#orders" data-goto-status="pending">Xử lý ngay</a></small></div>
           <div class="adm-card${s.lowStock ? ' warn' : ''}"><span>Quy cách sắp hết (≤ ${s.lowStockThreshold})</span><strong>${s.lowStock}</strong><small><a href="#inventory" data-low-only>Xem kho</a></small></div>
+          <div class="adm-card${s.expiredBatches ? ' warn' : ''}"><span>Lô quá hạn còn trong kho</span><strong>${s.expiredBatches}</strong><small><a href="#inventory" data-batch-state="expired">Xử lý hàng hủy</a></small></div>
+          <div class="adm-card${s.expiringBatches ? ' warn' : ''}"><span>Lô hết hạn trong ${s.expiryWarnDays} ngày</span><strong>${s.expiringBatches}</strong><small><a href="#inventory" data-batch-state="soon">Ưu tiên bán trước</a></small></div>
           <div class="adm-card"><span>Khách có tài khoản</span><strong>${s.customers}</strong><small>+${s.newCustomers} trong kỳ</small></div>
           <div class="adm-card${s.openMessages ? ' warn' : ''}"><span>Tin nhắn chưa xử lý</span><strong>${s.openMessages}</strong></div>
           <div class="adm-card${s.newDealers ? ' warn' : ''}"><span>Đăng ký đại lý mới</span><strong>${s.newDealers}</strong><small><a href="#dealers">Xem</a></small></div>
@@ -211,12 +213,19 @@
     const dealers = $('#navDealers');
     dealers.hidden = !s.newDealers;
     dealers.textContent = s.newDealers;
+    const toCheck = s.batchesToCheck != null ? s.batchesToCheck : (s.expiredBatches || 0) + (s.expiringBatches || 0);
+    const batches = $('#navBatches');
+    batches.hidden = !toCheck;
+    batches.textContent = toCheck;
+    batches.title = toCheck ? toCheck + ' lô quá hạn hoặc sắp hết hạn' : '';
   }
 
   content.addEventListener('click', (e) => {
     const s = e.target.closest('[data-goto-status]');
     if (s) ordersState.status = s.dataset.gotoStatus;
-    if (e.target.closest('[data-low-only]')) inventoryState.lowOnly = true;
+    if (e.target.closest('[data-low-only]')) { inventoryState.lowOnly = true; inventoryState.tab = 'stock'; }
+    const bs = e.target.closest('[data-batch-state]');
+    if (bs) { inventoryState.tab = 'batches'; inventoryState.batchState = bs.dataset.batchState; }
   });
 
   // ==================== BÁO CÁO DOANH THU ====================
@@ -880,14 +889,16 @@
   }
 
   // ==================== KHO HÀNG ====================
-  const inventoryState = { tab: 'stock', q: '', lowOnly: false, data: null };
+  // Tồn kho theo quy cách; lô hàng có hạn dùng (hàng quá hạn không bán được, cần hủy); báo cáo hàng hủy; nhật ký.
+  const inventoryState = { tab: 'stock', q: '', lowOnly: false, data: null, batchState: 'all', disposalFrom: '', disposalTo: '' };
+  const EXPIRY_BADGE = { expired: ['off', 'Quá hạn'], soon: ['low', 'Sắp hết hạn'], ok: ['on', 'Còn hạn'] };
 
   function renderInventory() {
     actions.innerHTML = '';
+    const tabs = [['stock', 'Tồn kho'], ['batches', 'Lô & hạn dùng'], ['disposals', 'Hàng hủy'], ['logs', 'Nhật ký nhập / xuất']];
     content.innerHTML = `
       <div class="adm-tabs" id="invTabs">
-        <button type="button" data-tab="stock" class="${inventoryState.tab === 'stock' ? 'is-active' : ''}">Tồn kho</button>
-        <button type="button" data-tab="logs" class="${inventoryState.tab === 'logs' ? 'is-active' : ''}">Nhật ký nhập / xuất</button>
+        ${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" class="${inventoryState.tab === k ? 'is-active' : ''}">${l}</button>`).join('')}
       </div>
       <div id="invBody"><div class="adm-empty">Đang tải...</div></div>`;
     $('#invTabs').addEventListener('click', (e) => {
@@ -896,8 +907,12 @@
       inventoryState.tab = b.dataset.tab;
       renderInventory();
     });
-    if (inventoryState.tab === 'stock') loadStock();
-    else loadLogs();
+    ({ stock: loadStock, batches: loadBatches, disposals: loadDisposals, logs: loadLogs })[inventoryState.tab]();
+  }
+
+  function invError(err) {
+    if (err && err.status === 401) { DocaAuth.redirectToLogin(); return; }
+    $('#invBody').innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`;
   }
 
   function loadStock() {
@@ -912,7 +927,16 @@
       $('#invSearch').addEventListener('input', (e) => { inventoryState.q = e.target.value; drawStock(); });
       $('#invLow').addEventListener('change', (e) => { inventoryState.lowOnly = e.target.checked; drawStock(); });
       drawStock();
-    }, (err) => { $('#invBody').innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`; });
+    }, invError);
+  }
+
+  function expiryCell(it) {
+    const parts = [];
+    if (it.expired) parts.push(badge('off', `${it.expired} quá hạn`));
+    if (it.expiringSoon) parts.push(badge('low', `${it.expiringSoon} sắp hết hạn`));
+    if (it.nextExpiry) parts.push(`<small class="muted">Gần nhất: ${esc(dateOnly(it.nextExpiry + 'T00:00:00Z'))}</small>`);
+    if (it.unassigned > 0 && it.batched > 0) parts.push(`<small class="muted">${it.unassigned} chưa gán lô</small>`);
+    return parts.join(' ') || '<span class="muted">Chưa có lô</span>';
   }
 
   function drawStock() {
@@ -922,7 +946,7 @@
       (!inventoryState.lowOnly || (it.isActive && it.stock <= threshold)) &&
       (!q || (it.productName + ' ' + it.productCode).toLowerCase().includes(q)));
     $('#invTable').innerHTML = table(
-      ['Sản phẩm', 'Quy cách', 'Danh mục', ['Giá', 'num'], ['Tồn', 'num'], 'Nhập / điều chỉnh'],
+      ['Sản phẩm', 'Quy cách', 'Danh mục', ['Giá', 'num'], ['Tồn', 'num'], 'Hạn dùng', ''],
       list.slice(0, 300).map((it) => `
         <tr class="${it.isActive ? '' : 'is-off'}" data-variant="${it.variantId}">
           <td>${esc(it.productCode)} · ${esc(it.productName)}</td>
@@ -930,12 +954,8 @@
           <td>${esc(it.category)}</td>
           <td class="num">${vnd(it.price)}</td>
           <td class="num">${it.stock <= threshold ? badge('low', it.stock) : it.stock}</td>
-          <td class="nowrap">
-            <input type="number" data-f="change" class="small" aria-label="Số lượng thêm (+) hoặc bớt (−)" placeholder="+/- SL">
-            <select data-f="reason" aria-label="Lý do"><option value="import">Nhập kho</option><option value="adjust">Điều chỉnh</option></select>
-            <input data-f="note" aria-label="Ghi chú nhập kho" placeholder="Ghi chú" maxlength="255" style="width:130px">
-            <button type="button" class="btn sm" data-stock>Lưu</button>
-          </td>
+          <td>${expiryCell(it)}</td>
+          <td class="nowrap"><button type="button" class="btn sm" data-stock>Nhập / điều chỉnh</button></td>
         </tr>`).join(''),
       'Không có quy cách nào khớp.'
     ) + (list.length > 300 ? '<p class="muted">Đang hiện 300 dòng đầu, hãy tìm theo tên để thu hẹp.</p>' : '');
@@ -943,26 +963,213 @@
     $('#invTable').onclick = (e) => {
       const btn = e.target.closest('[data-stock]');
       if (!btn) return;
-      const tr = btn.closest('tr');
-      const change = Number($('[data-f="change"]', tr).value);
-      if (!change) { flash(false, 'Nhập số lượng thay đổi (số dương để nhập, số âm để giảm).'); return; }
-      busy(btn, api.post(`/api/admin/variants/${tr.dataset.variant}/stock`, {
-        change,
-        reason: $('[data-f="reason"]', tr).value,
-        note: $('[data-f="note"]', tr).value
-      })).then((res) => {
-        flash(true, 'Đã cập nhật. Tồn kho mới: ' + res.stock);
-        const item = inventoryState.data.items.find((it) => it.variantId === Number(tr.dataset.variant));
-        if (item) item.stock = res.stock;
-        drawStock();
-      }, swallow);
+      const item = inventoryState.data.items.find((it) => it.variantId === Number(btn.closest('tr').dataset.variant));
+      if (item) stockDialog(item);
     };
+  }
+
+  // Hộp thoại nhập kho / điều chỉnh / hủy hàng cho một quy cách, kèm danh sách lô của quy cách đó
+  function stockDialog(item) {
+    const reasons = inventoryState.data.reasons;
+    openDialog(`${item.productCode} · ${item.productName} – ${item.label}`, `
+      <p class="muted">Tồn ${item.stock} · trong lô ${item.batched} · chưa gán lô ${item.unassigned}${item.expired ? ` · <strong class="adm-down">${item.expired} quá hạn, không bán được</strong>` : ''}</p>
+      <form class="adm-form" id="stockForm">
+        <fieldset class="full adm-seg">
+          <legend>Việc cần làm</legend>
+          <label class="inline"><input type="radio" name="kind" value="import" checked> Nhập kho</label>
+          <label class="inline"><input type="radio" name="kind" value="adjust"> Điều chỉnh khi kiểm kê</label>
+          <label class="inline"><input type="radio" name="kind" value="dispose"> Hủy hàng chưa gán lô</label>
+        </fieldset>
+        <label>Số lượng <input type="number" name="qty" min="1" step="1" required>
+          <small data-for="adjust" hidden>Nhập số âm nếu kiểm kê thấy thiếu, số dương nếu thấy dư.</small></label>
+        <label data-for="dispose" hidden>Lý do hủy
+          <select name="disposeReason">${Object.keys(reasons).map((k) => `<option value="${k}">${esc(reasons[k])}</option>`).join('')}</select></label>
+        <label data-for="import">Hạn dùng <input type="date" name="expiresOn">
+          <small>Bỏ trống nếu hàng không có hạn dùng (đồ dùng, đồ chơi).</small></label>
+        <label data-for="import">Ngày sản xuất <small>(không bắt buộc)</small><input type="date" name="producedOn"></label>
+        <label data-for="import">Mã lô <small>(không bắt buộc)</small><input name="batchCode" maxlength="40" placeholder="Vd: L2612-01"></label>
+        <label class="full">Ghi chú <input name="note" maxlength="255" placeholder="Vd: nhập mẻ sáng 23/12, hỏng 2 túi khi vận chuyển"></label>
+        <p class="adm-form-error" id="stockError" hidden></p>
+        <div class="adm-form-actions"><button type="submit" class="btn primary">Lưu</button></div>
+      </form>
+      <h3 class="adm-subhead">Lô của quy cách này</h3>
+      <div id="variantBatches"><div class="adm-empty">Đang tải...</div></div>`);
+
+    const form = $('#stockForm');
+    const qty = form.elements.qty;
+    const sync = () => {
+      const kind = form.elements.kind.value;
+      $$('[data-for]', form).forEach((el) => { el.hidden = el.dataset.for !== kind; });
+      qty.min = kind === 'adjust' ? '' : '1';
+    };
+    form.addEventListener('change', (e) => { if (e.target.name === 'kind') sync(); });
+    sync();
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const kind = form.elements.kind.value;
+      const n = Number(qty.value);
+      const err = $('#stockError');
+      err.hidden = true;
+      if (!Number.isInteger(n) || n === 0 || (kind !== 'adjust' && n < 0)) {
+        err.textContent = kind === 'adjust' ? 'Nhập số khác 0 (âm là thiếu, dương là dư).' : 'Nhập số lượng lớn hơn 0.';
+        err.hidden = false;
+        return;
+      }
+      const body = { change: kind === 'dispose' ? -n : n, reason: kind, note: form.elements.note.value.trim() };
+      if (kind === 'import') Object.assign(body, { expiresOn: form.elements.expiresOn.value, producedOn: form.elements.producedOn.value, batchCode: form.elements.batchCode.value.trim() });
+      if (kind === 'dispose') body.disposeReason = form.elements.disposeReason.value;
+      busy(form.querySelector('[type=submit]'), api.post(`/api/admin/variants/${item.variantId}/stock`, body), err).then((res) => {
+        closeDialog();
+        flash(true, 'Đã cập nhật. Tồn kho mới: ' + res.stock);
+        loadStock();
+        checkNewOrders();
+      }, swallow);
+    });
+
+    api.get('/api/admin/batches', { variantId: item.variantId }).then((res) => {
+      $('#variantBatches').innerHTML = batchTable(res.items, { compact: true });
+    }, (err) => { $('#variantBatches').innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`; });
+    $('#variantBatches').onclick = batchTableClick;
+  }
+
+  function batchTable(items, { compact = false } = {}) {
+    return table(
+      [...(compact ? [] : ['Sản phẩm', 'Quy cách']), 'Mã lô', 'Ngày SX', 'Hạn dùng', ['Còn / nhập', 'num'], 'Tình trạng', ''],
+      items.map((b) => {
+        const [cls, label] = EXPIRY_BADGE[b.state];
+        const left = b.state === 'expired' ? `quá ${-b.daysLeft} ngày` : (b.daysLeft === 0 ? 'hết hạn hôm nay' : `còn ${b.daysLeft} ngày`);
+        return `<tr data-batch="${b.id}" class="clickable">
+          ${compact ? '' : `<td>${esc(b.productCode)} · ${esc(b.productName)}</td><td>${esc(b.label)}</td>`}
+          <td>${esc(b.batchCode) || '<span class="muted">—</span>'}</td>
+          <td class="nowrap">${b.producedOn ? esc(dateOnly(b.producedOn + 'T00:00:00Z')) : '<span class="muted">—</span>'}</td>
+          <td class="nowrap"><strong>${esc(dateOnly(b.expiresOn + 'T00:00:00Z'))}</strong></td>
+          <td class="num">${b.qtyLeft} / ${b.qtyIn}</td>
+          <td>${badge(cls, label)} <small class="muted">${left}</small></td>
+          <td class="nowrap"><button type="button" class="btn sm${b.state === 'expired' ? ' danger' : ''}" data-dispose="${b.id}">Hủy hàng</button></td>
+        </tr>`;
+      }).join(''),
+      'Không có lô nào còn hàng.'
+    );
+  }
+
+  // Bấm "Hủy hàng" trên một lô → hộp thoại hủy; bấm vào dòng → chi tiết lô (đơn đã lấy từ lô, các lần hủy)
+  function batchTableClick(e) {
+    const d = e.target.closest('[data-dispose]');
+    if (d) { e.stopPropagation(); openBatch(Number(d.dataset.dispose), true); return; }
+    const row = e.target.closest('[data-batch]');
+    if (row) openBatch(Number(row.dataset.batch), false);
+  }
+
+  function openBatch(id, focusDispose) {
+    openDialog('Lô hàng', '<div class="adm-empty">Đang tải...</div>');
+    api.get('/api/admin/batches/' + id).then((b) => {
+      const reasons = b.reasons;
+      const [cls, label] = EXPIRY_BADGE[b.state];
+      openDialog(`Lô ${b.batchCode || '#' + b.id} · ${b.productName} – ${b.label}`, `
+        <dl class="adm-kv">
+          <dt>Hạn dùng</dt><dd><strong>${esc(dateOnly(b.expiresOn + 'T00:00:00Z'))}</strong> ${badge(cls, label)}</dd>
+          <dt>Ngày sản xuất</dt><dd>${b.producedOn ? esc(dateOnly(b.producedOn + 'T00:00:00Z')) : '<span class="muted">Không ghi</span>'}</dd>
+          <dt>Còn / đã nhập</dt><dd>${b.qtyLeft} / ${b.qtyIn}</dd>
+          <dt>Nhập lúc</dt><dd>${esc(dateTime(b.createdAt))}${b.createdBy ? ' · ' + esc(b.createdBy) : ''}</dd>
+          ${b.note ? `<dt>Ghi chú</dt><dd>${esc(b.note)}</dd>` : ''}
+        </dl>
+        ${b.qtyLeft > 0 ? `
+        <form class="adm-actionbar" id="disposeForm">
+          <strong>Hủy hàng:</strong>
+          <input type="number" name="qty" min="1" max="${b.qtyLeft}" value="${b.state === 'expired' ? b.qtyLeft : ''}" aria-label="Số lượng hủy" placeholder="SL" class="small" required>
+          <select name="reason" aria-label="Lý do hủy">${Object.keys(reasons).map((k) => `<option value="${k}"${k === (b.state === 'expired' ? 'expired' : 'damaged') ? ' selected' : ''}>${esc(reasons[k])}</option>`).join('')}</select>
+          <input name="note" maxlength="255" aria-label="Ghi chú hủy hàng" placeholder="Ghi chú" style="flex:1;min-width:140px">
+          <button type="submit" class="btn danger">Ghi hủy</button>
+        </form>` : '<p class="muted">Lô đã hết hàng.</p>'}
+        <h3 class="adm-subhead">Đơn đã lấy hàng từ lô này (${b.orders.length})</h3>
+        ${table(['Mã đơn', 'Ngày đặt', 'Khách', 'SĐT', ['SL', 'num'], 'Trạng thái'],
+          b.orders.map((o) => `<tr><td><strong>${esc(o.orderId)}</strong></td><td class="nowrap">${esc(dateTime(o.createdAt))}</td><td>${esc(o.customerName)}</td><td>${esc(o.phone)}</td><td class="num">${o.qty}</td><td>${badge(o.statusCode, o.status)}</td></tr>`).join(''),
+          'Chưa có đơn nào lấy hàng từ lô này.')}
+        ${b.disposals.length ? `<h3 class="adm-subhead">Đã hủy</h3>` + table(['Thời gian', ['SL', 'num'], 'Lý do', 'Người làm', 'Ghi chú'],
+          b.disposals.map((d) => `<tr><td class="nowrap">${esc(dateTime(d.at))}</td><td class="num">${d.qty}</td><td>${esc(d.reasonLabel)}</td><td>${esc(d.userName)}</td><td>${esc(d.note)}</td></tr>`).join('')) : ''}`);
+      const form = $('#disposeForm');
+      if (!form) return;
+      if (focusDispose) form.elements.qty.focus();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const qty = Number(form.elements.qty.value);
+        if (!Number.isInteger(qty) || qty < 1 || qty > b.qtyLeft) { flash(false, `Nhập số lượng từ 1 đến ${b.qtyLeft}.`); return; }
+        if (!confirm(`Ghi hủy ${qty} sản phẩm của lô này? Tồn kho sẽ giảm ${qty}.`)) return;
+        busy(form.querySelector('[type=submit]'), api.post(`/api/admin/batches/${b.id}/dispose`, {
+          qty, reason: form.elements.reason.value, note: form.elements.note.value.trim()
+        })).then((res) => {
+          flash(true, res.message + ' Tồn kho mới: ' + res.stock);
+          closeDialog();
+          renderInventory();
+          checkNewOrders();
+        }, swallow);
+      });
+    }, (err) => { dialogBody.innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`; });
+  }
+
+  function loadBatches() {
+    api.get('/api/admin/batches', { state: inventoryState.batchState }).then((res) => {
+      const filters = [['all', 'Tất cả lô còn hàng'], ['expired', 'Quá hạn'], ['soon', `Hết hạn trong ${res.warnDays} ngày`]];
+      $('#invBody').innerHTML = `
+        <div class="adm-tabs adm-tabs-sub" id="batchFilter">
+          ${filters.map(([k, l]) => `<button type="button" data-state="${k}" class="${k === inventoryState.batchState ? 'is-active' : ''}">${l}</button>`).join('')}
+        </div>
+        <p class="adm-report-note muted">Hàng quá hạn không bán được trên website cho tới khi ghi hủy. Khi khách đặt, hệ thống lấy lô có hạn gần nhất trước. Bấm vào một lô để xem đơn đã lấy hàng từ lô đó.</p>
+        <div id="batchTable">${batchTable(res.items)}</div>`;
+      $('#batchFilter').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        inventoryState.batchState = b.dataset.state;
+        loadBatches();
+      });
+      $('#batchTable').onclick = batchTableClick;
+    }, invError);
+  }
+
+  function loadDisposals() {
+    if (!inventoryState.disposalFrom) {
+      inventoryState.disposalTo = vnDay(0);
+      inventoryState.disposalFrom = vnDay(-29);
+    }
+    api.get('/api/admin/disposals', { from: inventoryState.disposalFrom, to: inventoryState.disposalTo }).then((res) => {
+      $('#invBody').innerHTML = `
+        <form class="adm-filters adm-report-range" id="disposalRange">
+          <label>Từ ngày <input type="date" name="from" value="${esc(res.from)}" required></label>
+          <label>Đến ngày <input type="date" name="to" value="${esc(res.to)}" required></label>
+          <button type="submit" class="btn sm">Xem</button>
+        </form>
+        <div class="adm-cards">
+          <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Số sản phẩm đã hủy</span><strong>${res.totalQty}</strong></div>
+          <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Giá trị theo giá bán</span><strong>${vnd(res.totalValue)}</strong><small>Chưa có giá nhập nên tính theo giá bán hiện tại</small></div>
+          ${res.byReason.map((r) => `<div class="adm-card"><span>${esc(r.label)}</span><strong>${r.qty}</strong><small>${vnd(r.value)}</small></div>`).join('')}
+        </div>
+        ${table(['Thời gian', 'Sản phẩm', 'Quy cách', 'Lô', ['SL', 'num'], ['Giá trị', 'num'], 'Lý do', 'Người làm', 'Ghi chú'],
+          res.items.map((d) => `<tr>
+            <td class="nowrap">${esc(dateTime(d.at))}</td>
+            <td>${esc(d.productCode)} · ${esc(d.productName)}</td>
+            <td>${esc(d.label)}</td>
+            <td>${d.expiresOn ? `${esc(d.batchCode || '')} <small class="muted">HSD ${esc(dateOnly(d.expiresOn + 'T00:00:00Z'))}</small>` : '<span class="muted">Chưa gán lô</span>'}</td>
+            <td class="num">${d.qty}</td>
+            <td class="num">${vnd(d.value)}</td>
+            <td>${esc(d.reasonLabel)}</td>
+            <td>${esc(d.userName)}</td>
+            <td>${esc(d.note)}</td>
+          </tr>`).join(''),
+          'Không có hàng hủy trong khoảng ngày này.')}`;
+      $('#disposalRange').addEventListener('submit', (e) => {
+        e.preventDefault();
+        inventoryState.disposalFrom = e.target.elements.from.value;
+        inventoryState.disposalTo = e.target.elements.to.value;
+        loadDisposals();
+      });
+    }, invError);
   }
 
   function loadLogs() {
     api.get('/api/admin/inventory/logs').then((logs) => {
       $('#invBody').innerHTML = `<p class="muted">200 thay đổi gần nhất</p>` + table(
-        ['Thời gian', 'Sản phẩm', 'Quy cách', ['Thay đổi', 'num'], ['Tồn sau', 'num'], 'Lý do', 'Đơn', 'Người làm', 'Ghi chú'],
+        ['Thời gian', 'Sản phẩm', 'Quy cách', ['Thay đổi', 'num'], ['Tồn sau', 'num'], 'Lý do', 'Lô', 'Đơn', 'Người làm', 'Ghi chú'],
         logs.map((l) => `
           <tr>
             <td class="nowrap">${esc(dateTime(l.at))}</td>
@@ -970,14 +1177,15 @@
             <td>${esc(l.label)}</td>
             <td class="num ${l.change > 0 ? 'adm-up' : 'adm-down'}">${l.change > 0 ? '+' : ''}${l.change}</td>
             <td class="num">${l.stockAfter}</td>
-            <td>${esc(REASON_LABELS[l.reason] || l.reason)}</td>
+            <td>${esc(REASON_LABELS[l.reason] || l.reason)}${l.disposeReason ? `<br><small class="muted">${esc(l.disposeReason)}</small>` : ''}</td>
+            <td>${l.batchExpiresOn ? `${esc(l.batchCode)} <small class="muted">HSD ${esc(dateOnly(l.batchExpiresOn + 'T00:00:00Z'))}</small>` : ''}</td>
             <td>${esc(l.orderCode || '')}</td>
             <td>${esc(l.userName || '')}</td>
             <td>${esc(l.note || '')}</td>
           </tr>`).join(''),
         'Chưa có thay đổi nào.'
       );
-    }, (err) => { $('#invBody').innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`; });
+    }, invError);
   }
 
   // ==================== DANH MỤC ====================
