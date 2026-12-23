@@ -146,20 +146,46 @@ function parseBatchInput(body, today = todayVN()) {
 async function disposeBatch(tx, batchId, { qty, reason, note, userId }) {
   const [batch] = await tx.query('SELECT * FROM stock_batches WHERE id = ? FOR UPDATE', [batchId]);
   if (!batch) throw new HttpError(404, 'Không tìm thấy lô hàng.');
-  const [variant] = await tx.query('SELECT stock FROM product_variants WHERE id = ? FOR UPDATE', [batch.variant_id]);
+  const [variant] = await tx.query('SELECT stock, cost_price FROM product_variants WHERE id = ? FOR UPDATE', [batch.variant_id]);
   if (qty > batch.qty_left) throw new HttpError(400, `Lô này chỉ còn ${batch.qty_left}, không hủy ${qty} được.`);
   const next = variant.stock - qty;
   await tx.query('UPDATE stock_batches SET qty_left = qty_left - ? WHERE id = ?', [qty, batchId]);
   await tx.query('UPDATE product_variants SET stock = ? WHERE id = ?', [next, batch.variant_id]);
   await tx.query(
-    `INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, dispose_reason, batch_id, user_id, note)
-     VALUES (?, ?, ?, 'dispose', ?, ?, ?, ?)`,
-    [batch.variant_id, -qty, next, reason, batchId, userId, note]
+    `INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, dispose_reason, batch_id, unit_cost, user_id, note)
+     VALUES (?, ?, ?, 'dispose', ?, ?, ?, ?, ?)`,
+    [batch.variant_id, -qty, next, reason, batchId, batch.unit_cost != null ? batch.unit_cost : variant.cost_price, userId, note]
   );
   return next;
 }
 
+/**
+ * Giá vốn bình quân gia quyền sau khi nhập thêm hàng.
+ * Chưa có giá vốn cũ, hoặc kho đang trống, thì lấy luôn giá nhập mới. Không ghi giá nhập thì giữ giá vốn cũ.
+ * @param {number|null} oldCost giá vốn hiện tại
+ * @param {number} oldQty tồn kho trước khi nhập
+ * @param {number|null} unitCost giá nhập 1 sản phẩm của lần nhập này
+ * @param {number} qty số lượng nhập
+ */
+function averageCost(oldCost, oldQty, unitCost, qty) {
+  if (unitCost == null) return oldCost == null ? null : oldCost;
+  if (oldCost == null || oldQty <= 0) return unitCost;
+  return Math.round((oldCost * oldQty + unitCost * qty) / (oldQty + qty));
+}
+
+/** Giá nhập gửi lên ('' hoặc không gửi = không ghi giá) */
+function parseUnitCost(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0 || n > 100000000) {
+    throw new HttpError(400, 'Giá nhập phải là số nguyên từ 0 đến 100.000.000đ.');
+  }
+  return n;
+}
+
 module.exports = {
+  averageCost,
+  parseUnitCost,
   EXPIRY_WARN_DAYS,
   DISPOSE_REASONS,
   todayVN,

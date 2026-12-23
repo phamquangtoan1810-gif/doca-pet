@@ -24,6 +24,9 @@ router.use(requireRole('staff', 'admin'));
 const adminOnly = requireRole('admin');
 
 const LOW_STOCK = 10;
+// Đơn chuyển khoản quá 24 giờ chưa nhận tiền (khớp TRANSFER_WAIT_HOURS ở phần đối soát)
+const TRANSFER_OVERDUE_SQL = `(SELECT COUNT(*) FROM orders WHERE payment_method IN ('vietqr', 'bank') AND payment_status = 'unpaid'
+  AND status <> 'cancelled' AND created_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 24 HOUR))`;
 // CSDL lưu giờ UTC; thống kê theo ngày cần tính theo giờ Việt Nam (UTC+7), nếu không đơn đặt lúc 0h–7h sáng bị tính sang ngày hôm trước
 const SHOP_TZ = "+07:00";
 
@@ -59,7 +62,10 @@ router.get('/stats', asyncHandler(async (req, res) => {
             (SELECT COUNT(*) FROM contact_messages WHERE is_handled = 0) AS open_messages,
             (SELECT COUNT(*) FROM dealer_applications WHERE status = 'new') AS new_dealers,
             (SELECT COUNT(*) FROM stock_batches WHERE qty_left > 0 AND expires_on < ?) AS expired_batches,
-            (SELECT COUNT(*) FROM stock_batches WHERE qty_left > 0 AND expires_on >= ? AND expires_on <= ?) AS expiring_batches`,
+            (SELECT COUNT(*) FROM stock_batches WHERE qty_left > 0 AND expires_on >= ? AND expires_on <= ?) AS expiring_batches,
+            ${TRANSFER_OVERDUE_SQL} AS transfers_overdue,
+            (SELECT COUNT(*) FROM orders WHERE payment_method = 'cod' AND status = 'completed' AND cod_settled_at IS NULL) AS cod_count,
+            (SELECT COALESCE(SUM(total), 0) FROM orders WHERE payment_method = 'cod' AND status = 'completed' AND cod_settled_at IS NULL) AS cod_total`,
     [LOW_STOCK, stock.todayVN(), stock.todayVN(), stock.addDays(stock.todayVN(), stock.EXPIRY_WARN_DAYS)]
   );
 
@@ -82,7 +88,13 @@ router.get('/stats', asyncHandler(async (req, res) => {
     newDealers: extra.new_dealers,
     expiredBatches: extra.expired_batches,
     expiringBatches: extra.expiring_batches,
-    expiryWarnDays: stock.EXPIRY_WARN_DAYS
+    expiryWarnDays: stock.EXPIRY_WARN_DAYS,
+    ...(req.user.role === 'admin' ? {
+      transfersOverdue: extra.transfers_overdue,
+      codUnsettledCount: extra.cod_count,
+      codUnsettledTotal: Number(extra.cod_total),
+      transferWaitHours: TRANSFER_WAIT_HOURS
+    } : {})
   });
 }));
 
@@ -90,6 +102,11 @@ router.get('/stats', asyncHandler(async (req, res) => {
 // ?from=YYYY-MM-DD&to=YYYY-MM-DD (giờ Việt Nam, tính cả hai ngày)
 router.get('/reports/revenue', asyncHandler(async (req, res) => {
   res.json(await reports.revenueReport(reports.parseRange(req.query)));
+}));
+
+// Lãi gộp: chỉ quản trị viên (nhân viên không xem giá vốn)
+router.get('/reports/profit', adminOnly, asyncHandler(async (req, res) => {
+  res.json(await reports.profitReport(reports.parseRange(req.query)));
 }));
 
 // ?from&to&type=daily (theo ngày) | orders (từng đơn)
@@ -253,31 +270,44 @@ router.post('/variants/:id/stock', asyncHandler(async (req, res) => {
   const disposeReason = reason === 'dispose'
     ? v.oneOf(req.body.disposeReason || 'other', 'Lý do hủy', Object.keys(stock.DISPOSE_REASONS)) : null;
   const batch = reason === 'import' ? stock.parseBatchInput(req.body) : null;
+  const unitCost = reason === 'import' ? stock.parseUnitCost(req.body.unitCost) : null;
 
   const stockAfter = await db.withTransaction(async (tx) => {
-    const [row] = await tx.query('SELECT stock FROM product_variants WHERE id = ? FOR UPDATE', [id]);
+    const [row] = await tx.query('SELECT stock, cost_price FROM product_variants WHERE id = ? FOR UPDATE', [id]);
     if (!row) throw new HttpError(404, 'Không tìm thấy quy cách.');
     const next = row.stock + change;
     if (next < 0) throw new HttpError(400, `Tồn kho hiện có ${row.stock}, không thể giảm ${-change}.`);
     let batchId = null;
     if (batch) {
       const r = await tx.query(
-        `INSERT INTO stock_batches (variant_id, batch_code, produced_on, expires_on, qty_in, qty_left, note, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, batch.batchCode, batch.producedOn, batch.expiresOn, change, change, note, req.user.id]
+        `INSERT INTO stock_batches (variant_id, batch_code, produced_on, expires_on, qty_in, qty_left, unit_cost, note, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, batch.batchCode, batch.producedOn, batch.expiresOn, change, change, unitCost, note, req.user.id]
       );
       batchId = r.insertId;
     }
     if (change < 0) await stock.reduceUnassigned(tx, id, -change, row.stock);
-    await tx.query('UPDATE product_variants SET stock = ? WHERE id = ?', [next, id]);
+    // Nhập có giá nhập: giá vốn tính lại theo bình quân gia quyền
+    const cost = reason === 'import' ? stock.averageCost(row.cost_price, row.stock, unitCost, change) : row.cost_price;
+    await tx.query('UPDATE product_variants SET stock = ?, cost_price = ? WHERE id = ?', [next, cost, id]);
     await tx.query(
-      `INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, dispose_reason, batch_id, user_id, note)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, change, next, reason, disposeReason, batchId, req.user.id, note]
+      `INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, dispose_reason, batch_id, unit_cost, user_id, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, change, next, reason, disposeReason, batchId, reason === 'import' ? unitCost : (reason === 'dispose' ? row.cost_price : null), req.user.id, note]
     );
     return next;
   });
   res.json({ stock: stockAfter });
+}));
+
+// Đặt giá vốn trực tiếp, cho hàng đang có trong kho từ trước khi ghi giá nhập. Để trống = xóa giá vốn.
+// Chỉ ảnh hưởng đơn đặt từ lúc này; đơn cũ giữ giá vốn lúc bán.
+router.patch('/variants/:id/cost', adminOnly, asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã quy cách', { min: 1 });
+  const cost = stock.parseUnitCost(req.body.costPrice);
+  const result = await db.query('UPDATE product_variants SET cost_price = ? WHERE id = ?', [cost, id]);
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy quy cách.');
+  res.json({ costPrice: cost, message: cost === null ? 'Đã xóa giá vốn.' : 'Đã lưu giá vốn.' });
 }));
 
 // ==================== LÔ HÀNG, HẠN DÙNG, HÀNG HỦY ====================
@@ -353,12 +383,12 @@ router.post('/batches/:id/dispose', asyncHandler(async (req, res) => {
   res.json({ stock: stockAfter, message: `Đã ghi hủy ${qty} sản phẩm.` });
 }));
 
-// Báo cáo hàng hủy ?from=YYYY-MM-DD&to=YYYY-MM-DD (giờ Việt Nam). Giá trị tính theo giá bán hiện tại
-// vì website chưa lưu giá nhập.
+// Báo cáo hàng hủy ?from=YYYY-MM-DD&to=YYYY-MM-DD (giờ Việt Nam). Giá trị tính theo giá vốn lúc hủy;
+// hàng hủy khi chưa có giá vốn thì tạm tính theo giá bán hiện tại và đánh dấu atPrice.
 router.get('/disposals', asyncHandler(async (req, res) => {
   const range = reports.parseRange(req.query);
   const rows = await db.query(
-    `SELECT l.id, l.change_qty, l.dispose_reason, l.note, l.created_at, v.label, v.price, p.code, p.name AS product_name,
+    `SELECT l.id, l.change_qty, l.dispose_reason, l.unit_cost, l.note, l.created_at, v.label, v.price, p.code, p.name AS product_name,
             b.batch_code, DATE_FORMAT(b.expires_on, '%Y-%m-%d') AS expires_on, u.full_name
      FROM inventory_logs l
      JOIN product_variants v ON v.id = l.variant_id JOIN products p ON p.id = v.product_id
@@ -369,7 +399,8 @@ router.get('/disposals', asyncHandler(async (req, res) => {
   );
   const items = rows.map((r) => ({
     id: r.id, at: new Date(r.created_at).toISOString(), productCode: r.code, productName: r.product_name, label: r.label,
-    qty: -r.change_qty, value: -r.change_qty * r.price, reason: r.dispose_reason,
+    qty: -r.change_qty, value: -r.change_qty * (r.unit_cost != null ? r.unit_cost : r.price), atPrice: r.unit_cost == null,
+    reason: r.dispose_reason,
     reasonLabel: stock.DISPOSE_REASONS[r.dispose_reason] || 'Lý do khác', batchCode: r.batch_code || '',
     expiresOn: r.expires_on || '', userName: r.full_name || '', note: r.note || ''
   }));
@@ -380,7 +411,8 @@ router.get('/disposals', asyncHandler(async (req, res) => {
   res.json({
     from: range.from, to: range.to, items, byReason,
     totalQty: items.reduce((s, it) => s + it.qty, 0),
-    totalValue: items.reduce((s, it) => s + it.value, 0)
+    totalValue: items.reduce((s, it) => s + it.value, 0),
+    atPriceQty: items.filter((it) => it.atPrice).reduce((s, it) => s + it.qty, 0)
   });
 }));
 
@@ -388,7 +420,7 @@ router.get('/inventory', asyncHandler(async (req, res) => {
   const today = stock.todayVN();
   const soon = stock.addDays(today, stock.EXPIRY_WARN_DAYS);
   const rows = await db.query(
-    `SELECT v.id, v.label, v.price, v.stock, v.is_active, p.id AS product_id, p.code, p.name, p.is_active AS product_active,
+    `SELECT v.id, v.label, v.price, v.cost_price, v.stock, v.is_active, p.id AS product_id, p.code, p.name, p.is_active AS product_active,
             c.name AS category_name,
             COALESCE(SUM(b.qty_left), 0) AS batched,
             COALESCE(SUM(CASE WHEN b.expires_on < ? THEN b.qty_left END), 0) AS expired,
@@ -396,16 +428,19 @@ router.get('/inventory', asyncHandler(async (req, res) => {
             DATE_FORMAT(MIN(CASE WHEN b.expires_on >= ? THEN b.expires_on END), '%Y-%m-%d') AS next_expiry
      FROM product_variants v JOIN products p ON p.id = v.product_id JOIN categories c ON c.id = p.category_id
      LEFT JOIN stock_batches b ON b.variant_id = v.id AND b.qty_left > 0
-     GROUP BY v.id, v.label, v.price, v.stock, v.is_active, p.id, p.code, p.name, p.is_active, c.name, v.sort_order
+     GROUP BY v.id, v.label, v.price, v.cost_price, v.stock, v.is_active, p.id, p.code, p.name, p.is_active, c.name, v.sort_order
      ORDER BY v.stock ASC, p.id, v.sort_order`,
     [today, today, soon, today]
   );
+  const showCost = req.user.role === 'admin';
   res.json({
     threshold: LOW_STOCK,
     warnDays: stock.EXPIRY_WARN_DAYS,
     reasons: stock.DISPOSE_REASONS,
+    showCost,
     items: rows.map((r) => ({
       variantId: r.id, label: r.label, price: r.price, stock: r.stock,
+      ...(showCost ? { costPrice: r.cost_price } : {}),
       batched: Number(r.batched), unassigned: r.stock - Number(r.batched),
       expired: Number(r.expired), expiringSoon: Number(r.soon), nextExpiry: r.next_expiry || null,
       isActive: Boolean(r.is_active && r.product_active),
@@ -495,7 +530,8 @@ router.get('/orders/pulse', asyncHandler(async (req, res) => {
             (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending_orders,
             (SELECT COUNT(*) FROM contact_messages WHERE is_handled = 0) AS open_messages,
             (SELECT COUNT(*) FROM dealer_applications WHERE status = 'new') AS new_dealers,
-            (SELECT COUNT(*) FROM stock_batches WHERE qty_left > 0 AND expires_on <= ?) AS batches_to_check`,
+            (SELECT COUNT(*) FROM stock_batches WHERE qty_left > 0 AND expires_on <= ?) AS batches_to_check,
+            ${TRANSFER_OVERDUE_SQL} AS transfers_overdue`,
     [stock.addDays(stock.todayVN(), stock.EXPIRY_WARN_DAYS)]
   );
   let newOrders = [];
@@ -515,6 +551,7 @@ router.get('/orders/pulse', asyncHandler(async (req, res) => {
     openMessages: c.open_messages,
     newDealers: c.new_dealers,
     batchesToCheck: c.batches_to_check,
+    ...(req.user.role === 'admin' ? { transfersOverdue: c.transfers_overdue } : {}),
     newCount,
     newOrders: newOrders.map((r) => ({
       orderId: r.order_code,
@@ -597,10 +634,30 @@ router.get('/orders', asyncHandler(async (req, res) => {
 router.get('/orders/:code', asyncHandler(async (req, res) => {
   const order = await orders.getOrderByCode(String(req.params.code).toUpperCase());
   if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+  const o = order.row;
+  const names = await userNames([o.cod_settled_by, o.refunded_by]);
+  const money = {
+    codSettledAt: o.cod_settled_at ? new Date(o.cod_settled_at).toISOString() : null,
+    codSettleNote: o.cod_settle_note || '',
+    codSettledBy: names.get(o.cod_settled_by) || '',
+    refundAmount: o.refund_amount,
+    refundReason: o.refund_reason || '',
+    refundedAt: o.refunded_at ? new Date(o.refunded_at).toISOString() : null,
+    refundedBy: names.get(o.refunded_by) || ''
+  };
+  if (req.user.role === 'admin') {
+    // Lãi gộp của đơn: tiền hàng sau giảm giá − giá vốn lúc bán (chỉ khi mọi dòng đều có giá vốn)
+    const known = order.items.every((it) => it.unit_cost != null);
+    const cogs = order.items.reduce((s, it) => s + (it.unit_cost || 0) * it.quantity, 0);
+    money.cogs = known ? cogs : null;
+    money.grossProfit = known ? o.subtotal - o.discount - cogs : null;
+  }
   res.json({
     ...order.dto,
-    nextStatuses: orders.NEXT_STATUSES[order.row.status].map((s) => ({ status: s, label: orders.STATUS_LABELS[s] })),
-    userId: order.row.user_id
+    nextStatuses: orders.NEXT_STATUSES[o.status].map((s) => ({ status: s, label: orders.STATUS_LABELS[s] })),
+    userId: o.user_id,
+    paymentMethodCode: o.payment_method,
+    money
   });
 }));
 
@@ -612,11 +669,151 @@ router.patch('/orders/:code/status', asyncHandler(async (req, res) => {
   res.json(updated.dto);
 }));
 
+// Đổi tình trạng thanh toán. Ghi "Đã hoàn tiền" cần số tiền hoàn và lý do; việc này và việc bỏ trạng thái
+// đã hoàn tiền chỉ quản trị viên làm được.
 router.patch('/orders/:code/payment', asyncHandler(async (req, res) => {
   const status = v.oneOf(req.body.paymentStatus, 'Trạng thái thanh toán', Object.keys(orders.PAYMENT_STATUS_LABELS));
-  const result = await db.query('UPDATE orders SET payment_status = ? WHERE order_code = ?', [status, String(req.params.code).toUpperCase()]);
-  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+  const code = String(req.params.code).toUpperCase();
+  const [order] = await db.query('SELECT id, total, payment_status FROM orders WHERE order_code = ?', [code]);
+  if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+  const isAdmin = req.user.role === 'admin';
+  if (status === 'refunded') {
+    if (!isAdmin) throw new HttpError(403, 'Chỉ quản trị viên được ghi hoàn tiền.');
+    const amount = Number(req.body.refundAmount);
+    if (!Number.isInteger(amount) || amount < 1 || amount > order.total) {
+      throw new HttpError(400, `Số tiền hoàn phải từ 1đ đến ${order.total.toLocaleString('vi-VN')}đ (tổng tiền đơn).`);
+    }
+    const reason = v.requireText(req.body.refundReason, 'Lý do hoàn tiền', { min: 3, max: 255 });
+    await db.query(
+      `UPDATE orders SET payment_status = 'refunded', refund_amount = ?, refund_reason = ?,
+         refunded_at = UTC_TIMESTAMP(), refunded_by = ? WHERE id = ?`,
+      [amount, reason, req.user.id, order.id]
+    );
+    return res.json({ message: 'Đã ghi hoàn tiền.' });
+  }
+  if (order.payment_status === 'refunded' && !isAdmin) throw new HttpError(403, 'Chỉ quản trị viên được bỏ trạng thái đã hoàn tiền.');
+  await db.query(
+    `UPDATE orders SET payment_status = ?, refund_amount = NULL, refund_reason = NULL, refunded_at = NULL, refunded_by = NULL
+     WHERE id = ?`,
+    [status, order.id]
+  );
   res.json({ message: 'Đã cập nhật thanh toán.' });
+}));
+
+// ==================== ĐỐI SOÁT TIỀN (quản trị viên) ====================
+// Chuyển khoản chưa nhận tiền sau ngần này giờ thì cần gọi khách hoặc hủy đơn
+const TRANSFER_WAIT_HOURS = 24;
+
+async function userNames(ids) {
+  const list = [...new Set(ids.filter(Boolean))];
+  if (!list.length) return new Map();
+  const rows = await db.query('SELECT id, full_name FROM users WHERE id IN (?)', [list]);
+  return new Map(rows.map((r) => [r.id, r.full_name]));
+}
+
+const iso = (d) => (d ? new Date(d).toISOString() : null);
+
+// ?from&to: kỳ xem tiền COD đã nhận và tiền đã hoàn (theo ngày ghi nhận, giờ Việt Nam)
+router.get('/reconcile', adminOnly, asyncHandler(async (req, res) => {
+  const range = reports.parseRange(req.query);
+  const cod = await db.query(
+    `SELECT o.order_code, o.customer_name, o.phone, o.total, o.shipping_method,
+            (SELECT MAX(h.created_at) FROM order_status_history h WHERE h.order_id = o.id AND h.to_status = 'completed') AS completed_at
+     FROM orders o
+     WHERE o.payment_method = 'cod' AND o.status = 'completed' AND o.cod_settled_at IS NULL
+     ORDER BY completed_at, o.id LIMIT 500`
+  );
+  const transfers = await db.query(
+    `SELECT order_code, customer_name, phone, total, payment_method, status, created_at,
+            TIMESTAMPDIFF(HOUR, created_at, UTC_TIMESTAMP()) AS hours
+     FROM orders
+     WHERE payment_method IN ('vietqr', 'bank') AND payment_status = 'unpaid' AND status <> 'cancelled'
+     ORDER BY created_at LIMIT 500`
+  );
+  const settled = await db.query(
+    `SELECT o.order_code, o.customer_name, o.total, o.cod_settled_at, o.cod_settle_note, u.full_name
+     FROM orders o LEFT JOIN users u ON u.id = o.cod_settled_by
+     WHERE o.cod_settled_at >= ? AND o.cod_settled_at < ? ORDER BY o.cod_settled_at DESC, o.id DESC`,
+    [range.start, range.end]
+  );
+  const refunds = await db.query(
+    `SELECT o.order_code, o.customer_name, o.total, o.status, o.refund_amount, o.refund_reason, o.refunded_at, u.full_name
+     FROM orders o LEFT JOIN users u ON u.id = o.refunded_by
+     WHERE o.payment_status = 'refunded' AND o.refunded_at >= ? AND o.refunded_at < ? ORDER BY o.refunded_at DESC`,
+    [range.start, range.end]
+  );
+  const sum = (list, key) => list.reduce((s, r) => s + Number(r[key] || 0), 0);
+  res.json({
+    from: range.from,
+    to: range.to,
+    waitHours: TRANSFER_WAIT_HOURS,
+    codPending: cod.map((r) => ({
+      orderId: r.order_code, customerName: r.customer_name, phone: r.phone, total: r.total,
+      shippingMethod: r.shipping_method, completedAt: iso(r.completed_at)
+    })),
+    codPendingTotal: sum(cod, 'total'),
+    transfers: transfers.map((r) => ({
+      orderId: r.order_code, customerName: r.customer_name, phone: r.phone, total: r.total,
+      paymentMethod: orders.PAYMENT_LABELS[r.payment_method] || r.payment_method,
+      status: orders.STATUS_LABELS[r.status], statusCode: r.status,
+      createdAt: iso(r.created_at), hours: Number(r.hours), overdue: Number(r.hours) >= TRANSFER_WAIT_HOURS
+    })),
+    settled: settled.map((r) => ({
+      orderId: r.order_code, customerName: r.customer_name, total: r.total,
+      settledAt: iso(r.cod_settled_at), note: r.cod_settle_note || '', userName: r.full_name || ''
+    })),
+    settledTotal: sum(settled, 'total'),
+    refunds: refunds.map((r) => ({
+      orderId: r.order_code, customerName: r.customer_name, total: r.total, status: orders.STATUS_LABELS[r.status],
+      amount: r.refund_amount, reason: r.refund_reason || '', refundedAt: iso(r.refunded_at), userName: r.full_name || ''
+    })),
+    refundTotal: sum(refunds, 'refund_amount')
+  });
+}));
+
+// Ghi nhận đã nhận tiền COD cho nhiều đơn: { codes: [...], note: 'mã phiên đối soát của bên giao hàng' }
+router.post('/reconcile/cod', adminOnly, asyncHandler(async (req, res) => {
+  const codes = readOrderCodes(req.body.codes);
+  const note = v.optionalText(req.body.note, 'Ghi chú đối soát', { max: 120 });
+  const result = await db.withTransaction(async (tx) => {
+    const rows = await tx.query(
+      'SELECT id, order_code, payment_method, status, total, cod_settled_at FROM orders WHERE order_code IN (?) FOR UPDATE',
+      [codes]
+    );
+    const byCode = new Map(rows.map((r) => [r.order_code, r]));
+    const updated = [];
+    const failed = [];
+    let amount = 0;
+    for (const code of codes) {
+      const r = byCode.get(code);
+      let why = null;
+      if (!r) why = 'Không tìm thấy đơn.';
+      else if (r.payment_method !== 'cod') why = 'Không phải đơn thu tiền khi nhận hàng.';
+      else if (r.status !== 'completed') why = 'Đơn chưa giao xong.';
+      else if (r.cod_settled_at) why = 'Đã ghi nhận tiền trước đó.';
+      if (why) { failed.push({ orderId: code, error: why }); continue; }
+      updated.push(code);
+      amount += r.total;
+    }
+    if (updated.length) {
+      await tx.query(
+        'UPDATE orders SET cod_settled_at = UTC_TIMESTAMP(), cod_settled_by = ?, cod_settle_note = ? WHERE order_code IN (?)',
+        [req.user.id, note, updated]
+      );
+    }
+    return { updated, failed, amount };
+  });
+  res.json(result);
+}));
+
+// Bỏ ghi nhận (bấm nhầm)
+router.delete('/reconcile/cod/:code', adminOnly, asyncHandler(async (req, res) => {
+  const result = await db.query(
+    'UPDATE orders SET cod_settled_at = NULL, cod_settled_by = NULL, cod_settle_note = NULL WHERE order_code = ? AND cod_settled_at IS NOT NULL',
+    [String(req.params.code).toUpperCase()]
+  );
+  if (!result.affectedRows) throw new HttpError(404, 'Đơn này chưa được ghi nhận tiền COD.');
+  res.json({ message: 'Đã bỏ ghi nhận tiền COD.' });
 }));
 
 // ==================== KHÁCH HÀNG ====================
