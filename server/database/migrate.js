@@ -145,6 +145,12 @@ const COLUMNS = [
   },
   {
     table: 'orders',
+    column: 'customer_email',
+    // Email khách nhập lúc đặt hàng để nhận thư báo trạng thái đơn
+    ddl: 'ALTER TABLE orders ADD COLUMN customer_email VARCHAR(160) NULL AFTER phone'
+  },
+  {
+    table: 'orders',
     column: 'cod_settled_at',
     ddl: 'ALTER TABLE orders ADD COLUMN cod_settled_at DATETIME NULL AFTER total'
   },

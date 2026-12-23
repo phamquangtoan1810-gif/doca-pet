@@ -91,7 +91,9 @@ module.exports = {
       pass: process.env.SMTP_PASS || '',
       from: String(process.env.MAIL_FROM || user).trim(),
       orderNotifyTo: String(process.env.ORDER_NOTIFY_EMAILS || '')
-        .split(',').map((s) => s.trim()).filter(Boolean)
+        .split(',').map((s) => s.trim()).filter(Boolean),
+      // Thư báo trạng thái đơn cho khách (khách có nhập email). Đặt false để tắt.
+      customerUpdates: process.env.CUSTOMER_ORDER_EMAILS !== 'false'
     };
   })()
 };
