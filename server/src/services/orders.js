@@ -107,7 +107,7 @@ async function createOrder(body, user) {
   return db.withTransaction(async (tx) => {
     const variantIds = [...new Set(input.lines.map((l) => l.variantId))];
     const variantRows = await tx.query(
-      `SELECT v.id, v.label, v.price, v.stock, v.is_active, p.id AS product_id, p.code, p.name, p.is_active AS product_active
+      `SELECT v.id, v.label, v.price, v.cost_price, v.stock, v.is_active, p.id AS product_id, p.code, p.name, p.is_active AS product_active
        FROM product_variants v JOIN products p ON p.id = v.product_id
        WHERE v.id IN (?) FOR UPDATE`,
       [variantIds]
@@ -170,10 +170,10 @@ async function createOrder(body, user) {
     for (const line of pricedLines) {
       await tx.query(
         `INSERT INTO order_items (order_id, product_id, variant_id, product_code, product_name, variant_label,
-           unit_price, quantity, subscription, line_total)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           unit_price, unit_cost, quantity, subscription, line_total)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [orderId, line.row.product_id, line.variantId, line.row.code, line.row.name, line.row.label,
-          line.unitPrice, line.quantity, line.subscription ? 1 : 0, line.unitPrice * line.quantity]
+          line.unitPrice, line.row.cost_price, line.quantity, line.subscription ? 1 : 0, line.unitPrice * line.quantity]
       );
     }
 
@@ -246,7 +246,7 @@ async function getOrderByCode(code, conn = db) {
   if (!rows.length) return null;
   const items = await conn.query('SELECT * FROM order_items WHERE order_id = ? ORDER BY id', [rows[0].id]);
   const history = await conn.query('SELECT * FROM order_status_history WHERE order_id = ? ORDER BY id', [rows[0].id]);
-  return { row: rows[0], dto: toOrderDto(rows[0], items, history) };
+  return { row: rows[0], items, dto: toOrderDto(rows[0], items, history) };
 }
 
 /** Danh sách đơn kèm chi tiết, dùng cho lịch sử đơn của khách */

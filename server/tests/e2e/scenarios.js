@@ -955,6 +955,74 @@ async function adminInventoryBatches({ b, check, shot }) {
   });
 }
 
+// Giá vốn trong kho, lãi gộp trong báo cáo, đối soát tiền COD, hoàn tiền trong chi tiết đơn
+async function adminMoney({ b, check, shot }) {
+  await check('Kho: quản trị viên đặt giá vốn, bảng tồn kho hiện giá vốn và biên lãi', async () => {
+    await b.go('/admin/?gv=1#inventory', 'kho - giá vốn');
+    await b.waitFor('!!document.querySelector("#invTable [data-stock]")');
+    await b.evaluate('document.querySelector("#invTable [data-stock]").click()');
+    await b.waitFor('!!document.getElementById("costForm")');
+    await b.evaluate(`(() => { const f = document.getElementById("costForm"); f.elements.costPrice.value = "20000"; f.querySelector("[type=submit]").click(); })()`);
+    await b.waitFor('/Đã lưu giá vốn/.test(document.getElementById("admFlash").textContent)');
+    await b.evaluate('document.getElementById("admDialogClose").click()');
+    const row = await b.evaluate('document.querySelector("#invTable tr[data-variant]").textContent.replace(/\\s+/g, " ")');
+    if (!/20\.000/.test(row) || !/%/.test(row)) throw new Error(row);
+    return row.trim().slice(0, 90);
+  });
+  let code = '';
+  await check('Đối soát tiền: đơn COD đã giao hiện trong danh sách chờ, chọn rồi ghi nhận đã nhận tiền', async () => {
+    code = await b.evaluate(`(async () => {
+      const p = await DocaApi.get("/api/products");
+      const v = p.products[0].variants[0];
+      const o = await DocaApi.post("/api/orders", { customer: { name: "Khách Đối Soát", phone: "0907000222", address: "8 Đường Thử", city: "TP. Hồ Chí Minh" }, items: [{ variantId: v.id, quantity: 2 }], paymentMethod: "cod" });
+      for (const s of ["confirmed", "preparing", "shipping", "completed"]) await DocaApi.patch("/api/admin/orders/" + o.orderId + "/status", { status: s });
+      return o.orderId;
+    })()`);
+    await b.go('/admin/?ds=1#money', 'đối soát tiền');
+    await b.waitFor(`!!document.querySelector('#codBox [data-cod="${code}"]')`);
+    await b.evaluate(`(() => {
+      const cb = document.querySelector('#codBox [data-cod="${code}"]');
+      cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true }));
+      document.querySelector("#codForm [name=note]").value = "Phiên thử 01";
+    })()`);
+    const sum = await b.evaluate('document.getElementById("codSum").textContent');
+    await shot('22-doi-soat-tien');
+    await b.evaluate('document.querySelector("#codForm [type=submit]").click()');
+    await b.waitFor('/Đã ghi nhận 1 đơn/.test(document.getElementById("admFlash").textContent)');
+    await b.waitFor(`!document.querySelector('#codBox [data-cod="${code}"]') && document.body.textContent.includes("Phiên thử 01")`);
+    return code + ' · ' + sum.trim();
+  });
+  await check('Chi tiết đơn: tiền COD đã nhận về, lãi gộp, ghi hoàn tiền có số tiền và lý do', async () => {
+    await b.evaluate(`document.querySelector('[data-open-order="${code}"]') ? document.querySelector('[data-open-order="${code}"]').click() : null`);
+    await b.go('/admin/?hoan=1#orders', 'đơn - hoàn tiền');
+    await b.waitFor('typeof DocaApi !== "undefined" && !!document.querySelector("#admContent table")');
+    await b.evaluate(`[...document.querySelectorAll("#admContent tr")].find((tr) => tr.textContent.includes("${code}")).click()`);
+    await b.waitFor('!!document.getElementById("payStatus")');
+    const info = await b.evaluate('document.getElementById("admDialogBody").textContent.replace(/\\s+/g, " ")');
+    if (!/Đã nhận về/.test(info) || !/Lãi gộp/.test(info)) throw new Error(info.slice(0, 300));
+    await b.evaluate(`(() => {
+      const s = document.getElementById("payStatus"); s.value = "refunded"; s.dispatchEvent(new Event("change"));
+      document.getElementById("refundAmount").value = "10000";
+      document.getElementById("refundReason").value = "Hộp bị móp khi giao";
+    })()`);
+    const visible = await b.evaluate('!document.getElementById("refundFields").hidden');
+    if (!visible) throw new Error('Không hiện ô số tiền hoàn');
+    await b.evaluate('document.getElementById("savePay").click()');
+    await b.waitFor('/Đã ghi hoàn tiền/.test(document.getElementById("admFlash").textContent)');
+    await b.waitFor('/Hộp bị móp khi giao/.test(document.getElementById("admDialogBody").textContent)');
+    await shot('23-don-hoan-tien');
+    return 'COD đã nhận về, hoàn 10.000đ';
+  });
+  await check('Báo cáo: quản trị viên thấy lãi gộp theo ngày, danh mục, sản phẩm', async () => {
+    await b.go('/admin/?bc=1#reports', 'báo cáo - lãi gộp');
+    await b.waitFor('!!document.getElementById("profitBox")');
+    const text = await b.evaluate('document.getElementById("profitBox").textContent.replace(/\\s+/g, " ")');
+    if (!/Lãi gộp/.test(text) || !/Hoàn tiền: −10\.000/.test(text)) throw new Error(text.slice(0, 300));
+    await shot('24-bao-cao-lai-gop');
+    return text.match(/Lãi gộp [^B]{0,40}/)[0].trim();
+  });
+}
+
 async function mobile({ b, check, shot, sleep }) {
   await b.viewport(390, 844, true);
   for (const [url, name, ready] of [
@@ -1010,4 +1078,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, mobile];
+module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, adminMoney, mobile];

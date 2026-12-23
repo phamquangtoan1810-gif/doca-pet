@@ -161,6 +161,101 @@ async function revenueReport(range) {
   };
 }
 
+/** Biên lãi gộp dưới mức này thì đánh dấu "lãi thấp" (tạm chọn, chờ cửa hàng xác nhận) */
+const LOW_MARGIN = 0.2;
+
+/**
+ * Lãi gộp trong kỳ (theo ngày đặt đơn, đơn không bị hủy, giống báo cáo doanh thu).
+ *  - Tiền hàng thực thu của mỗi dòng = thành tiền × (tiền hàng − giảm giá) / tiền hàng (chia giảm giá theo tỷ lệ).
+ *  - Giá vốn = giá vốn lúc bán × số lượng. Dòng bán khi chưa có giá vốn không tính lãi, báo riêng.
+ *  - Không tính phí giao (khoản thu hộ cho đơn vị vận chuyển), chưa trừ chi phí khác.
+ *  - Hàng hủy trong kỳ tính theo giá vốn lúc hủy; tiền hoàn cho khách của các đơn trong kỳ trừ riêng.
+ */
+async function profitReport(range) {
+  const params = [range.start, range.end];
+  const lineSql = `
+    SELECT DATE_FORMAT(CONVERT_TZ(o.created_at, '+00:00', '${SHOP_TZ}'), '%Y-%m-%d') AS day,
+           oi.product_code, oi.product_name, c.name AS category,
+           oi.quantity, oi.unit_cost,
+           oi.line_total * (o.subtotal - o.discount) / o.subtotal AS net
+    FROM order_items oi JOIN orders o ON o.id = oi.order_id
+    LEFT JOIN products p ON p.id = oi.product_id LEFT JOIN categories c ON c.id = p.category_id
+    WHERE o.status <> 'cancelled' AND o.subtotal > 0 AND o.created_at >= ? AND o.created_at < ?`;
+  const lines = await db.query(lineSql, params);
+
+  const blank = () => ({ quantity: 0, netSales: 0, costedSales: 0, cogs: 0, uncostedSales: 0 });
+  const add = (acc, l) => {
+    const net = Number(l.net);
+    acc.quantity += Number(l.quantity);
+    acc.netSales += net;
+    if (l.unit_cost == null) acc.uncostedSales += net;
+    else { acc.costedSales += net; acc.cogs += Number(l.unit_cost) * Number(l.quantity); }
+    return acc;
+  };
+  const finish = (acc) => {
+    const r = {
+      quantity: acc.quantity,
+      netSales: Math.round(acc.netSales),
+      costedSales: Math.round(acc.costedSales),
+      cogs: Math.round(acc.cogs),
+      uncostedSales: Math.round(acc.uncostedSales)
+    };
+    r.grossProfit = r.costedSales - r.cogs;
+    r.margin = r.costedSales > 0 ? r.grossProfit / r.costedSales : null;
+    return r;
+  };
+
+  const total = blank();
+  const byDay = new Map();
+  const byProduct = new Map();
+  const byCategory = new Map();
+  for (const l of lines) {
+    add(total, l);
+    if (!byDay.has(l.day)) byDay.set(l.day, blank());
+    add(byDay.get(l.day), l);
+    if (!byProduct.has(l.product_code)) byProduct.set(l.product_code, Object.assign(blank(), { name: l.product_name }));
+    add(byProduct.get(l.product_code), l);
+    const cat = l.category || 'Không rõ danh mục';
+    if (!byCategory.has(cat)) byCategory.set(cat, blank());
+    add(byCategory.get(cat), l);
+  }
+
+  const [disposal] = await db.query(
+    `SELECT COALESCE(SUM(CASE WHEN unit_cost IS NOT NULL THEN -change_qty * unit_cost END), 0) AS cost,
+            COALESCE(SUM(CASE WHEN unit_cost IS NULL THEN -change_qty END), 0) AS uncosted_qty
+     FROM inventory_logs WHERE reason = 'dispose' AND created_at >= ? AND created_at < ?`,
+    params
+  );
+  const [refund] = await db.query(
+    `SELECT COALESCE(SUM(refund_amount), 0) AS amount, COUNT(*) AS orders
+     FROM orders WHERE payment_status = 'refunded' AND status <> 'cancelled' AND created_at >= ? AND created_at < ?`,
+    params
+  );
+
+  const summary = finish(total);
+  summary.disposalCost = Number(disposal.cost);
+  summary.disposalUncostedQty = Number(disposal.uncosted_qty);
+  summary.refunds = Number(refund.amount);
+  summary.refundOrders = Number(refund.orders);
+  summary.profitAfterLosses = summary.grossProfit - summary.disposalCost - summary.refunds;
+
+  const products = [...byProduct.entries()].map(([code, acc]) => {
+    const r = finish(acc);
+    return { code, name: acc.name, ...r, missingCost: r.uncostedSales > 0, lowMargin: r.margin !== null && r.margin < LOW_MARGIN };
+  }).sort((a, b) => b.quantity - a.quantity || b.netSales - a.netSales);
+
+  return {
+    from: range.from,
+    to: range.to,
+    days: range.days,
+    lowMargin: LOW_MARGIN,
+    summary,
+    daily: [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([day, acc]) => ({ day, ...finish(acc) })),
+    byCategory: [...byCategory.entries()].map(([name, acc]) => ({ name, ...finish(acc) })).sort((a, b) => b.netSales - a.netSales),
+    products
+  };
+}
+
 /** Danh sách đơn trong kỳ (kể cả đơn hủy, có cột trạng thái) cho file CSV */
 async function ordersInRange(range) {
   return db.query(
@@ -226,4 +321,4 @@ function ordersCsv(list) {
   );
 }
 
-module.exports = { ExcelText, MAX_DAYS, parseDay, parseRange, todayVN, revenueReport, ordersInRange, csvCell, toCsv, dailyCsv, ordersCsv };
+module.exports = { LOW_MARGIN, profitReport, ExcelText, MAX_DAYS, parseDay, parseRange, todayVN, revenueReport, ordersInRange, csvCell, toCsv, dailyCsv, ordersCsv };
