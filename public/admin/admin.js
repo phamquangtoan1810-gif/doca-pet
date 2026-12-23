@@ -719,6 +719,7 @@
         <dt>Trạng thái</dt><dd>${badge(o.statusCode, o.status)}</dd>
         <dt>Ngày đặt</dt><dd>${esc(dateTime(o.createdAt))}</dd>
         <dt>Khách hàng</dt><dd>${esc(o.customer.name)} · ${esc(o.customer.phone)} ${o.userId ? badge('on', 'Có tài khoản') : badge('', 'Khách vãng lai')}</dd>
+        <dt>Email</dt><dd>${o.customerEmail ? `${esc(o.customerEmail)} <small class="muted">· nhận thư báo trạng thái</small>` : '<span class="muted">Khách không nhập email</span>'}</dd>
         <dt>Địa chỉ</dt><dd>${esc(o.customer.address)}</dd>
         <dt>Ghi chú</dt><dd>${esc(o.deliveryNote) || '<span class="muted">Không có</span>'}</dd>
         <dt>Giao hàng</dt><dd>${esc(o.shippingLabel)}</dd>

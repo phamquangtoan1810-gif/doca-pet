@@ -8,6 +8,7 @@
 const express = require('express');
 const orders = require('../services/orders');
 const notify = require('../services/notify');
+const customerMail = require('../services/customer-mail');
 const { HttpError, asyncHandler } = require('../utils/http-error');
 const { normalizePhone } = require('../utils/validate');
 const { requireLogin } = require('../middleware/auth');
@@ -20,6 +21,7 @@ router.post('/', rateLimit({ windowMs: 10 * 60 * 1000, max: 20, message: 'Bạn 
     const created = await orders.createOrder(req.body, req.user);
     res.status(201).json(created.dto);
     notify.onOrderCreated(created.dto); // email báo cửa hàng, chạy nền sau khi đã trả lời khách
+    customerMail.onOrderCreated(created); // thư "đã nhận đơn" cho khách nếu khách có nhập email
   }));
 
 router.get('/me', requireLogin, asyncHandler(async (req, res) => {

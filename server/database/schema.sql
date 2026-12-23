@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS orders (
   user_id         INT UNSIGNED NULL,
   customer_name   VARCHAR(120) NOT NULL,
   phone           VARCHAR(20)  NOT NULL,
+  customer_email  VARCHAR(160) NULL,                 -- email nhận thư báo trạng thái đơn (khách tự nhập, không bắt buộc)
   address         VARCHAR(255) NOT NULL,
   delivery_note   VARCHAR(500) NULL,
   shipping_method ENUM('standard', 'express') NOT NULL DEFAULT 'standard',

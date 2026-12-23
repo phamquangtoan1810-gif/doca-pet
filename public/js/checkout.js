@@ -170,12 +170,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==================== KIỂM TRA Ô NHẬP ====================
   // Cùng quy tắc với máy chủ (server/src/utils/validate.js, services/orders.js)
   const PHONE_RE = /^(\+84|0)\d{9,10}$/;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const RULES = [
     ['custName', (v) => v.length >= 2 ? '' : 'Nhập họ tên người nhận.'],
     ['custPhone', (v) => {
       if (!v) return 'Nhập số điện thoại.';
       return PHONE_RE.test(v.replace(/[\s.\-()]/g, '')) ? '' : 'Số điện thoại chưa đúng (ví dụ: 0908123456).';
     }],
+    ['custEmail', (v) => !v || EMAIL_RE.test(v) ? '' : 'Email chưa đúng (ví dụ: ten@gmail.com).'],
     ['custCity', (v) => v ? '' : 'Nhập tỉnh hoặc thành phố.'],
     ['custDistrict', (v) => v ? '' : 'Nhập quận hoặc huyện.'],
     ['custAddress', (v) => v.length >= 5 ? '' : 'Nhập số nhà và tên đường.']
@@ -229,6 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
     Store.placeOrder({
       name: $('custName').value.trim(),
       phone: $('custPhone').value.trim(),
+      email: $('custEmail').value.trim(),
       address: $('custAddress').value.trim(),
       district: $('custDistrict').value.trim(),
       city: $('custCity').value.trim(),
@@ -300,6 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const el = $(id);
       if (el && !el.value && value) el.value = value;
     };
+    fill('custEmail', user.email);
     DocaApi.get('/api/account/addresses').then((list) => {
       savedAddresses = list;
       if (!list.length) {

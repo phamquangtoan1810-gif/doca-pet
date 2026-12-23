@@ -656,6 +656,7 @@ router.get('/orders/:code', asyncHandler(async (req, res) => {
     ...order.dto,
     nextStatuses: orders.NEXT_STATUSES[o.status].map((s) => ({ status: s, label: orders.STATUS_LABELS[s] })),
     userId: o.user_id,
+    customerEmail: o.customer_email || '',
     paymentMethodCode: o.payment_method,
     money
   });

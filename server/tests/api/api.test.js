@@ -1128,3 +1128,70 @@ test('TC-95 hoàn tiền cần số tiền và lý do, chỉ quản trị viên;
   assert.ok(pulse.transfersOverdue >= 1);
   assert.equal((await staff.get('/api/admin/orders/pulse').expect(200)).body.transfersOverdue, undefined);
 });
+
+// ---------- Thư báo trạng thái đơn cho khách ----------
+test('TC-96 thư báo khách: nhận đơn, xác nhận, đang giao, đã giao; bếp chuẩn bị không gửi; khách tự hủy có thư; không email thì không thư; email sai bị từ chối', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(24, 20);
+  const wait = () => new Promise((r) => setTimeout(r, 50));
+  const email = 'khach.tc96@example.com';
+  const mails = () => mailer.outbox.filter((m) => m.to === email);
+
+  await request(app).post('/api/orders').send({ customer: { ...customer, email: 'khong-phai-email' }, items: [{ variantId: v.id, quantity: 1 }] }).expect(400);
+
+  const created = (await request(app).post('/api/orders')
+    .send({ customer: { ...customer, email: '  Khach.TC96@Example.com ' }, items: [{ variantId: v.id, quantity: 1 }] }).expect(201)).body;
+  const code = created.orderId;
+  await wait();
+  assert.equal(mails().length, 1, 'email được chuẩn hóa chữ thường');
+  assert.ok(mails()[0].subject.includes('đã nhận đơn') && mails()[0].subject.includes(code), mails()[0].subject);
+  assert.ok(!mails()[0].text.includes(customer.phone), 'thư không ghi số điện thoại');
+  const detail = (await admin.get(`/api/admin/orders/${code}`).expect(200)).body;
+  assert.equal(detail.customerEmail, email);
+
+  for (const status of ['confirmed', 'preparing', 'shipping', 'completed']) {
+    await admin.patch(`/api/admin/orders/${code}/status`).send({ status }).expect(200);
+  }
+  await wait();
+  const subjects = mails().map((m) => m.subject);
+  assert.deepEqual(subjects.map((s) => s.replace(` ${code}`, '')),
+    ['DOCA PET đã nhận đơn', 'Đơn đã được xác nhận', 'Đơn đang được giao', 'Đơn đã giao thành công']);
+  assert.match(mails()[2].text, /chuẩn bị/); // COD chưa trả tiền lúc đang giao
+
+  // Khách tự hủy: có thư báo hủy
+  const other = (await request(app).post('/api/orders')
+    .send({ customer: { ...customer, email }, items: [{ variantId: v.id, quantity: 1 }] }).expect(201)).body.orderId;
+  await request(app).post(`/api/orders/${other}/cancel`).send({ phone: customer.phone }).expect(200);
+  await wait();
+  assert.ok(mails().some((m) => m.subject === `Đơn đã bị hủy ${other}`));
+
+  // Đổi trạng thái hàng loạt cũng gửi thư cho từng đơn
+  const bulk = (await request(app).post('/api/orders')
+    .send({ customer: { ...customer, email }, items: [{ variantId: v.id, quantity: 1 }] }).expect(201)).body.orderId;
+  await admin.post('/api/admin/orders/bulk-status').send({ codes: [bulk], status: 'confirmed' }).expect(200);
+  await wait();
+  assert.ok(mails().some((m) => m.subject === `Đơn đã được xác nhận ${bulk}`));
+
+  // Không nhập email: không có thư cho khách (chỉ thư báo cửa hàng)
+  const before = mailer.outbox.length;
+  const plain = (await request(app).post('/api/orders').send({ customer, items: [{ variantId: v.id, quantity: 1 }] }).expect(201)).body.orderId;
+  await admin.patch(`/api/admin/orders/${plain}/status`).send({ status: 'confirmed' }).expect(200);
+  await wait();
+  assert.deepEqual(mailer.outbox.slice(before).map((m) => m.to), ['bep.test@docapet.local']);
+
+  // Máy chủ thư hỏng: trạng thái vẫn đổi được, lỗi chỉ ghi log
+  const realSend = mailer.send;
+  const realError = console.error;
+  const logged = [];
+  mailer.send = async () => { throw new Error('SMTP giả lập hỏng'); };
+  console.error = (...args) => logged.push(args.join(' '));
+  try {
+    await admin.patch(`/api/admin/orders/${bulk}/status`).send({ status: 'preparing' }).expect(200);
+    await admin.patch(`/api/admin/orders/${bulk}/status`).send({ status: 'shipping' }).expect(200);
+    await wait();
+    assert.ok(logged.some((l) => l.includes(bulk) && l.includes('SMTP giả lập hỏng')), JSON.stringify(logged));
+  } finally {
+    mailer.send = realSend;
+    console.error = realError;
+  }
+});

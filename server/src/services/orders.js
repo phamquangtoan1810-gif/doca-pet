@@ -9,6 +9,7 @@ const pricing = require('./pricing');
 const stock = require('./stock');
 const { HttpError } = require('../utils/http-error');
 const v = require('../utils/validate');
+const customerMail = require('./customer-mail');
 // Dùng chung với trình duyệt để hai bên cùng một quy tắc khu vực giao
 const { inArea } = require('../../../public/js/delivery');
 
@@ -56,6 +57,8 @@ function parseOrderInput(body) {
   const name = v.requireText(customer.name, 'Họ tên người nhận', { min: 2, max: 120 });
   const phone = v.normalizePhone(customer.phone);
   if (!v.isValidPhone(phone)) throw new HttpError(400, 'Số điện thoại không hợp lệ (ví dụ: 0908123456).');
+  const emailRaw = String(customer.email == null ? '' : customer.email).trim();
+  if (emailRaw && !v.isValidEmail(emailRaw)) throw new HttpError(400, 'Email chưa đúng (ví dụ: ten@gmail.com).');
   const address = [
     v.requireText(customer.address, 'Địa chỉ giao hàng', { min: 5, max: 200 }),
     v.optionalText(customer.district, 'Quận/huyện', { max: 80 }),
@@ -85,6 +88,7 @@ function parseOrderInput(body) {
   return {
     name,
     phone,
+    email: emailRaw ? emailRaw.toLowerCase() : null,
     address,
     deliveryNote: v.optionalText(body.deliveryNote, 'Ghi chú', { max: 500 }),
     shippingMethod,
@@ -158,10 +162,10 @@ async function createOrder(body, user) {
     if (!orderCode) throw new HttpError(500, 'Không tạo được mã đơn, vui lòng thử lại.');
 
     const result = await tx.query(
-      `INSERT INTO orders (order_code, user_id, customer_name, phone, address, delivery_note,
+      `INSERT INTO orders (order_code, user_id, customer_name, phone, customer_email, address, delivery_note,
          shipping_method, payment_method, voucher_code, subtotal, discount, shipping_fee, total)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [orderCode, user ? user.id : null, input.name, input.phone, input.address, input.deliveryNote,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [orderCode, user ? user.id : null, input.name, input.phone, input.email, input.address, input.deliveryNote,
         totals.shippingMethod, input.paymentMethod, voucher ? voucher.code : null,
         totals.subtotal, totals.discount, totals.shippingFee, totals.total]
     );
@@ -265,7 +269,7 @@ async function listOrdersForUser(userId) {
  */
 async function changeStatus(code, toStatus, { userId = null, note = null } = {}) {
   v.oneOf(toStatus, 'Trạng thái', Object.keys(STATUS_LABELS));
-  return db.withTransaction(async (tx) => {
+  const updated = await db.withTransaction(async (tx) => {
     const rows = await tx.query('SELECT * FROM orders WHERE order_code = ? FOR UPDATE', [code]);
     if (!rows.length) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
     const order = rows[0];
@@ -306,6 +310,9 @@ async function changeStatus(code, toStatus, { userId = null, note = null } = {})
     );
     return getOrderByCode(code, tx);
   });
+  // Thư báo khách chạy nền sau khi đã lưu xong; lỗi gửi thư không ảnh hưởng việc đổi trạng thái
+  customerMail.onStatusChanged(updated);
+  return updated;
 }
 
 module.exports = {

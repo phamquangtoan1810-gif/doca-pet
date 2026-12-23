@@ -99,6 +99,17 @@ Cách hoạt động:
 - Mọi chữ khách nhập (tên, địa chỉ, ghi chú) đều được mã hóa trước khi đưa vào thư. Ký tự xuống dòng bị bỏ khỏi tiêu đề, nên khách không chèn được thêm người nhận.
 - Khi chạy kiểm thử (`NODE_ENV=test`), máy chủ không gửi thư thật. Thư được giữ trong bộ nhớ để bài kiểm thử đọc lại (TC-81 và kiểm thử giao diện).
 
+**Thư báo trạng thái đơn cho khách**
+
+Ở trang thanh toán có ô **Email (không bắt buộc)**. Khách đã đăng nhập thì ô này tự điền email tài khoản, khách sửa hoặc xóa được. Khách có nhập email thì máy chủ gửi thư khi đơn **được nhận**, **được xác nhận**, **đang giao**, **đã giao** và **bị hủy** (kể cả khi khách tự hủy hoặc nhân viên đổi trạng thái hàng loạt). Bước "Bếp đang chuẩn bị" không gửi thư để khách không nhận quá nhiều thư cho một đơn.
+
+- Chỉ cần `SMTP_*`, không cần `ORDER_NOTIFY_EMAILS`. Muốn tắt riêng thư cho khách thì đặt `CUSTOMER_ORDER_EMAILS=false`.
+- Thư có mã đơn, trạng thái, cách giao, cách thanh toán, từng món, tổng tiền và nút **Xem đơn hàng** mở trang tra cứu (khách nhập số điện thoại để mở đơn). Thư **không** ghi địa chỉ và số điện thoại, để nếu khách gõ nhầm email thì người nhận nhầm không biết nhà khách ở đâu.
+- Phải đặt `SITE_URL` thì thư mới có nút Xem đơn hàng. Chưa đặt thì thư chỉ hướng dẫn khách vào trang Tra cứu đơn, không gửi link `localhost`.
+- Điền `SHOP_EMAIL` thì khách bấm Trả lời sẽ gửi về địa chỉ này; điền `SHOP_HOTLINE` thì thư ghi số hotline để khách liên hệ.
+- Giống email báo đơn mới: thư gửi nền sau khi đơn đã lưu, gửi lỗi chỉ ghi log kèm mã đơn, không làm hỏng việc đổi trạng thái.
+- Trên bản demo Render (gói Free chặn SMTP) thư không gửi được; xem thử trên máy cá nhân.
+
 Cấu hình `SMTP_*` này cũng dùng cho chức năng **quên mật khẩu** của khách (thư có link đặt lại mật khẩu). Chức năng đó chỉ cần `SMTP_*`, không cần `ORDER_NOTIFY_EMAILS`. Chưa cấu hình thì trang Quên mật khẩu báo khách liên hệ cửa hàng. Khi chạy thật, nhớ đặt `SITE_URL` để link trong thư trỏ đúng tên miền.
 
 Thư viện thêm vào: `nodemailer` (bản 10, không kéo thêm thư viện con, `npm audit` báo 0 lỗ hổng). Tự viết giao thức SMTP và TLS thì dễ sai, nên dùng thư viện này.

@@ -20,6 +20,7 @@ Số tiền cuối cùng do hệ thống tính lại theo giá hiện hành lúc
 Chọn VietQR thì trang theo dõi đơn hiện mã QR có sẵn số tiền và nội dung chuyển khoản là mã đơn. Giữ nguyên nội dung để cửa hàng đối chiếu. Cửa hàng xác nhận thủ công nên trạng thái "Đã thanh toán" có thể cập nhật sau vài giờ.
 
 ### Theo dõi và hủy đơn
+- Nếu nhập email ở trang thanh toán (không bắt buộc), bạn nhận thư khi cửa hàng nhận đơn, xác nhận đơn, bắt đầu giao, giao xong hoặc khi đơn bị hủy. Bấm **Xem đơn hàng** trong thư rồi nhập số điện thoại nhận hàng để xem đơn. Không thấy thư thì xem cả mục Spam.
 - Vào **Tra cứu đơn** (`tracking.html`), nhập mã đơn và số điện thoại đã dùng khi đặt.
 - Khi đơn còn "Chờ xác nhận", có nút **Hủy đơn này**. Đơn đã xác nhận thì liên hệ cửa hàng để hủy.
 
@@ -56,6 +57,8 @@ Doanh thu (không tính đơn hủy), số đơn, giá trị trung bình, số �
 
 ### Xử lý đơn hàng
 Nếu cửa hàng đã bật email báo đơn mới (xem `docs/05`, mục 2), mỗi đơn mới có một thư gửi tới hộp thư của cửa hàng, tiêu đề dạng *Đơn mới DC… · tổng tiền · tên khách*. Bấm **Mở đơn trong trang quản trị** trong thư: trang quản trị mở mục Đơn hàng và tìm sẵn mã đơn đó (cần đăng nhập nếu chưa đăng nhập). Email chỉ để báo. Nếu thư không tới, đơn vẫn có trong trang quản trị.
+
+Khách có nhập email khi đặt hàng thì chi tiết đơn ghi email ở dòng **Email**. Mỗi lần bạn chuyển đơn sang Đã xác nhận, Đang giao, Đã giao hoặc Hủy, khách tự nhận thư báo; bước Bếp đang chuẩn bị không gửi thư. Vì vậy hãy đổi trạng thái đúng lúc thật sự làm việc đó.
 
 1. Vào **Đơn hàng**, chọn tab **Chờ xác nhận**.
 2. Bấm vào một đơn để xem chi tiết.
