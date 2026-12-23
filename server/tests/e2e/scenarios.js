@@ -842,6 +842,71 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
   });
 }
 
+// In phiếu giao, chọn nhiều đơn đổi trạng thái, báo đơn mới (tiếp nối phiên quản trị của adminPanel)
+async function adminOrderTools({ b, check, shot, sleep }) {
+  const newOrder = (name) => b.evaluate(`(async () => {
+    const prods = await DocaApi.get("/api/products");
+    const v = prods.products[0].variants[0];
+    const o = await DocaApi.post("/api/orders", { customer: { name: ${JSON.stringify(name)}, phone: "0907000111", address: "5 Đường Thử", district: "Quận 1", city: "TP. Hồ Chí Minh" }, items: [{ variantId: v.id, quantity: 2 }], paymentMethod: "cod", shippingMethod: "express" });
+    return o.orderId;
+  })()`);
+  const codes = [];
+  await check('Báo đơn mới: có đơn khi đang mở trang quản trị thì hiện khung báo và số trên tiêu đề tab', async () => {
+    // Thêm ?tai-lai để trình duyệt tải lại hẳn trang (chỉ đổi #hash thì vẫn giữ các hàm kịch bản trước đã thay)
+    await b.go('/admin/?tai-lai=1#orders', 'quản trị - báo đơn');
+    // Lần hỏi đầu tiên xong thì số đơn chờ trên menu hiện ra
+    await b.waitFor('!document.getElementById("admShell").hidden && !document.getElementById("navPending").hidden');
+    codes.push(await newOrder('Khách Báo Đơn A'));
+    await sleep(5200); // quay lại tab sau hơn 5 giây thì trang hỏi lại ngay
+    await b.evaluate('window.dispatchEvent(new Event("focus"))');
+    await b.waitFor(`!document.getElementById("admNotice").hidden && document.getElementById("admNoticeText").textContent.includes(${JSON.stringify(codes[0])})`);
+    const title = await b.evaluate('document.title');
+    if (!title.startsWith('(1) ')) throw new Error('tiêu đề: ' + title);
+    await shot('16-admin-bao-don-moi');
+    await b.evaluate('document.getElementById("admNoticeView").click()');
+    await b.waitFor('document.getElementById("admNotice").hidden && document.querySelector("#orderTabs .is-active").dataset.status === "pending" && !document.title.startsWith("(")');
+    return title;
+  });
+  await check('Chọn nhiều đơn: xác nhận hàng loạt; đơn sai quy trình được báo lại và vẫn đang chọn', async () => {
+    codes.push(await newOrder('Khách Báo Đơn B'));
+    await b.evaluate('location.hash = "#dashboard"');
+    await sleep(200);
+    await b.evaluate('location.hash = "#orders"');
+    await b.waitFor(codes.map((c) => `!!document.querySelector('#orderList [data-select="${c}"]')`).join(' && '));
+    await b.evaluate(`${JSON.stringify(codes)}.forEach((c) => document.querySelector('#orderList [data-select="' + c + '"]').click())`);
+    await b.waitFor('!document.getElementById("orderBulk").hidden && document.getElementById("bulkCount").textContent === "Đã chọn 2 đơn"');
+    if (await b.evaluate('document.getElementById("admDialog").open')) throw new Error('bấm ô chọn lại mở chi tiết đơn');
+    await shot('17-admin-chon-nhieu-don');
+    await b.evaluate('window.confirm = () => true; document.querySelector("#orderBulk [data-bulk=confirmed]").click()');
+    await b.waitFor('/Đã chuyển 2 đơn/.test(document.getElementById("admFlash").textContent) && document.getElementById("orderBulk").hidden');
+    // Từ "Đã xác nhận" không nhảy thẳng sang "Đang giao" được
+    await b.evaluate('document.querySelector("#orderTabs [data-status=\'\']").click()');
+    await b.waitFor(codes.map((c) => `!!document.querySelector('#orderList [data-select="${c}"]')`).join(' && '));
+    await b.evaluate(`${JSON.stringify(codes)}.forEach((c) => document.querySelector('#orderList [data-select="' + c + '"]').click())`);
+    await b.evaluate('document.querySelector("#orderBulk [data-bulk=shipping]").click()');
+    await b.waitFor('/2 đơn không chuyển được/.test(document.getElementById("admFlash").textContent)');
+    const left = await b.evaluate('document.getElementById("bulkCount").textContent');
+    if (left !== 'Đã chọn 2 đơn') throw new Error('sau khi lỗi: ' + left);
+    return 'xác nhận 2 đơn; chuyển sai quy trình bị từ chối, vẫn chọn ' + left.replace('Đã chọn ', '');
+  });
+  await check('In phiếu giao: nút In mở trang phiếu, mỗi đơn một phiếu, ghi số tiền thu hộ', async () => {
+    await b.evaluate('window.__opened = []; window.open = (u) => { window.__opened.push(u); return {}; }; document.getElementById("bulkPrint").click()');
+    const url = await b.evaluate('window.__opened[0] || ""');
+    if (!url.startsWith('/admin/print.html?codes=') || !url.endsWith('&auto=1')) throw new Error('url ' + url);
+    await b.go(url.replace('&auto=1', ''), 'in phiếu');
+    await b.waitFor('document.querySelectorAll(".pr-slip").length === 2');
+    const r = await b.evaluate(`({
+      codes: [...document.querySelectorAll(".pr-slip")].map((s) => s.dataset.order),
+      cod: [...document.querySelectorAll(".pr-collect.is-cod strong")].map((x) => x.textContent),
+      checks: document.querySelectorAll(".pr-slip .pr-check").length,
+      printable: !document.getElementById("prPrint").disabled
+    })`);
+    if (r.codes.join() !== codes.join() || r.cod.length !== 2 || !r.printable) throw new Error(JSON.stringify(r));
+    await shot('18-phieu-giao-hang', { fullPage: true });
+    return r.codes.join(', ') + ' · thu hộ ' + r.cod.join(', ');
+  });
+}
+
 async function mobile({ b, check, shot, sleep }) {
   await b.viewport(390, 844, true);
   for (const [url, name, ready] of [
@@ -897,4 +962,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, mobile];
+module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, mobile];

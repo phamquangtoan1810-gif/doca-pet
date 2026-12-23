@@ -1,0 +1,55 @@
+/* DOCA PET — Phiếu giao hàng khổ A5 dọc (public/admin/print.js). Trên màn hình mỗi phiếu là một tờ giấy. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #E9E9E9; color: #111; font: 13px/1.45 Arial, "Helvetica Neue", sans-serif; }
+
+.pr-toolbar {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 20px; background: #fff; border-bottom: 1px solid #D6D6D6;
+}
+.pr-hint { color: #666; flex: 1; }
+.pr-btn { min-height: 36px; padding: 0 16px; border: 1px solid #BDBDBD; border-radius: 6px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.pr-btn.primary { background: #111; border-color: #111; color: #fff; }
+.pr-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.pr-message { margin: 16px auto 0; max-width: 148mm; padding: 10px 14px; background: #FDECEA; color: #B42318; border-radius: 6px; }
+
+.pr-slip {
+  width: 148mm; min-height: 210mm; margin: 16px auto; padding: 10mm;
+  background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  display: flex; flex-direction: column; gap: 4mm;
+}
+.pr-head { display: flex; justify-content: space-between; gap: 6mm; padding-bottom: 3mm; border-bottom: 2px solid #111; }
+.pr-shop { display: block; font-size: 18px; }
+.pr-head small { display: block; color: #444; }
+.pr-code { text-align: right; }
+.pr-code span { display: block; font-size: 11px; letter-spacing: 0.08em; color: #444; }
+.pr-code strong { display: block; font-size: 20px; letter-spacing: 0.02em; }
+
+.pr-to { display: grid; gap: 1.5mm; }
+.pr-label { display: inline-block; min-width: 24mm; color: #555; }
+.pr-note { padding: 2mm 3mm; border: 1px dashed #111; }
+.pr-note .pr-label { display: block; font-weight: 700; color: #111; }
+
+.pr-items { width: 100%; border-collapse: collapse; }
+.pr-items th, .pr-items td { padding: 1.6mm 1.5mm; border-bottom: 1px solid #CFCFCF; text-align: left; vertical-align: top; }
+.pr-items th { font-size: 11px; color: #444; border-bottom: 1px solid #111; }
+.pr-items .num { text-align: right; white-space: nowrap; }
+.pr-items .pr-check { width: 7mm; font-size: 15px; line-height: 1; }
+.pr-items tfoot td { border-bottom: none; padding-top: 1mm; padding-bottom: 1mm; }
+.pr-items tr.pr-total td { font-weight: 700; font-size: 15px; border-top: 1px solid #111; }
+
+.pr-collect { padding: 3mm 4mm; border: 2px solid #111; font-weight: 700; text-align: center; }
+.pr-collect.is-cod { display: flex; justify-content: space-between; align-items: baseline; text-align: left; }
+.pr-collect.is-cod strong { font-size: 22px; }
+.pr-collect.is-alert { border-style: dashed; }
+
+.pr-sign { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; text-align: center; font-size: 11px; color: #444; }
+.pr-sign div { padding-top: 16mm; border-bottom: 1px dotted #888; }
+
+@page { size: A5 portrait; margin: 0; }
+@media print {
+  body { background: #fff; }
+  .pr-toolbar, .pr-message { display: none; }
+  .pr-slip { margin: 0; box-shadow: none; width: 148mm; height: 210mm; min-height: 0; break-after: page; overflow: hidden; }
+  .pr-slip:last-child { break-after: auto; }
+}
