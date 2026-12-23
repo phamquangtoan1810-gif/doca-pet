@@ -6,6 +6,7 @@
 const crypto = require('crypto');
 const db = require('../db');
 const pricing = require('./pricing');
+const stock = require('./stock');
 const { HttpError } = require('../utils/http-error');
 const v = require('../utils/validate');
 // Dùng chung với trình duyệt để hai bên cùng một quy tắc khu vực giao
@@ -117,13 +118,17 @@ async function createOrder(body, user) {
     const needed = new Map();
     for (const line of input.lines) needed.set(line.variantId, (needed.get(line.variantId) || 0) + line.quantity);
 
+    // Hàng đã quá hạn dùng còn trong kho thì không bán
+    const today = stock.todayVN();
+    const expired = await stock.expiredQtyByVariant(tx, variantIds, { today, forUpdate: true });
     for (const [variantId, qty] of needed) {
       const row = variants.get(variantId);
       if (!row || !row.is_active || !row.product_active) {
         throw new HttpError(409, 'Có sản phẩm trong giỏ đã ngừng bán. Vui lòng xóa khỏi giỏ và thử lại.');
       }
-      if (row.stock < qty) {
-        throw new HttpError(409, `"${row.name} – ${row.label}" chỉ còn ${row.stock} sản phẩm.`);
+      const sellable = Math.max(0, row.stock - (expired.get(variantId) || 0));
+      if (sellable < qty) {
+        throw new HttpError(409, `"${row.name} – ${row.label}" chỉ còn ${sellable} sản phẩm.`);
       }
     }
 
@@ -173,6 +178,7 @@ async function createOrder(body, user) {
     }
 
     for (const [variantId, qty] of needed) {
+      await stock.allocateForOrder(tx, orderId, variantId, qty, today);
       await tx.query('UPDATE product_variants SET stock = stock - ? WHERE id = ?', [qty, variantId]);
       await tx.query(
         `INSERT INTO inventory_logs (variant_id, change_qty, stock_after, reason, order_id, user_id)
@@ -288,6 +294,7 @@ async function changeStatus(code, toStatus, { userId = null, note = null } = {})
           [it.variant_id, Number(it.qty), after.stock, order.id, userId]
         );
       }
+      await stock.restoreForOrder(tx, order.id);
       if (order.voucher_code) {
         await tx.query('UPDATE vouchers SET used_count = GREATEST(used_count - 1, 0) WHERE code = ?', [order.voucher_code]);
       }
