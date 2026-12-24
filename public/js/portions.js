@@ -1,9 +1,12 @@
 /**
  * DOCA PET — Logic ước lượng khẩu phần hằng ngày theo Chó / Mèo, cân nặng, thể trạng & vận động
- * Kết hợp gợi ý các món phù hợp từ kho 100 sản phẩm.
+ * Kết hợp gợi ý thức ăn phù hợp trong hàng đang bán.
  */
 (function (global) {
   'use strict';
+
+  // kcal / 100 g dùng để đổi năng lượng ra số gram (mức phổ biến, xem calculatePortion)
+  var PORTION_KCAL = { pate: 90, hat: 370 };
 
   var CONDITION_MULTIPLIER = {
     cho: {
@@ -56,7 +59,7 @@
     var weightKg = Number.isFinite(rawWeight) ? Math.max(0.4, Math.min(80, rawWeight)) : (species === 'meo' ? 4 : 8);
     var condition = CONDITION_MULTIPLIER[species][params.condition] ? params.condition : 'can-doi';
     var activity = ACTIVITY_MULTIPLIER[species][params.activity] ? params.activity : 'vua';
-    var dietStyle = params.dietStyle || 'pate'; // 'pate' | 'mix' | 'hat-say'
+    var dietStyle = params.dietStyle || 'pate'; // 'pate' (pate, thức ăn ướt) | 'mix' | 'hat-say' (hạt khô)
     var concern = params.concern || ''; // '', 'ken-an', 'luoi-uong-nuoc', 'tieu-hoa', 'long-da'
 
     // Năng lượng nghỉ cơ bản (RER)
@@ -70,9 +73,11 @@
 
     var dailyKcal = Math.round(rer * factor);
 
-    // Mật độ năng lượng trung bình mỗi 100g theo dòng món DOCA PET
-    var PATE_KCAL_PER_100G = 118;
-    var HAT_KCAL_PER_100G = 396;
+    // Mật độ năng lượng phổ biến mỗi 100 g (không phải số của một hãng cụ thể):
+    // pate lon, túi, khay khoảng 80–110 kcal; hạt khô khoảng 350–400 kcal. Lấy mức giữa.
+    // Mỗi hãng một khác nên trang ghi rõ: ưu tiên bảng cho ăn in trên bao bì.
+    var PATE_KCAL_PER_100G = PORTION_KCAL.pate;
+    var HAT_KCAL_PER_100G = PORTION_KCAL.hat;
 
     var pateGrams = 0;
     var hatGrams = 0;
@@ -82,7 +87,7 @@
     } else if (dietStyle === 'hat-say') {
       hatGrams = Math.round((dailyKcal / HAT_KCAL_PER_100G) * 100);
     } else {
-      // Trộn 50% năng lượng Pate nấu chậm + 50% Hạt sấy lạnh
+      // Trộn 50% năng lượng từ pate + 50% từ hạt khô
       pateGrams = Math.round(((dailyKcal * 0.5) / PATE_KCAL_PER_100G) * 100);
       hatGrams = Math.round(((dailyKcal * 0.5) / HAT_KCAL_PER_100G) * 100);
     }
@@ -108,17 +113,17 @@
 
     // Ước lượng lượng nước cần nạp tổng cộng (ml/ngày) & lượng nước có sẵn trong đồ ăn
     var waterTargetMl = Math.round(weightKg * 55);
-    var moistureFromFoodMl = Math.round(pateGrams * 0.76 + hatGrams * 0.05);
+    var moistureFromFoodMl = Math.round(pateGrams * 0.78 + hatGrams * 0.1);
     var extraWaterMl = Math.max(40, waterTargetMl - moistureFromFoodMl);
 
-    // Tạo câu ghi chú thực tế từ bếp
+    // Ghi chú kèm kết quả
     var tips = [];
     if (species === 'meo' && dietStyle === 'hat-say') {
-      tips.push('Vì khẩu phần hoàn toàn là hạt khô sấy lạnh, bạn nên trộn thêm 1 gói súp thưởng hoặc ngâm chút nước ấm buổi chiều để mèo không thiếu nước.');
+      tips.push('Khẩu phần toàn hạt khô có rất ít nước: nên thêm một bữa pate hoặc một thanh súp thưởng mỗi ngày, và đặt vài bát nước quanh nhà để mèo uống thêm.');
     } else if (dietStyle === 'pate') {
-      tips.push('Ăn pate tươi đã cấp khoảng ' + moistureFromFoodMl + 'ml nước mỗi ngày — rất hợp cho mèo hoặc chó ít chịu uống nước lọc.');
+      tips.push('Pate lon, túi đã cấp khoảng ' + moistureFromFoodMl + ' ml nước mỗi ngày, hợp với bé ít chịu uống nước.');
     } else {
-      tips.push('Cách chia gọn: buổi sáng ăn ' + hatGrams + 'g hạt sấy lạnh cho sạch răng, buổi chiều ăn ' + pateGrams + 'g pate ấm để bù nước.');
+      tips.push('Cách chia gọn: buổi sáng ăn ' + hatGrams + ' g hạt khô, buổi chiều ăn ' + pateGrams + ' g pate để bù nước.');
     }
 
     if (condition === 'thua-can') {
@@ -162,7 +167,7 @@
   }
 
   /**
-   * Chấm điểm và đề xuất 4 món phù hợp nhất từ kho 100 món.
+   * Chấm điểm và đề xuất 4 món phù hợp nhất trong hàng đang bán.
    */
   function recommendProducts(criteria) {
     var catalog = (global.DocaCatalog && global.DocaCatalog.products) || [];
@@ -237,6 +242,7 @@
 
   global.DocaPortions = {
     calculate: calculatePortion,
+    kcal: PORTION_KCAL,
     recommendProducts: recommendProducts
   };
 })(window);

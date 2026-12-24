@@ -385,7 +385,7 @@ async function listing({ b, check, shot, sleep }) {
     const title = await b.evaluate('document.getElementById("listingTitle").textContent');
     const chips = await b.evaluate('document.querySelectorAll("#activeFilters .chip").length');
     const checked = await b.evaluate('document.querySelector(\'input[name="category"][value="pate"]\').checked && document.querySelector(\'input[name="pet"][value="cat"]\').checked');
-    if (title !== 'Pate nấu chậm cho mèo' || chips !== 4 || !checked) throw new Error(`tiêu đề "${title}", ${chips} chip, ô lọc ${checked}`);
+    if (title !== 'Pate & thức ăn ướt cho mèo' || chips !== 4 || !checked) throw new Error(`tiêu đề "${title}", ${chips} chip, ô lọc ${checked}`);
     const prices = await b.evaluate('[...document.querySelectorAll("#collectionsGrid .price-now")].map(e => Number(e.textContent.replace(/\\D/g, "")))');
     if (prices.some((v) => v > 100000)) throw new Error('có giá vượt 100.000đ: ' + prices.join(','));
     await shot('13-danh-sach-loc');
