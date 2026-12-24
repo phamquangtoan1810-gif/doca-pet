@@ -1,5 +1,6 @@
 /**
- * Nạp dữ liệu ban đầu: danh mục, 100 món + 26 sản phẩm mẫu, mã giảm giá, tài khoản quản trị.
+ * Nạp dữ liệu ban đầu: danh mục, 100 món + 26 sản phẩm mẫu, hàng thật của cửa hàng (Freshtrino và
+ * 50 món theo ảnh cửa hàng, xem shop-products.js), mã giảm giá, tài khoản quản trị.
  * Chạy lại nhiều lần không sinh dữ liệu trùng (dùng INSERT ... ON DUPLICATE KEY UPDATE).
  * Tồn kho chỉ đặt khi tạo biến thể mới, chạy lại seed KHÔNG ghi đè tồn kho đang có.
  *
@@ -14,6 +15,7 @@ const { hashPassword } = require('../../src/utils/password');
 const catalog = require('./catalog-data');
 const accessories = require('./accessories');
 const freshtrino = require('./freshtrino');
+const shopProducts = require('./shop-products');
 const { migrate } = require('../migrate');
 
 const INITIAL_STOCK = 50;
@@ -28,6 +30,7 @@ const CATEGORIES = [
   { slug: 'bat-binh', name: 'Bát & bình nước', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 11, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
   { slug: 'nem-nha', name: 'Nệm, nhà & chuồng', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 12, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
   { slug: 'van-chuyen', name: 'Balo & túi vận chuyển', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 13, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
+  { slug: 'quan-ao', name: 'Quần áo', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 14 },
   { slug: 'cat-ve-sinh', name: 'Cát vệ sinh', isFood: 0, group: 'Vệ sinh', sort: 20, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
   { slug: 'khay-ta', name: 'Khay, tã & túi vệ sinh', isFood: 0, group: 'Vệ sinh', sort: 21, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
   { slug: 'cham-soc', name: 'Tắm & vệ sinh', isFood: 0, group: 'Vệ sinh', sort: 22, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
@@ -115,6 +118,9 @@ async function seed() {
   for (const p of freshtrino) await upsertProduct(categoryIds, p);
   const groupOf = {};
   for (const c of CATEGORIES) groupOf[c.slug] = c.group;
+  const fallbackOf = (slug) => `assets/fallback/${FALLBACK_BY_CATEGORY[slug] || FALLBACK_BY_GROUP[groupOf[slug]] || (groupOf[slug] ? 'do-dung' : slug)}.svg`;
+  // Hàng thật theo ảnh cửa hàng (giá tạm theo thị trường, xem shop-products.js và docs/09)
+  for (const p of shopProducts) await upsertProduct(categoryIds, { ...p, fallbackImage: fallbackOf(p.category) });
   for (const a of accessories) {
     const fallback = `assets/fallback/${FALLBACK_BY_CATEGORY[a.category] || FALLBACK_BY_GROUP[groupOf[a.category]] || 'do-dung'}.svg`;
     await upsertProduct(categoryIds, {
