@@ -20,6 +20,11 @@ const { migrate } = require('../migrate');
 
 const INITIAL_STOCK = 50;
 
+// Từ 25/12/2026 web chỉ bán hàng thật của cửa hàng: 100 món bếp tự nấu (catalog-data.js) và 26 sản phẩm mẫu
+// (accessories.js) vẫn nạp vào CSDL để đơn cũ và báo cáo còn tra được, nhưng để ẩn (is_active = 0).
+// Muốn hiện lại một món: trang quản trị → Sản phẩm và giá → bật lại.
+const HIDE_OLD_PRODUCTS = true;
+
 const CATEGORIES = [
   { slug: 'pate', name: 'Pate nấu chậm', isFood: 1, sort: 1 },
   { slug: 'hat-say', name: 'Hạt sấy lạnh', isFood: 1, sort: 2 },
@@ -130,6 +135,11 @@ async function seed() {
       image: a.image || fallback,
       variants: a.variants
     });
+  }
+
+  if (HIDE_OLD_PRODUCTS) {
+    const oldCodes = catalog.products.map((p) => p.id).concat(accessories.map((a) => a.code));
+    await db.query('UPDATE products SET is_active = 0, is_featured = 0, in_strip = 0 WHERE code IN (?)', [oldCodes]);
   }
 
   // Sau khi sản phẩm đã chuyển sang danh mục con, ẩn danh mục cũ không còn món nào

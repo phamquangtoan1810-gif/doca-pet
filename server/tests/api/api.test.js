@@ -39,7 +39,7 @@ const customer = { name: 'Khách Kiểm Thử', phone: '0908123456', address: '1
 test.before(async () => {
   await initDatabase({ reset: true });
   await seed();
-  const res = await request(app).get('/api/products/dp-001');
+  const res = await request(app).get('/api/products/dp-144');
   product = res.body;
   variant = product.variants[0];
 });
@@ -48,9 +48,12 @@ test.after(async () => {
   await db.pool.end();
 });
 
-test('TC-01 danh sách sản phẩm trả về 181 món kèm biến thể và tồn kho', async () => {
+test('TC-01 danh sách sản phẩm trả về 55 món hàng thật kèm biến thể và tồn kho, món cũ và món mẫu bị ẩn', async () => {
   const res = await request(app).get('/api/products').expect(200);
-  assert.equal(res.body.products.length, 181);
+  assert.equal(res.body.products.length, 55);
+  const codes = res.body.products.map((p) => p.id);
+  assert.ok(!codes.includes('dp-001') && !codes.includes('dp-101'), 'món bếp cũ và món mẫu không còn bán');
+  assert.ok(res.body.products.every((p) => !p.isSample));
   assert.ok(res.body.products[0].variants[0].id);
   assert.equal(typeof res.body.products[0].variants[0].stock, 'number');
   assert.equal(res.body.categories.length, 17);
@@ -77,7 +80,7 @@ test('TC-04 nâng cấp CSDL cũ: thêm bảng, cột còn thiếu, chạy lại
   await db.query('DROP TABLE user_addresses');
   assert.deepEqual(await migrate(db.query), ['user_addresses', 'product_variants.compare_at_price']);
   assert.deepEqual(await migrate(db.query), []);
-  await request(app).get('/api/products/dp-001').expect(200);
+  await request(app).get('/api/products/dp-144').expect(200);
 });
 
 test('TC-02 sản phẩm không tồn tại trả 404', async () => {
@@ -400,13 +403,13 @@ function jsonLdOf(html) {
 
 test('TC-70 trang sản phẩm: máy chủ chèn tiêu đề, mô tả, canonical, Open Graph, JSON-LD (không có điểm đánh giá)', async () => {
   // Lấy dữ liệu mới nhất (các kiểm thử trước có đổi giá)
-  const product = (await request(app).get('/api/products/dp-001').expect(200)).body;
-  const res = await request(app).get('/product.html?id=dp-001').expect(200).expect('Content-Type', /html/);
+  const product = (await request(app).get('/api/products/dp-144').expect(200)).body;
+  const res = await request(app).get('/product.html?id=dp-144').expect(200).expect('Content-Type', /html/);
   const html = res.text;
   assert.match(html, new RegExp(`<title>${product.name} — DOCA PET</title>`));
   assert.equal((html.match(/<title>/g) || []).length, 1);
   assert.equal((html.match(/name="description"/g) || []).length, 1);
-  assert.match(html, /<link rel="canonical" href="http:\/\/127\.0\.0\.1:\d+\/product\.html\?id=dp-001">/);
+  assert.match(html, /<link rel="canonical" href="http:\/\/127\.0\.0\.1:\d+\/product\.html\?id=dp-144">/);
   assert.match(html, /<meta property="og:type" content="product">/);
   assert.doesNotMatch(html, /noindex/);
   const ld = jsonLdOf(html);
@@ -430,7 +433,7 @@ test('TC-70 trang sản phẩm: máy chủ chèn tiêu đề, mô tả, canonica
   assert.ok(html.includes(`<p class="pd-sku" id="detailSku">Mã sản phẩm: ${product.sku}</p>`));
   assert.match(html, new RegExp(`<img id="mainProductImg" src="${esc(product.image).replace(/[.?*+()[\]]/g, '\\$&')}" alt="[^"]+" width="800" height="800" fetchpriority="high">`));
   // Đường dẫn không đuôi .html cũng ra cùng nội dung
-  const short = await request(app).get('/product?id=dp-001').expect(200);
+  const short = await request(app).get('/product?id=dp-144').expect(200);
   assert.equal(jsonLdOf(short.text).sku, product.sku);
 });
 
@@ -442,19 +445,27 @@ test('TC-71 trang sản phẩm: mã sai trả 404 + noindex; hàng mẫu có noi
   assert.match(missing.text, /id="detailTitle">Đang tải sản phẩm…</);
   await request(app).get('/product.html').expect(404);
 
-  const sample = await request(app).get('/product.html?id=dp-101').expect(200);
-  assert.match(sample.text, /<meta name="robots" content="noindex">/);
-
-  const [row] = await db.query('SELECT short_desc FROM products WHERE code = ?', ['dp-002']);
-  await db.query('UPDATE products SET short_desc = ? WHERE code = ?', ['Món "đặc biệt" </script><script>alert(1)</script> & ngon', 'dp-002']);
+  // Món mẫu đang ẩn: bật tạm để kiểm tra trang hàng mẫu có noindex
+  await db.query("UPDATE products SET is_active = 1 WHERE code = 'dp-101'");
   try {
-    const html = (await request(app).get('/product.html?id=dp-002').expect(200)).text;
+    const sample = await request(app).get('/product.html?id=dp-101').expect(200);
+    assert.match(sample.text, /<meta name="robots" content="noindex">/);
+  } finally {
+    await db.query("UPDATE products SET is_active = 0 WHERE code = 'dp-101'");
+  }
+  // Món đã ẩn thì trang chi tiết trả 404
+  await request(app).get('/product.html?id=dp-001').expect(404);
+
+  const [row] = await db.query('SELECT short_desc FROM products WHERE code = ?', ['dp-145']);
+  await db.query('UPDATE products SET short_desc = ? WHERE code = ?', ['Món "đặc biệt" </script><script>alert(1)</script> & ngon', 'dp-145']);
+  try {
+    const html = (await request(app).get('/product.html?id=dp-145').expect(200)).text;
     assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
     assert.match(html, /content="Món &quot;đặc biệt&quot; &lt;\/script&gt;/);
     assert.match(html, /id="detailSubtitle">Món &quot;đặc biệt&quot; &lt;\/script&gt;&lt;script&gt;alert\(1\)/);
     assert.match(jsonLdOf(html).description, /<\/script><script>alert\(1\)/, 'JSON-LD vẫn đọc ra đúng nội dung gốc');
   } finally {
-    await db.query('UPDATE products SET short_desc = ? WHERE code = ?', [row.short_desc, 'dp-002']);
+    await db.query('UPDATE products SET short_desc = ? WHERE code = ?', [row.short_desc, 'dp-145']);
   }
 });
 
@@ -462,7 +473,7 @@ test('TC-72 sitemap.xml: có trang công khai, danh mục, sản phẩm đang b�
   const res = await request(app).get('/sitemap.xml').expect(200).expect('Content-Type', /xml/);
   const xml = res.text;
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert.ok(locs.some((l) => l.endsWith('/product.html?id=dp-001')));
+  assert.ok(locs.some((l) => l.endsWith('/product.html?id=dp-144')));
   assert.ok(locs.some((l) => l.endsWith('/collections.html?category=pate')));
   assert.ok(locs.some((l) => l.endsWith('/khau-phan.html')));
   assert.ok(!locs.some((l) => /dp-10[1-6]/.test(l)), 'không có hàng mẫu');
@@ -513,7 +524,7 @@ async function insertReportOrders() {
   const [a] = await db.query("SELECT id FROM orders WHERE order_code = 'RPT-A'");
   await db.query(
     `INSERT INTO order_items (order_id, product_code, product_name, variant_label, unit_price, quantity, line_total)
-     VALUES (?, 'dp-001', 'Món kiểm thử báo cáo', '500g', 100000, 2, 200000)`,
+     VALUES (?, 'dp-144', 'Món kiểm thử báo cáo', '500g', 100000, 2, 200000)`,
     [a.id]
   );
 }
@@ -528,7 +539,7 @@ test('TC-75 báo cáo doanh thu: tính theo ngày giờ Việt Nam, không tính
     completedRevenue: 210000, paidRevenue: 210000, averageOrder: 155000
   });
   assert.deepEqual(one.byPayment.map((p) => [p.method, p.orders, p.revenue]), [['vietqr', 1, 210000], ['cod', 1, 100000]]);
-  assert.deepEqual(one.topProducts, [{ code: 'dp-001', name: 'Món kiểm thử báo cáo', quantity: 2, revenue: 200000 }]);
+  assert.deepEqual(one.topProducts, [{ code: 'dp-144', name: 'Món kiểm thử báo cáo', quantity: 2, revenue: 200000 }]);
 
   const prev = (await admin.get('/api/admin/reports/revenue').query({ from: '2020-03-09', to: '2020-03-09' }).expect(200)).body;
   assert.equal(prev.summary.orders, 1, 'đơn 0h30 sáng 10/03 không bị tính sang 09/03');
@@ -603,13 +614,13 @@ test('TC-79 nén gzip: danh sách sản phẩm và trang chi tiết được né
   const gz = await request(app).get('/api/products').set('Accept-Encoding', 'gzip').expect(200);
   assert.equal(gz.headers['content-encoding'], 'gzip');
   assert.match(gz.headers.vary, /Accept-Encoding/);
-  assert.equal(gz.body.products.length, 181, 'giải nén ra đúng dữ liệu');
+  assert.equal(gz.body.products.length, 55, 'giải nén ra đúng dữ liệu');
 
   const plain = await request(app).get('/api/products').set('Accept-Encoding', 'identity').expect(200);
   assert.equal(plain.headers['content-encoding'], undefined);
-  assert.equal(plain.body.products.length, 181);
+  assert.equal(plain.body.products.length, 55);
 
-  const page = await request(app).get('/product.html?id=dp-001').set('Accept-Encoding', 'gzip').expect(200);
+  const page = await request(app).get('/product.html?id=dp-144').set('Accept-Encoding', 'gzip').expect(200);
   assert.equal(page.headers['content-encoding'], 'gzip');
   assert.match(page.text, /<title>[^<]*Pate/);
 

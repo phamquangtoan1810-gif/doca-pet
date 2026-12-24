@@ -901,7 +901,7 @@
   }
 
   // ==================== SẢN PHẨM ====================
-  const productsState = { q: '', category: '', showHidden: true, list: [], categories: [] };
+  const productsState = { q: '', category: '', showHidden: false, list: [], categories: [] };
 
   function renderProducts() {
     actions.innerHTML = '<button type="button" class="btn primary" id="newProduct">+ Thêm sản phẩm</button>';

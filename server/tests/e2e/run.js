@@ -44,6 +44,7 @@ const SHOTS = path.join(__dirname, 'shots');
   const ctx = {
     b: browser,
     sleep,
+    db,
     admin: { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD },
     shot: (name, opts) => browser.shot(path.join(SHOTS, name + '.png'), opts),
     async check(name, fn) {

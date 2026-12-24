@@ -39,8 +39,8 @@ const PAGES = [
   ['trang-chu', '/index.html', '#homePicks .p-card', 'public'],
   ['thuc-don', '/collections.html', '#collectionsGrid .p-card', 'public'],
   ['thuc-don-pate', '/collections.html?category=pate', '#collectionsGrid .p-card', 'public'],
-  ['chi-tiet', '/product.html?id=dp-001', '#weightOptions .variant-pill', 'public'],
-  ['chi-tiet-phu-kien', '/product.html?id=dp-101', '#weightOptions .variant-pill', 'noindex'],
+  ['chi-tiet', '/product.html?id=dp-144', '#weightOptions .variant-pill', 'public'],
+  ['chi-tiet-phu-kien', '/product.html?id=dp-161', '#weightOptions .variant-pill', 'public'],
   ['khau-phan', '/khau-phan.html', '#portionRecs .p-card', 'public'],
   ['huong-dan', '/huong-dan.html', 'main', 'public'],
   ['gioi-thieu', '/about.html', 'main', 'public'],
@@ -284,10 +284,10 @@ const PERF_INIT = `
 
   // ---- Chuẩn bị dữ liệu: một đơn hàng, một khách có địa chỉ ----
   await b.go('/index.html', 'chuẩn bị');
-  await b.waitFor('window.DocaCatalog && DocaCatalog.getById && DocaCatalog.getById("dp-001")', 15000).catch(() => {});
+  await b.waitFor('window.DocaCatalog && DocaCatalog.getById && DocaCatalog.getById("dp-144")', 15000).catch(() => {});
   const prep = await b.evaluate(`(async () => {
     const prods = await DocaApi.get("/api/products");
-    const v = prods.products.find((p) => p.id === "dp-001").variants[0];
+    const v = prods.products.find((p) => p.id === "dp-144").variants[0];
     await DocaApi.post("/api/auth/register", { fullName: "Khách Rà Soát", email: "khach.rasoat@example.com", phone: "0907111222", password: "KhachRaSoat123" });
     const o = await DocaApi.post("/api/orders", { customer: { name: "Khách Rà Soát", phone: "0907111222", address: "12 Lê Lợi", district: "Quận 1", city: "TP. Hồ Chí Minh" }, items: [{ variantId: v.id, quantity: 2 }], paymentMethod: "cod", shippingMethod: "standard" });
     await DocaApi.post("/api/account/addresses", { recipientName: "Khách Rà Soát", phone: "0907111222", street: "12 Lê Lợi", district: "Quận 1", city: "TP. Hồ Chí Minh" });
@@ -303,7 +303,7 @@ const PERF_INIT = `
     await b.evaluate(`DocaApi.post("/api/auth/logout").catch(() => {}).then(() => DocaApi.post("/api/auth/login", ${JSON.stringify(cred)}))`);
   }
   async function fillCart() {
-    await b.go('/product.html?id=dp-002', 'thêm giỏ');
+    await b.go('/product.html?id=dp-145', 'thêm giỏ');
     await b.waitFor('!!document.getElementById("addToCartDetailBtn")');
     await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
     await sleep(500);
