@@ -74,7 +74,7 @@ async function motionEffects({ b, check, shot, sleep }) {
     await b.evaluate('document.querySelector(".nav-mega-btn").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
     const closed = await b.evaluate('document.getElementById("navMegaPanel").hidden && document.activeElement === document.querySelector(".nav-mega-btn")');
     const cols = await b.evaluate('document.querySelectorAll("#navMegaPanel .nav-mega-col").length');
-    if (items !== 11 || cols !== 4 || !closed) throw new Error(`mục ${items}, nhóm ${cols}, đóng ${closed}`);
+    if (items !== 12 || cols !== 4 || !closed) throw new Error(`mục ${items}, nhóm ${cols}, đóng ${closed}`);
     return `${cols} nhóm, ${items} danh mục con, Esc đóng`;
   });
   await check('Nhóm Sức khỏe: trang sản phẩm có lưu ý hỏi bác sĩ thú y', async () => {
@@ -284,7 +284,7 @@ async function catalogPages({ b, check, shot }) {
     const boxes = await b.evaluate('document.querySelectorAll(\'input[name="category"]\').length');
     const checked = await b.evaluate('document.querySelector(\'input[name="category"][value="pate"]\').checked');
     await shot('07-thuc-don');
-    if (boxes !== 16 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
+    if (boxes !== 17 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
     return await b.evaluate('document.getElementById("productCount").textContent') + ' món pate';
   });
   await check('Trang chi tiết: ngày nhận dự kiến cho từng cách giao', async () => {

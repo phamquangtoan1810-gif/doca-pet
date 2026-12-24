@@ -17,6 +17,7 @@
   const PET_TO_SPECIES = { dog: 'cho', cat: 'meo' };
   const PET_LABEL = { dog: 'chó', cat: 'mèo' };
   const SORTS = ['featured', 'price-asc', 'price-desc', 'newest'];
+  const hasPhoto = (p) => Boolean(p.image) && p.image !== p.fallbackImage;
   const fmt = DocaStore.formatVND;
   const $ = (id) => document.getElementById(id);
 
@@ -88,8 +89,10 @@
     if (state.sort === 'price-asc') out.sort((a, b) => minPrice(a) - minPrice(b));
     else if (state.sort === 'price-desc') out.sort((a, b) => minPrice(b) - minPrice(a));
     else if (state.sort === 'newest') out.sort((a, b) => catalogOrder(b) - catalogOrder(a));
-    // Gợi ý của bếp: món gắn cờ nổi bật trước, món hết hàng xuống cuối, còn lại giữ thứ tự kho
-    else out.sort((a, b) => Number(b.featured) - Number(a.featured) || Number(inStock(b)) - Number(inStock(a)));
+    // Gợi ý của cửa hàng: món gắn cờ nổi bật trước, món hết hàng xuống cuối,
+    // món chỉ có ảnh vẽ minh họa đứng sau món có ảnh thật, còn lại giữ thứ tự kho
+    else out.sort((a, b) => Number(b.featured) - Number(a.featured) || Number(inStock(b)) - Number(inStock(a))
+      || Number(hasPhoto(b)) - Number(hasPhoto(a)));
     return out;
   }
 

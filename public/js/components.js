@@ -31,6 +31,7 @@ const DOCA_CATEGORY_ICONS = {
   'phong-ve-ran': '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/>',
   'bo-sung': '<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="m10 9 4 6"/>',
   'cao-mong': '<path d="M12 3v18M8 21h8"/><path d="M9 7h6M9 11h6M9 15h6"/>',
+  'quan-ao': '<path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/>',
   _default: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 1.5-1.5 2-4 2s-4-.5-4-2z"/>'
 };
 
