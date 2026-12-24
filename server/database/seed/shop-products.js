@@ -10,6 +10,7 @@
  *   chờ cửa hàng gửi giá bán thật. Nguồn từng giá ghi ở docs/09.
  *
  * Không tự điền thành phần, chỉ số dinh dưỡng, khẩu phần. Giá vốn để trống.
+ * inStrip: 8 món hiện ở mục gợi ý trang chủ (chọn đủ nhóm: hạt, pate, đồ thưởng, đồ dùng).
  */
 'use strict';
 
@@ -40,7 +41,7 @@ const flavours = (list, suffix, price) => list.map((f) => ({ label: `${f}${suffi
 module.exports = [
   // ---------- Thức ăn hạt khô ----------
   dry({
-    code: 'dp-132', sku: 'RFX-CAT-1500', species: 'meo', image: IMG('reflex-plus-meo'),
+    code: 'dp-132', inStrip: true, sku: 'RFX-CAT-1500', species: 'meo', image: IMG('reflex-plus-meo'),
     name: 'Hạt Reflex Plus Cho Mèo Gói 1.5kg',
     shortDesc: 'Hạt khô cho mèo nhập từ Thổ Nhĩ Kỳ, có prebiotic XOS. Cửa hàng có 5 dòng: Kitten vị gà cho mèo con, Adult vị gà, Adult vị cá hồi, Urinary hỗ trợ đường tiết niệu và Hairball & Indoor cho mèo nuôi trong nhà.',
     variants: [
@@ -52,7 +53,7 @@ module.exports = [
     ]
   }),
   dry({
-    code: 'dp-133', sku: 'RFX-DOG-3000', species: 'cho', image: IMG('reflex-plus-cho'),
+    code: 'dp-133', inStrip: true, sku: 'RFX-DOG-3000', species: 'cho', image: IMG('reflex-plus-cho'),
     name: 'Hạt Reflex Plus Cho Chó Gói 3kg',
     shortDesc: 'Hạt khô cho chó nhập từ Thổ Nhĩ Kỳ, có prebiotic XOS, omega 3 & 6. Có dòng cho chó con và chó trưởng thành giống nhỏ (Mini & Small), dòng cá hồi cho chó giống vừa và lớn (Medium & Large).',
     variants: [
@@ -90,7 +91,7 @@ module.exports = [
     variants: [{ label: 'Gói 400g', grams: 400, price: 40000 }]
   }),
   dry({
-    code: 'dp-138', sku: 'RC-INDOOR27-400', species: 'meo', image: IMG('royal-canin-indoor-27'),
+    code: 'dp-138', inStrip: true, sku: 'RC-INDOOR27-400', species: 'meo', image: IMG('royal-canin-indoor-27'),
     name: 'Hạt Royal Canin Indoor 27 Cho Mèo Trưởng Thành 400g',
     shortDesc: 'Hạt khô cho mèo trưởng thành sống trong nhà, ít vận động. Hãng ghi hỗ trợ giảm mùi phân, cỡ hạt phù hợp mèo trưởng thành.',
     variants: [{ label: 'Gói 400g', grams: 400, price: 140000 }]
@@ -134,7 +135,7 @@ module.exports = [
     variants: flavours(['Cá ngừ & cá bào', 'Cá ngừ', 'Cá ngừ & tôm'], ' · 400g', 40000)
   }),
   wet({
-    code: 'dp-145', sku: 'GIMCAT-SHINY-70', species: 'meo', image: IMG('gimcat-shinycat'),
+    code: 'dp-145', inStrip: true, sku: 'GIMCAT-SHINY-70', species: 'meo', image: IMG('gimcat-shinycat'),
     name: 'Pate GimCat ShinyCat In Jelly Cho Mèo Lon 70g',
     shortDesc: 'Pate thạch cho mèo của GimCat (Đức), lon nhỏ 70g dùng hết trong một bữa.',
     variants: flavours(['Cá ngừ & tôm', 'Cá ngừ & cỏ mèo', 'Gà & cỏ mèo'], ' · 70g', 28000)
@@ -148,7 +149,7 @@ module.exports = [
 
   // ---------- Bánh thưởng ----------
   treat('banh-thuong', {
-    code: 'dp-147', sku: 'BOWWOW-CHEESE-100', species: 'cho', image: IMG('bowwow-pho-mai-vien'),
+    code: 'dp-147', inStrip: true, sku: 'BOWWOW-CHEESE-100', species: 'cho', image: IMG('bowwow-pho-mai-vien'),
     name: 'Phô Mai Viên Bowwow Cheddar Cho Chó 100g',
     shortDesc: 'Bánh thưởng phô mai cheddar viên nhỏ cho chó của Bowwow (Hàn Quốc), túi 100g.',
     variants: [{ label: 'Túi 100g', grams: 100, price: 75000 }]
@@ -183,7 +184,7 @@ module.exports = [
 
   // ---------- Súp thưởng ----------
   treat('sup-thuong', {
-    code: 'dp-152', sku: 'MEOWOW-CHUPA-4', species: 'meo', image: IMG('meowow-chupa-creamy'),
+    code: 'dp-152', inStrip: true, sku: 'MEOWOW-CHUPA-4', species: 'meo', image: IMG('meowow-chupa-creamy'),
     name: 'Súp Thưởng Meowow Chupa Creamy Cho Mèo',
     shortDesc: 'Súp thưởng dạng kem cho mèo của Meowow, thanh 14g, gói 4 thanh. Ghi vị muốn lấy ở ô ghi chú khi đặt hàng.',
     variants: [{ label: 'Gói 4 thanh × 14g', grams: 56, price: 40000 }]
@@ -233,7 +234,7 @@ module.exports = [
 
   // ---------- Bàn cào móng ----------
   gear('cao-mong', {
-    code: 'dp-158', sku: 'CAY-MEO-ONG', species: 'meo', image: IMG('cay-meo-ong'),
+    code: 'dp-158', inStrip: true, sku: 'CAY-MEO-ONG', species: 'meo', image: IMG('cay-meo-ong'),
     name: 'Cây Cào Móng Hình Hoa Có Ống Ngủ Cho Mèo',
     shortDesc: 'Cây cho mèo nhiều tầng hình bông hoa, trụ cào móng bằng dây thừng, trên cùng có ống ngủ và chuột đồ chơi treo.',
     variants: [{ label: 'Như ảnh', grams: null, price: 650000 }]
@@ -275,7 +276,7 @@ module.exports = [
     ]
   }),
   gear('bat-binh', {
-    code: 'dp-163', sku: 'BAT-BINH-TD1', species: 'chung', image: IMG('bat-binh-tu-dong-1'),
+    code: 'dp-163', inStrip: true, sku: 'BAT-BINH-TD1', species: 'chung', image: IMG('bat-binh-tu-dong-1'),
     name: 'Bộ Bát Ăn Kèm Bình Nước Tự Động Đế Xanh',
     shortDesc: 'Bộ đế xanh gồm một bát ăn và một khay nước có bình úp ngược tự châm nước, khay có lưới lọc.',
     variants: [{ label: 'Như ảnh', grams: null, price: 160000 }]
