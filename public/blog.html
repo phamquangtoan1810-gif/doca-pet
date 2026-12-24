@@ -48,7 +48,7 @@
       <button class="modal-close-btn" id="closeArticleBtn">✕ Đóng</button>
       <span class="article-tag" id="modalTag">Chủ đề</span>
       <h2 id="modalTitle">Tiêu đề bài viết</h2>
-      <div class="article-meta" id="modalMeta">5 phút đọc • Bếp dinh dưỡng DOCA</div>
+      <div class="article-meta" id="modalMeta">5 phút đọc • DOCA PET</div>
       <div class="article-body" id="modalBody"></div>
       <div class="article-product-callout">
         <div>
@@ -101,7 +101,7 @@
           excerpt: 'Hệ vi sinh đường ruột của thú cưng cần thời gian thích nghi khi thay đổi nguồn đạm từ thức ăn chế biến sẵn sang thịt tươi nguyên chất.',
           content: `
             <p>Nhiều chủ nuôi thấy bé thích thú với pate tươi nên cho ăn 100% ngay từ bữa đầu tiên, điều này đôi khi khiến bé bị mềm phân tạm thời do hệ tiêu hóa chưa quen với hàm lượng đạm tươi cao.</p>
-            <h3>Lộ trình 5 ngày chuẩn từ Bếp DOCA:</h3>
+            <h3>Lộ trình đổi bữa trong 5 ngày:</h3>
             <ul>
               <li><strong>Ngày 1 – 2:</strong> Trộn 25% thức ăn tươi DOCA + 75% thức ăn cũ.</li>
               <li><strong>Ngày 3 – 4:</strong> Tăng lên tỷ lệ 50% DOCA + 50% thức ăn cũ.</li>
@@ -152,7 +152,7 @@
             if (!found) return;
             document.getElementById('modalTag').textContent = found.topicLabel;
             document.getElementById('modalTitle').textContent = found.title;
-            document.getElementById('modalMeta').textContent = `${found.readTime} • Bếp dinh dưỡng DOCA PET`;
+            document.getElementById('modalMeta').textContent = `${found.readTime} • DOCA PET`;
             document.getElementById('modalBody').innerHTML = found.content;
             document.getElementById('modalProductTip').textContent = found.productTip;
             modal.style.display = 'flex';

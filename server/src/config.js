@@ -62,16 +62,19 @@ module.exports = {
     accountNo: process.env.BANK_ACCOUNT_NO || "",
     accountName: process.env.BANK_ACCOUNT_NAME || ""
   },
-  // Thông tin cửa hàng hiện ở footer, trang Liên hệ. Bỏ trống thì trang ghi "Đang cập nhật",
-  // không dùng số liệu mẫu.
+  // Thông tin cửa hàng hiện ở footer, trang Giới thiệu, trang Liên hệ. Mục nào trống thì trang ghi "Đang cập nhật".
+  // Giá trị mặc định: tên, mã số thuế, trụ sở theo đăng ký doanh nghiệp (masothue.com, MST 0319020113);
+  // địa chỉ cửa hàng, hotline, giờ mở cửa theo trang danh bạ oneday.com.vn, chờ công ty xác nhận (docs/09).
   shop: {
     name: process.env.SHOP_NAME || 'DOCA PET',
-    legalName: process.env.SHOP_LEGAL_NAME || '',
-    taxCode: process.env.SHOP_TAX_CODE || '',
-    address: process.env.SHOP_ADDRESS || '',
-    hotline: process.env.SHOP_HOTLINE || '',
+    legalName: process.env.SHOP_LEGAL_NAME || 'CÔNG TY TNHH DOCA PET PLUS',
+    englishName: process.env.SHOP_ENGLISH_NAME || 'DOCA PET PLUS COMPANY LIMITED',
+    taxCode: process.env.SHOP_TAX_CODE || '0319020113',
+    legalAddress: process.env.SHOP_LEGAL_ADDRESS || '567/126/31 Lê Văn Khương, Quận 12, TP. Hồ Chí Minh',
+    address: process.env.SHOP_ADDRESS || '281 Lê Văn Khương, P. Hiệp Thành, Q.12, TP. Hồ Chí Minh',
+    hotline: process.env.SHOP_HOTLINE || '0934 282 779',
     email: process.env.SHOP_EMAIL || '',
-    hours: process.env.SHOP_HOURS || '',
+    hours: process.env.SHOP_HOURS || '9:00 – 22:00',
     zalo: process.env.SHOP_ZALO_URL || ''
   },
   admin: {

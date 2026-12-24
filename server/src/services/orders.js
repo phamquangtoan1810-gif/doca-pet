@@ -16,7 +16,7 @@ const { inArea } = require('../../../public/js/delivery');
 const STATUS_LABELS = {
   pending: 'Chờ xác nhận',
   confirmed: 'Đã xác nhận',
-  preparing: 'Bếp đang chuẩn bị',
+  preparing: 'Đang chuẩn bị hàng',
   shipping: 'Đang giao hàng',
   completed: 'Đã giao thành công',
   cancelled: 'Đã hủy'
@@ -35,7 +35,7 @@ const NEXT_STATUSES = {
 const PAYMENT_LABELS = {
   cod: 'Thanh toán khi nhận hàng (COD)',
   vietqr: 'Chuyển khoản VietQR',
-  bank: 'Chuyển khoản khi bếp chốt đơn'
+  bank: 'Chuyển khoản khi cửa hàng chốt đơn'
 };
 
 const PAYMENT_STATUS_LABELS = { unpaid: 'Chưa thanh toán', paid: 'Đã thanh toán', refunded: 'Đã hoàn tiền' };

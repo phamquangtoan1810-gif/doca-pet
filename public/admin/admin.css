@@ -39,7 +39,8 @@ h1, h2, h3 { font-weight: 600; }
   text-decoration: none;
   border-bottom: 1px solid var(--c-border);
 }
-.adm-brand svg { flex: none; }
+.adm-brand svg, .adm-brand img { flex: none; }
+.adm-brand img { border-radius: 6px; }
 .adm-brand strong { display: block; font-family: var(--font-serif); font-size: 17px; font-weight: 600; line-height: 1.2; }
 .adm-brand small { display: block; color: var(--c-ink-muted); font-size: 12px; }
 
