@@ -33,7 +33,7 @@ Tổng: 38 / 38 đạt (chạy ngày 23/12/2026).
 
 | Mã | Tình huống | Kết quả mong đợi | Kết quả |
 |---|---|---|---|
-| TC-01 | Lấy danh sách sản phẩm | 126 sản phẩm (100 đồ ăn + 26 sản phẩm mẫu), 15 danh mục; danh mục ngoài thức ăn thuộc đúng 4 nhóm, danh mục thức ăn không có nhóm; mỗi sản phẩm có quy cách, giá, tồn kho | Đạt |
+| TC-01 | Lấy danh sách sản phẩm | 131 sản phẩm (100 đồ ăn + 5 hạt khô Freshtrino + 26 sản phẩm mẫu), 16 danh mục; danh mục ngoài thức ăn thuộc đúng 4 nhóm, danh mục thức ăn không có nhóm; mỗi sản phẩm có quy cách, giá, tồn kho | Đạt |
 | TC-02 | Lấy sản phẩm không tồn tại | 404 | Đạt |
 | TC-10 | Đăng ký → xem hồ sơ → đăng xuất → đăng nhập | Các bước đều thành công, cookie được đặt và xóa đúng | Đạt |
 | TC-11 | Đăng ký với email trùng / mật khẩu yếu / email sai | 409 / 400 / 400 | Đạt |

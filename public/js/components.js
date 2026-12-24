@@ -15,6 +15,7 @@
 const DOCA_CATEGORY_ICONS = {
   pate: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7.5c0-1.2.8-2 1.8-2.5M13 7.5c0-1.2.8-2 1.8-2.5"/>',
   'hat-say': '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="16" r="3"/>',
+  'hat-kho': '<path d="M7 4h10l1 16H6z"/><path d="M7 4l1-2h8l1 2"/><circle cx="10" cy="12" r="1.5"/><circle cx="14" cy="14" r="1.5"/>',
   'sup-thuong': '<path d="M9 3h6l-1 4v11a2 2 0 0 1-4 0V7z"/><path d="M10 11h4"/>',
   'banh-thuong': '<path d="M8.5 6.5a2 2 0 1 0-2 2l9 9a2 2 0 1 0 2-2 2 2 0 1 0-2-2l-5-5a2 2 0 1 0-2-2z"/>',
   'do-dung': '<circle cx="9" cy="13" r="5"/><path d="M14 13h3a3 3 0 0 0 3-3V4"/><circle cx="9" cy="18" r="1"/>',
