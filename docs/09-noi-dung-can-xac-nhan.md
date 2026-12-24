@@ -51,6 +51,7 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | 1e | Thư báo trạng thái đơn cho khách: gửi khi đã nhận đơn, đã xác nhận, đang giao, đã giao, đã hủy; **không** gửi ở bước Đang chuẩn bị hàng. Câu chữ trong thư do em viết, gồm: "Bạn chuẩn bị … để trả cho người giao khi nhận hàng" (đơn COD đang giao) và "Đơn này đã được ghi nhận thanh toán. Bạn liên hệ cửa hàng để được hỗ trợ về khoản tiền đã trả" (hủy đơn đã thanh toán) | `server/src/services/customer-mail.js` (`KINDS`, `extraLines`) | Cửa hàng có muốn thêm thư ở bước Bếp đang chuẩn bị không; câu chữ đã đúng giọng cửa hàng chưa; chính sách hoàn tiền khi hủy đơn đã chuyển khoản là gì để ghi rõ vào thư |
 | 1f | Thông tin doanh nghiệp (24/12/2026): tên **CÔNG TY TNHH DOCA PET PLUS**, tên quốc tế DOCA PET PLUS COMPANY LIMITED, MST **0319020113**, trụ sở 567/126/31 Lê Văn Khương, Quận 12 (theo masothue.com; các nguồn ghi phường khác nhau nên chưa ghi phường). Cửa hàng 281 Lê Văn Khương, P. Hiệp Thành, Q.12; hotline 0934 282 779; mở cửa 9:00–22:00 (theo trang danh bạ oneday.com.vn, **chưa được công ty xác nhận**; một trang khác ghi số nhà 282A). Website giữ tên thương hiệu DOCA PET theo logo công ty gửi (tên pháp lý ở trang Giới thiệu và chân trang), giới thiệu theo hướng cửa hàng bán lẻ, bỏ các câu về bếp tự nấu; bước "Bếp đang chuẩn bị" đổi thành "Đang chuẩn bị hàng". Logo: ảnh công ty gửi ngày 24/12/2026 (`public/assets/brand/`) | `server/src/config.js` (đổi được bằng biến `SHOP_*` trong `.env`), trang chủ, Giới thiệu, Liên hệ, chân trang | |
 | 1g | Thức ăn hạt khô Freshtrino (cửa hàng xác nhận có bán, 24/12/2026): Alphatrino Puppy, Regular Dog 7, Doca Dog, Neutrino Cat, Brutrino Cat, gói 450g, danh mục mới "Thức ăn hạt khô". **Giá 55.000đ là giá tạm** theo giá tham khảo trên Tiki; chưa có thành phần, chỉ số dinh dưỡng, khẩu phần; ảnh đang là ảnh vẽ minh họa. Cần cửa hàng gửi giá bán, ảnh bao bì (mặt trước và bảng thành phần) | `server/database/seed/freshtrino.js`, trang quản trị → Sản phẩm và giá | |
+| 1h | **50 món hàng thật theo ảnh cửa hàng** (ảnh trên trang Facebook DOCA PET PLUS, chủ cửa hàng gửi ngày 25/12/2026, mã `dp-132`–`dp-181`). Xếp vào danh mục cũ gần nhất, thêm đúng một danh mục **Quần áo** (nhóm Phụ kiện & đồ dùng). Pate lon, túi, khay của hãng (Monge, Snappy Tom, Ostech, GimCat, Hug) đang nằm trong danh mục **"Pate nấu chậm"** dù tên này không khớp. Tên, vị, khối lượng đọc từ chữ trên bao bì; chỗ không đọc được thì không ghi (vd khối lượng lon Snappy Tom, hũ Yaho). Đạm, béo của Pronature và Croque lấy từ ảnh giới thiệu cửa hàng đăng, chưa đối chiếu bao bì. Quần áo chưa có bảng size: mô tả ghi khách ghi cân nặng và vòng ngực ở ô ghi chú để cửa hàng gọi chọn size. **Giá: xem bảng ở mục 2a** | `server/database/seed/shop-products.js`, ảnh `public/assets/products/` | Giá bán thật; bảng size quần áo; có muốn đổi tên danh mục "Pate nấu chậm" thành "Pate & thức ăn ướt" không |
 | 2 | Miễn phí giao cho đơn từ 500.000đ (tính sau khi trừ mã giảm giá) | Như trên | |
 | 3 | Giảm 10 % cho món đăng ký giao định kỳ | Như trên | |
 | 4 | Mã DOCA10 giảm 10 %, các mã giảm giá mẫu khác | Trang quản trị → Mã giảm giá | |
@@ -66,6 +67,63 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | 14 | Thành phần chính, mô tả ngắn của 100 món | Dữ liệu sản phẩm | |
 | 15 | 6 sản phẩm phụ kiện mã `MAU-…` | Dữ liệu mẫu, tên có chữ "(mẫu)" | Bỏ khi có hàng thật |
 | 16 | Bài viết ở trang Góc dinh dưỡng | `blog.html` | |
+
+## 2a. Giá tạm của 50 món theo ảnh cửa hàng (mục 1h)
+
+Tra ngày 25/12/2026 trên trang của các shop thú cưng trong nước. Giá cửa hàng khác chỉ dùng để chọn mức giá tạm hợp lý, không chép tên, ảnh hay mô tả của họ. Cột "Cách đặt" cho biết giá lấy từ đâu:
+
+- **Nhãn giá cửa hàng**: giá in trên nhãn dán ở hàng trong ảnh của chính DOCA PET.
+- **Tham khảo**: giá đặt trong khoảng giá các shop khác đang bán.
+- **Ước lượng**: không tìm được giá đúng món, đặt theo món tương tự.
+
+Mọi giá (trừ ba món có nhãn giá) cần cửa hàng sửa lại ở trang quản trị → Sản phẩm và giá.
+
+| Mã | Món | Giá tạm | Cách đặt | Giá tham khảo tìm được |
+|---|---|---|---|---|
+| dp-132 | Reflex Plus mèo 1.5kg (5 dòng) | 200.000–260.000đ | Tham khảo | Kitten 180.000–202.000đ (petthings.vn, joipetshop.vn); Adult gà 196.000–215.000đ (petthings.vn, nupet.vn); Urinary 220.000đ (paddy.vn); cá hồi 259.000–270.000đ (petshome.vn); Hairball 265.000–267.000đ (pawpawpetshop.vn, petthings.vn) |
+| dp-133 | Reflex Plus chó 3kg (4 dòng) | 320.000–340.000đ | Tham khảo | 292.000–360.000đ (nongtraithucung.com, gaumiao.com, petfamily.vn); Junior 305.000–369.000đ |
+| dp-134, dp-135 | Pronature mèo 1.5kg | 260.000đ, 250.000đ | Ước lượng | Không tìm được giá trong nước; đặt ngang Reflex Plus 1.5kg (cùng là hạt Thổ Nhĩ Kỳ, cùng cỡ gói) |
+| dp-136 | Croque Adult Cat 500g + 100g | 120.000đ | Ước lượng | Không tìm được giá trong nước |
+| dp-137 | Whiskas Adult cá biển 400g | 40.000đ | Tham khảo | 33.000–43.000đ (thucungsg.vn, phamvinh.vn, moanpetshop.com) |
+| dp-138 | Royal Canin Indoor 27 400g | 140.000đ | Tham khảo | 125.000–143.000đ (petmart.vn, aralepetshop.vn, petthings.vn) |
+| dp-139 | Royal Canin Fit 32 400g | 135.000đ | Tham khảo | 133.000–139.000đ (petthings.vn, aralepetshop.vn) |
+| dp-140 | Cat's On bao 5kg | 325.000đ | Nhãn giá cửa hàng | Nhãn trong ảnh ghi 325.000 VND nhưng **không đọc rõ khối lượng**; ghi bao 5kg vì các shop bán bao 5kg giá 340.000–429.000đ (aralepetshop.vn, pethouse.com.vn, littlepetshop.vn). Cần xác nhận |
+| dp-141 | Hạt Harim hũ 450g | 50.000đ | Nhãn giá cửa hàng | Nhãn "Hạt Harim 50,000 VND" |
+| dp-142 | Monge khay 100g | 32.000đ | Tham khảo | 31.000–32.000đ (lazada.vn) |
+| dp-143 | Snappy Tom lon vị gà | 35.000đ | Tham khảo | Lon 400g 33.000đ (lazada.vn); khối lượng lon trong ảnh chưa đọc được |
+| dp-144 | Ostech lon 400g | 40.000đ | Tham khảo | 40.000đ (nongtraithucung.com). Khối lượng 400g chưa đọc được trên ảnh, cần xác nhận |
+| dp-145 | GimCat ShinyCat 70g | 28.000đ | Tham khảo | 28.000–32.000đ (paddy.vn, gaumiao.com, kunmiu.com) |
+| dp-146 | Hug Premium túi 120g | 18.000đ | Tham khảo | 16.200–18.000đ (petshome.vn) |
+| dp-147 | Bowwow phô mai viên 100g | 75.000đ | Tham khảo | 70.000–79.000đ (puppypetshop.com.vn) |
+| dp-148, dp-149 | Bowwow ức vịt sấy 70g, thịt viên cá hồi 140g | 65.000đ, 85.000đ | Ước lượng | Không tìm được giá đúng món |
+| dp-150 | Meowow xúc xích 70g | 65.000đ | Tham khảo | Xúc xích Meowow 70g 65.000đ (paddy.vn) |
+| dp-151 | Bánh thưởng Yaho cho chó (hũ) | 65.000đ | Tham khảo | Hũ 200–275g 65.000–90.000đ (pethealthcentre.vn, miluxinh.com, nongtraithucung.com) |
+| dp-152 | Meowow Chupa Creamy gói 4 thanh | 40.000đ | Tham khảo | 40.000đ (petmart.vn, thucung.vn) |
+| dp-153 | Mumargin túi 40 thanh | 250.000đ | Tham khảo | 242.000–270.000đ (aralepetshop.vn, vuipet.com, petprincestore.vn). Số thanh trong túi chưa đọc được trên ảnh |
+| dp-154 – dp-157 | Nệm, ổ nệm, đệm lót | 120.000–250.000đ | Tham khảo | Nệm size M 59.000–220.000đ (vietgiftmarket.com, paddy.vn, dreamerpetshop.com) |
+| dp-158 – dp-160 | Cây, trụ cào móng | 280.000–650.000đ | Ước lượng | Nhà cây 3 tầng 1.119.000–1.513.000đ (vuipet.com); hàng trong ảnh nhỏ hơn nên đặt thấp hơn |
+| dp-161, dp-162 | Bát inox đế ếch, bát đôi khúc xương | 45.000đ, 60.000đ | Ước lượng | Bát hai ngăn nhựa 30.000–80.000đ |
+| dp-163, dp-164 | Bộ bát kèm bình nước tự động | 160.000đ, 220.000đ | Tham khảo | 130.000–220.000đ (pawpawpetshop.vn, nupet.vn) |
+| dp-165 | Thùng đựng thức ăn | 180.000đ | Ước lượng | Không tìm được món tương tự |
+| dp-166 – dp-168 | Nhà vệ sinh kín, khay vệ sinh | 150.000–450.000đ | Tham khảo | Nhà vệ sinh có nắp 230.000–630.000đ (paddy.vn, petto.vn) |
+| dp-169 | Sữa tắm Diva 260ml | 180.000đ | Nhãn giá cửa hàng | Nhãn "Sữa tắm DIVA Pink 260ml 180.000 VND". Chai Diva vàng không thấy nhãn giá, đang để bằng chai Pink |
+| dp-170 | Tông đơ Pakeway | 250.000đ | Tham khảo | 230.000–254.000đ (paddy.vn, petthings.vn, daudaupet.com) |
+| dp-171 | Lược Pakeway T10 | 95.000đ | Tham khảo | 69.000–120.000đ (petthings.vn, dogparadise.vn) |
+| dp-172 | Máy sấy lông | 1.690.000đ | Tham khảo | Máy sấy đặt sàn 1.600.000–2.100.000đ (cunyeushop.vn, petmart.vn, codos.vn); chưa rõ hãng máy trong ảnh |
+| dp-173, dp-174 | Cần câu Pakeway, cỏ mèo Yaho | 99.000đ, 45.000đ | Ước lượng | Không tìm được giá đúng món |
+| dp-175 – dp-181 | Quần áo (7 mẫu) | 90.000–160.000đ | Tham khảo | Áo hoodie 79.000–185.000đ (mozzi.vn) |
+
+Ảnh **chưa đưa lên web**:
+
+- #3 bò viên Bowwow, #4 lon cá ngừ trắng & tôm, #5 nước khoáng cho thú cưng, #8 gum răng Mumargin: chưa đọc rõ khối lượng hoặc tên đầy đủ.
+- #19 hạt Catline All Stage: không thấy khối lượng.
+- #36 ổ nằm dạng ghế treo: ảnh chụp chó, không rõ là hàng bán.
+- #58 Ascorequil: là thuốc thú y, cần biết có phải thuốc kê đơn không.
+- #59 thanh súp thưởng: không đọc được nhãn.
+- #60 nhà ngủ dạng phi thuyền gắn kính: chưa rõ là nhà ngủ hay balo.
+- #61–#69: ảnh quầy kệ cửa hàng, không phải ảnh từng món.
+
+Số # theo thứ tự tên tệp trong `docs/anh-san-pham-goc`.
 
 ## 3. Cần cửa hàng cung cấp
 

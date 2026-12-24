@@ -40,7 +40,7 @@ Mở `.env`, điền `DB_PASSWORD` (mật khẩu vừa đặt ở bước 1), `J
 
 ```bash
 npm install
-npm run db:reset     # tạo bảng + nạp 131 sản phẩm (100 món + 5 hạt khô Freshtrino + 26 mẫu), 3 mã giảm giá, tài khoản admin
+npm run db:reset     # tạo bảng + nạp 181 sản phẩm (100 món + 5 hạt khô Freshtrino + 50 món theo ảnh cửa hàng + 26 mẫu), 3 mã giảm giá, tài khoản admin
 ```
 
 **Bước 4. Chạy**
@@ -150,7 +150,7 @@ ADMIN_PASSWORD=mật-khẩu-quản-trị-mạnh
 Rồi chạy:
 
 ```bash
-npm run cloud:reset      # XÓA CSDL doca_pet trên TiDB rồi tạo bảng, nạp 131 sản phẩm, tài khoản quản trị
+npm run cloud:reset      # XÓA CSDL doca_pet trên TiDB rồi tạo bảng, nạp 181 sản phẩm, tài khoản quản trị
 npm run cloud:password   # (khi cần) đặt lại mật khẩu quản trị theo ADMIN_PASSWORD trong .env.cloud
 npm run cloud:init       # (sau khi cập nhật mã) thêm bảng, cột mới; không xóa dữ liệu
 ```

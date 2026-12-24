@@ -33,7 +33,7 @@ Tổng: 38 / 38 đạt (chạy ngày 23/12/2026).
 
 | Mã | Tình huống | Kết quả mong đợi | Kết quả |
 |---|---|---|---|
-| TC-01 | Lấy danh sách sản phẩm | 131 sản phẩm (100 đồ ăn + 5 hạt khô Freshtrino + 26 sản phẩm mẫu), 16 danh mục; danh mục ngoài thức ăn thuộc đúng 4 nhóm, danh mục thức ăn không có nhóm; mỗi sản phẩm có quy cách, giá, tồn kho | Đạt |
+| TC-01 | Lấy danh sách sản phẩm | 181 sản phẩm (100 đồ ăn + 5 hạt khô Freshtrino + 50 món hàng thật theo ảnh cửa hàng + 26 sản phẩm mẫu), 17 danh mục; danh mục ngoài thức ăn thuộc đúng 4 nhóm, danh mục thức ăn không có nhóm; mỗi sản phẩm có quy cách, giá, tồn kho | Đạt |
 | TC-02 | Lấy sản phẩm không tồn tại | 404 | Đạt |
 | TC-10 | Đăng ký → xem hồ sơ → đăng xuất → đăng nhập | Các bước đều thành công, cookie được đặt và xóa đúng | Đạt |
 | TC-11 | Đăng ký với email trùng / mật khẩu yếu / email sai | 409 / 400 / 400 | Đạt |
@@ -53,7 +53,7 @@ Tổng: 38 / 38 đạt (chạy ngày 23/12/2026).
 | TC-51 | Đổi trạng thái đơn theo đúng thứ tự và nhảy cóc | Đúng thứ tự thành công; nhảy cóc 409; COD giao xong thành "Đã thanh toán" | Đạt |
 | TC-52 | Nhập kho, rồi giảm quá số đang có | Có dòng nhật ký; giảm quá bị 400 | Đạt |
 | TC-53 | Đổi giá rồi đặt đơn mới | Đơn mới theo giá mới, đơn cũ giữ giá cũ | Đạt |
-| TC-54 | Thêm sản phẩm mới, rồi ẩn | Được mã `dp-127`; ẩn xong không còn ở trang bán | Đạt |
+| TC-54 | Thêm sản phẩm mới, rồi ẩn | Được mã `dp-182`; ẩn xong không còn ở trang bán | Đạt |
 | TC-54b | Thêm danh mục có nhóm, sửa bỏ nhóm, nhập nhóm dài quá 60 ký tự | Lưu và đọc lại đúng nhóm; bỏ trống thì nhóm là rỗng; quá dài trả 400 | Đạt |
 | TC-55 | Admin tạo voucher; nhân viên gọi API voucher và tài khoản | Admin thành công; nhân viên 403 | Đạt |
 | TC-56 | Admin tự khóa mình; khóa một tài khoản khác rồi tài khoản đó đăng nhập | 400; tài khoản bị khóa nhận 403 | Đạt |
@@ -85,7 +85,7 @@ Trước khi đưa bản demo lên TiDB Cloud, toàn bộ `npm test` và `npm ru
 
 ## 4. Kiểm thử giao diện tự động (trình duyệt)
 
-Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy lại ngày 21/12/2026 sau khi thêm trang đăng ký đại lý: **77 / 77 đạt, không có lỗi JavaScript**. Chạy lại ngày 24/12/2026 sau khi thêm thư báo trạng thái đơn cho khách: **93 / 93 đạt** (bước mới: ô email ở trang thanh toán không bắt buộc, nhập sai thì báo lỗi dưới ô; đặt hàng có email thì khách nhận thư Đã nhận đơn; chi tiết đơn ở trang quản trị hiện email, xác nhận đơn thì khách nhận thư). Trình duyệt kiểm thử mặc định giả lập máy bật "giảm chuyển động" để ảnh chụp ổn định; 6 bước riêng bật chuyển động để kiểm tra hiệu ứng (hiện dần khi cuộn, ảnh bay vào giỏ, nút dừng dải chữ, menu Đồ dùng bằng bàn phím, lưu ý nhóm Sức khỏe, tắt hiệu ứng khi giảm chuyển động). Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
+Một script điều khiển Chrome headless qua DevTools Protocol, bấm và điền form như người dùng thật, đồng thời ghi lại mọi lỗi JavaScript và request lỗi trên console. Chạy lại ngày 21/12/2026 sau khi thêm trang đăng ký đại lý: **77 / 77 đạt, không có lỗi JavaScript**. Chạy lại ngày 24/12/2026 sau khi thêm thư báo trạng thái đơn cho khách: **93 / 93 đạt** (bước mới: ô email ở trang thanh toán không bắt buộc, nhập sai thì báo lỗi dưới ô; đặt hàng có email thì khách nhận thư Đã nhận đơn; chi tiết đơn ở trang quản trị hiện email, xác nhận đơn thì khách nhận thư). Chạy lại ngày 25/12/2026 sau khi thêm 50 món theo ảnh cửa hàng và danh mục Quần áo: **93 / 93 đạt** (số ô danh mục ở trang lọc 16 → 17, số mục trong menu Đồ dùng 11 → 12). Trình duyệt kiểm thử mặc định giả lập máy bật "giảm chuyển động" để ảnh chụp ổn định; 6 bước riêng bật chuyển động để kiểm tra hiệu ứng (hiện dần khi cuộn, ảnh bay vào giỏ, nút dừng dải chữ, menu Đồ dùng bằng bàn phím, lưu ý nhóm Sức khỏe, tắt hiệu ứng khi giảm chuyển động). Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
 
 Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; báo cáo doanh thu tháng này khớp API, chọn ngày đảo ngược bị báo lỗi, hai nút tải CSV tạo đúng tên file và nội dung; đặt đơn xong có email báo đơn cho bếp, mở link trong thư thì trang quản trị lọc đúng đơn đó; quên mật khẩu từ trang đăng nhập, mở link trong thư (mã bị xóa khỏi thanh địa chỉ), nhập hai mật khẩu không khớp bị báo lỗi, đặt mật khẩu mới rồi đăng nhập lại được, mở lại link cũ thì báo link đã dùng; các trang ở khổ điện thoại 390px (kể cả trang báo cáo) không bị tràn ngang.
 
