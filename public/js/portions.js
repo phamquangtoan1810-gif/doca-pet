@@ -170,8 +170,9 @@
 
     for (var i = 0; i < catalog.length; i += 1) {
       var item = catalog[i];
-      // Chỉ gợi ý đồ ăn (bỏ qua phụ kiện) và món còn hàng ở ít nhất một quy cách
-      if (!item.isFood || !item.nutrition) continue;
+      // Chỉ gợi ý đồ ăn (bỏ qua phụ kiện) và món còn hàng ở ít nhất một quy cách.
+      // Hàng của hãng chưa nhập số liệu dinh dưỡng vẫn được gợi ý; lượng ăn theo bảng in trên bao bì.
+      if (!item.isFood) continue;
       if (!item.variants.some(function (v) { return v.stock > 0; })) continue;
       if (item.species !== criteria.species && item.species !== 'chung') {
         continue;
@@ -182,10 +183,10 @@
       else score += 8;
 
       if (criteria.dietStyle === 'pate' && item.category === 'pate') score += 35;
-      else if (criteria.dietStyle === 'hat-say' && item.category === 'hat-say') score += 35;
-      else if (criteria.dietStyle === 'mix' && (item.category === 'pate' || item.category === 'hat-say')) score += 30;
+      else if (criteria.dietStyle === 'hat-say' && (item.category === 'hat-say' || item.category === 'hat-kho')) score += 35;
+      else if (criteria.dietStyle === 'mix' && (item.category === 'pate' || item.category === 'hat-say' || item.category === 'hat-kho')) score += 30;
 
-      if (criteria.concern && item.needs.indexOf(criteria.concern) !== -1) {
+      if (criteria.concern && (item.needs || []).indexOf(criteria.concern) !== -1) {
         score += 28;
       }
 
@@ -197,7 +198,7 @@
         score += 12;
       }
 
-      if (criteria.condition === 'thua-can' && (item.nutrition.kcalPer100g <= 115 || item.category === 'sup-thuong')) {
+      if (criteria.condition === 'thua-can' && ((item.nutrition && item.nutrition.kcalPer100g <= 115) || item.category === 'sup-thuong')) {
         score += 12;
       }
 

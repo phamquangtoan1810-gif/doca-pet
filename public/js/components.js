@@ -266,7 +266,9 @@ const DocaComponents = {
   // Thanh danh mục trên máy tính: nhóm thức ăn hiện thẳng, nhóm ngoài thức ăn gom vào một menu thả xuống
   // (không đủ chỗ trên một hàng). Menu điện thoại liệt kê đủ, footer gom theo nhóm.
   _loadNavCategories() {
-    const paint = (categories) => {
+    const paint = (all) => {
+      // Danh mục chưa có món nào đang bán thì không đưa lên menu
+      const categories = all.filter((c) => c.productCount !== 0);
       const current = new URLSearchParams(location.search).get('category');
       const onList = location.pathname.endsWith('collections.html');
       const link = (c) =>
