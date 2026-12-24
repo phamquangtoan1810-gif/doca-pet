@@ -73,6 +73,21 @@
     margin: 0 auto 18px;
   }
   
+  /* Thẻ logo ở đầu trang Giới thiệu: logo nổi lên một nhịp khi mở trang (dưới 5 giây, không lặp),
+     hai dấu chân hiện dần ở góc thẻ. Chỉ chạy khi máy cho phép chuyển động. */
+  .brand-card { position: relative; overflow: hidden; }
+  .brand-card-paws { position: absolute; bottom: 30px; right: 18px; display: flex; gap: 8px; }
+  .brand-card-paws .paw { width: 22px; height: 22px; fill: #111; opacity: 0.12; transform: rotate(20deg); }
+  .brand-card-paws .paw:nth-child(2) { transform: translateY(16px) rotate(20deg); }
+  .mo-on .brand-card img { animation: brand-card-float 4s ease-in-out 0.3s 1 both; }
+  .mo-on .brand-card-paws .paw { animation: brand-card-paw 0.6s ease-out 0.8s both; }
+  .mo-on .brand-card-paws .paw:nth-child(2) { animation-delay: 1.2s; }
+  @keyframes brand-card-paw { from { opacity: 0; } }
+  @keyframes brand-card-float {
+    0%, 100% { transform: translateY(0); box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.35); }
+    50% { transform: translateY(-6px); box-shadow: 0 18px 30px -16px rgba(0, 0, 0, 0.3); }
+  }
+
   .visual-caption strong {
     display: block;
     color: var(--primary-green);
