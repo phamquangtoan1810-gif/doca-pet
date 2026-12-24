@@ -1,5 +1,11 @@
 # 11. Nguồn ảnh của sản phẩm mẫu
 
+## Ảnh hàng thật của cửa hàng (dp-132 – dp-181)
+
+Ảnh gốc do chủ cửa hàng gửi ngày 25/12/2026, lấy từ trang Facebook DOCA PET PLUS, lưu ở `docs/anh-san-pham-goc/` (73 ảnh). 50 ảnh được cắt quanh món hàng, đưa về khung vuông 800×800 (phần thừa lấp bằng nền mờ của chính ảnh), nén JPEG, lưu ở `public/assets/products/` (khoảng 3,9 MB). Với ảnh quảng cáo "12.12 Siêu Sale", chỉ giữ phần ảnh chụp món hàng, bỏ dòng chữ khuyến mãi bên dưới. Danh sách ảnh nào ứng với món nào nằm trong `server/database/seed/shop-products.js` (hàm `IMG`). Các ảnh chưa dùng và lý do: xem docs/09 mục 2a.
+
+## Ảnh minh họa của sản phẩm mẫu
+
 Ảnh của 26 sản phẩm mẫu (mã `MAU-...`) là **ảnh minh họa**, không phải ảnh chụp hàng thật. Trang sản phẩm ghi "Ảnh minh họa" trên ảnh và ghi chú "Sản phẩm mẫu". Trước khi bán thật, thay bằng ảnh chụp hàng thật của cửa hàng.
 
 ## Nguyên tắc
