@@ -63,7 +63,7 @@ Khách có nhập email khi đặt hàng thì chi tiết đơn ghi email ở dò
 1. Vào **Đơn hàng**, chọn tab **Chờ xác nhận**.
 2. Bấm vào một đơn để xem chi tiết.
 3. Gọi xác nhận với khách, rồi bấm **Đã xác nhận**. Có thể ghi chú (vd: "Khách hẹn giao sau 17h").
-4. Tiếp tục bấm theo thứ tự: **Bếp đang chuẩn bị** → **Đang giao hàng** → **Đã giao thành công**.
+4. Tiếp tục bấm theo thứ tự: **Đang chuẩn bị hàng** → **Đang giao hàng** → **Đã giao thành công**.
 5. Nếu cần hủy: bấm **Đã hủy**, nên ghi lý do. Hàng tự cộng lại vào kho.
 
 Hệ thống chỉ hiện những nút được phép bấm, nên không thể nhảy cóc trạng thái.

@@ -57,13 +57,9 @@ const DOCA_ICONS = {
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>'
 };
 
-// Logo DOCA PET (bát thức ăn). Giữ nguyên màu của logo, không lấy theo token.
+// Logo DOCA PET (hình chó mèo trên nền vàng), cắt từ logo công ty gửi: assets/brand/logo-doca-pet.png
 const DOCA_LOGO = `
-  <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true" focusable="false">
-    <path d="M5 17C5 23.2 9.5 27 16 27C22.5 27 27 23.2 27 17H5Z" fill="#D95D39" stroke="#1E2420" stroke-width="1.6"/>
-    <ellipse cx="16" cy="17" rx="11" ry="3.2" fill="#F8F6F1" stroke="#1E2420" stroke-width="1.6"/>
-    <path d="M12 10.5C12 8.8 13.4 7.5 13.2 5.8M16.2 10C16.2 8.2 17.6 6.8 17.4 5M20 10.8C20 9.2 21 8 20.8 6.5" stroke="#3F6251" stroke-width="1.6" stroke-linecap="round"/>
-  </svg>`;
+  <img class="brand-mark" src="/assets/brand/logo-icon.png" alt="" width="32" height="32" decoding="async">`;
 
 // Ảnh Unsplash nhận tham số w= (độ rộng): tạo srcset để trình duyệt tải bản vừa khung.
 // Ảnh khác (ảnh của cửa hàng, SVG dự phòng) trả chuỗi rỗng, giữ nguyên src.
@@ -90,7 +86,7 @@ const DocaComponents = {
     return `<svg class="icon ${extraClass}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
   },
 
-  brandHTML(tagline = 'Bếp ăn chó mèo') {
+  brandHTML(tagline = 'Thức ăn & phụ kiện chó mèo') {
     return `
       <a href="/" class="brand" aria-label="DOCA PET, về trang chủ">
         ${DOCA_LOGO}
@@ -678,7 +674,7 @@ const DocaComponents = {
         <div class="container footer-cols">
           <div class="footer-col footer-about">
             ${this.brandHTML()}
-            <p>Bếp nấu thức ăn tươi cho chó mèo theo từng mẻ nhỏ.</p>
+            <p>Cửa hàng thức ăn, đồ dùng và phụ kiện cho chó mèo tại Quận 12, TP. Hồ Chí Minh.</p>
             <div data-shop-contact></div>
           </div>
           <div class="footer-col">
@@ -744,6 +740,7 @@ const DocaComponents = {
       if (legal) {
         const parts = [`© ${new Date().getFullYear()} ${docaEscape(shop.legalName || shop.name || 'DOCA PET')}`];
         if (shop.taxCode) parts.push(`MST: ${docaEscape(shop.taxCode)}`);
+        if (shop.legalAddress) parts.push(`Trụ sở: ${docaEscape(shop.legalAddress)}`);
         legal.innerHTML = parts.join(' · ');
       }
     });

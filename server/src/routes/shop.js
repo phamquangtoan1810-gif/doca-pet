@@ -78,12 +78,12 @@ router.post('/contact', rateLimit({ windowMs: 10 * 60 * 1000, max: 5, message: '
     const message = v.requireText(req.body.message, 'Nội dung', { min: 5, max: 2000 });
     const phone = req.body.phone ? v.normalizePhone(req.body.phone) : null;
     const email = req.body.email ? String(req.body.email).trim() : null;
-    if (!phone && !email) throw new HttpError(400, 'Vui lòng để lại số điện thoại hoặc email để bếp liên hệ lại.');
+    if (!phone && !email) throw new HttpError(400, 'Vui lòng để lại số điện thoại hoặc email để cửa hàng liên hệ lại.');
     if (phone && !v.isValidPhone(phone)) throw new HttpError(400, 'Số điện thoại không hợp lệ.');
     if (email && !v.isValidEmail(email)) throw new HttpError(400, 'Email không hợp lệ.');
     await db.query('INSERT INTO contact_messages (full_name, phone, email, message) VALUES (?, ?, ?, ?)',
       [fullName, phone, email, message]);
-    res.status(201).json({ message: 'Đã gửi tin nhắn. Bếp sẽ liên hệ lại trong giờ làm việc.' });
+    res.status(201).json({ message: 'Đã gửi tin nhắn. Cửa hàng sẽ liên hệ lại trong giờ mở cửa.' });
   }));
 
 // Đăng ký làm đại lý (trang dai-ly.html)

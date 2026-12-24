@@ -52,7 +52,7 @@ body.has-layer { overflow: hidden; }
   text-decoration: none;
   flex: none;
 }
-:is(.doca-header, .doca-footer) .brand-mark { width: 32px; height: 32px; }
+:is(.doca-header, .doca-footer) .brand-mark { width: 32px; height: 32px; border-radius: 6px; }
 :is(.doca-header, .doca-footer) .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 :is(.doca-header, .doca-footer) .brand-text strong {
   font-family: var(--font-serif);
@@ -565,7 +565,7 @@ body.has-layer { overflow: hidden; }
 .doca-footer .brand,
 .doca-footer .brand-text span { color: #fff; }
 /* Logo giữ nguyên màu; nền tròn sáng để nét viền tối của logo không chìm vào nền đen */
-.doca-footer .brand-mark { padding: 3px; border-radius: 50%; background: #fff; }
+.doca-footer .brand-mark { border-radius: 6px; }
 .doca-footer :focus-visible { outline-color: #fff; }
 .doca-footer .field-hint { color: #A8A8A8; }
 .footer-bottom {

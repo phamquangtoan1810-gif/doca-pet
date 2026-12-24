@@ -1,6 +1,6 @@
 /**
  * Thư báo trạng thái đơn cho khách: đã nhận đơn, đã xác nhận, đang giao, đã giao, đã hủy.
- * "Bếp đang chuẩn bị" không gửi thư để khách không nhận quá nhiều thư cho một đơn.
+ * "Đang chuẩn bị hàng" không gửi thư để khách không nhận quá nhiều thư cho một đơn.
  *
  * Chỉ gửi khi khách có nhập email lúc đặt hàng, đã cấu hình SMTP, và CUSTOMER_ORDER_EMAILS khác false.
  * Gửi sau khi đơn đã lưu xong và chạy nền: lỗi gửi thư chỉ ghi nhật ký, không làm hỏng đơn.
