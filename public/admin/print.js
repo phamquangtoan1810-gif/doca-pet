@@ -44,7 +44,7 @@
       <article class="pr-slip" data-order="${esc(o.orderId)}">
         <header class="pr-head">
           <div>
-            <strong class="pr-shop">${esc(shop.name || 'DOCA PET')}</strong>
+            <strong class="pr-shop"><img class="pr-logo" src="/assets/brand/logo-icon.png" alt="" width="28" height="28">${esc(shop.name || 'DOCA PET')}</strong>
             ${contact ? `<small>${esc(contact)}</small>` : ''}
           </div>
           <div class="pr-code">

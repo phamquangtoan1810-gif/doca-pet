@@ -176,7 +176,7 @@ Bản demo trên mạng là nơi người khác vào được, nên mật khẩu
 **Bước 4. Kiểm tra**
 - Mở link, xem trang chủ có sản phẩm. Đăng nhập `ADMIN_EMAIL` ở `/login.html`, vào trang quản trị.
 - Đặt thử một đơn, xác nhận trong trang quản trị, rồi hủy.
-- Dán link vào Zalo hoặc Messenger: bản xem trước hiện "DOCA PET — Bếp ăn chó mèo" và dòng mô tả.
+- Dán link vào Zalo hoặc Messenger: bản xem trước hiện "DOCA PET — Thức ăn và phụ kiện cho chó mèo" và dòng mô tả.
 - Mở `https://.../robots.txt`: phải là `Disallow: /`.
 
 ## 4. Triển khai lên máy chủ thật (VPS Ubuntu)

@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `<strong>${escapeHtml(order.customer.name)}</strong> • ${escapeHtml(order.customer.phone)}`;
     document.getElementById('resAddressInfo').textContent = order.customer.address;
     document.getElementById('resNoteInfo').textContent =
-      order.deliveryNote ? `Ghi chú cho bếp: "${order.deliveryNote}"` : '';
+      order.deliveryNote ? `Ghi chú cho cửa hàng: "${order.deliveryNote}"` : '';
 
     document.getElementById('resItemsList').innerHTML = order.items.map(item => `
       <div class="res-line">
