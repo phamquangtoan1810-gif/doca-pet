@@ -23,8 +23,8 @@
       <nav class="crumbs" aria-label="Vị trí trang">
         <a href="/">Trang chủ</a> / <span>Góc dinh dưỡng</span>
       </nav>
-      <h1>Cẩm nang nuôi dưỡng tự nhiên</h1>
-      <p>Kiến thức thực tế về dinh dưỡng tươi, cách đọc bảng thành phần và bí quyết chăm sóc hệ tiêu hóa khỏe mạnh cho Cún & Mèo.</p>
+      <h1>Góc dinh dưỡng</h1>
+      <p>Vài điều cơ bản khi cho chó mèo ăn: giữ đủ nước, đổi thức ăn từ từ và đọc bảng thành phần trên bao bì.</p>
     </div>
   </section>
 
@@ -52,10 +52,10 @@
       <div class="article-body" id="modalBody"></div>
       <div class="article-product-callout">
         <div>
-          <strong>Gợi ý thực đơn phù hợp từ bài viết:</strong>
-          <p id="modalProductTip">Pate tươi hấp chậm giàu độ ẩm tự nhiên.</p>
+          <strong>Gợi ý từ bài viết:</strong>
+          <p id="modalProductTip"></p>
         </div>
-        <a href="collections.html" class="btn btn-primary btn-sm">Chọn món ngay</a>
+        <a href="collections.html" class="btn btn-primary btn-sm" id="modalProductLink">Xem sản phẩm</a>
       </div>
     </article>
   </div>
@@ -78,54 +78,58 @@
           id: 1,
           topic: 'cat',
           topicLabel: 'Dinh dưỡng cho mèo',
-          title: 'Vì sao mèo rất dễ mắc bệnh đường tiết niệu nếu chỉ ăn hạt khô?',
-          readTime: '4 phút đọc',
-          excerpt: 'Tổ tiên của mèo là loài sống ở vùng khô hạn, chúng có tập tính hấp thụ 70% lượng nước thông qua con mồi tươi thay vì tự giác uống nước từ bát.',
+          title: 'Mèo chỉ ăn hạt khô có bị thiếu nước không?',
+          readTime: '3 phút đọc',
+          excerpt: 'Mèo thường uống rất ít nước. Khi bữa chính chỉ có hạt khô, phần nước bé nhận được từ thức ăn gần như không đáng kể.',
           content: `
-            <p>Khác với chó, mèo có cơ chế cảm nhận cơn khát rất thấp. Khi mèo chỉ ăn hạt khô (độ ẩm chỉ khoảng 8–10%) trong thời gian dài, nước tiểu của bé sẽ bị cô đặc, làm tăng nguy cơ hình thành sỏi bàng quang và viêm đường tiết niệu.</p>
-            <h3>Giải pháp cân bằng độ ẩm tự nhiên:</h3>
+            <p>Hạt khô chỉ có khoảng 10% nước, còn pate lon, túi có khoảng 75–80%. Mèo lại ít khi chủ động uống nước, nên mèo ăn toàn hạt dễ có nước tiểu đặc. Lâu ngày, nước tiểu đặc làm tăng nguy cơ gặp bệnh đường tiết niệu.</p>
+            <h3>Cách cho mèo nhận thêm nước</h3>
             <ul>
-              <li>Bổ sung ít nhất 1–2 bữa pate tươi hoặc súp thưởng có độ ẩm trên 75% mỗi ngày.</li>
-              <li>Đặt nhiều bát nước ở các vị trí yên tĩnh, tách biệt khỏi khay cát và bát thức ăn.</li>
-              <li>Ưu tiên các dòng pate không chứa tinh bột biến tính và muối.</li>
+              <li>Thêm một bữa pate hoặc một thanh súp thưởng mỗi ngày, vẫn giữ hạt làm bữa chính nếu bé quen.</li>
+              <li>Đặt vài bát nước ở chỗ yên tĩnh, cách xa khay vệ sinh và bát ăn.</li>
+              <li>Dùng bát rộng, nông để râu mèo không chạm thành bát.</li>
             </ul>
+            <p>Nếu bé đi tiểu khó, đi nhiều lần mà ít, hoặc nước tiểu có máu, hãy đưa bé đi khám ngay.</p>
           `,
-          productTip: 'Khám phá nhóm Pate tươi & Súp thưởng cấp nước cho Mèo tại DOCA PET.'
+          tip: { text: 'Xem pate và súp thưởng cho mèo.', href: '/collections.html?pet=cat&category=pate,sup-thuong' }
         },
         {
           id: 2,
           topic: 'guide',
           topicLabel: 'Kinh nghiệm đổi bữa',
-          title: 'Quy tắc 5 ngày chuyển từ hạt công nghiệp sang thức ăn tươi không gây rối loạn tiêu hóa',
+          title: 'Đổi sang loại hạt hoặc pate mới trong 7 ngày',
           readTime: '3 phút đọc',
-          excerpt: 'Hệ vi sinh đường ruột của thú cưng cần thời gian thích nghi khi thay đổi nguồn đạm từ thức ăn chế biến sẵn sang thịt tươi nguyên chất.',
+          excerpt: 'Đổi thức ăn đột ngột dễ làm bé mềm phân hoặc bỏ ăn. Trộn dần thức ăn mới vào thức ăn cũ trong khoảng một tuần sẽ nhẹ nhàng hơn.',
           content: `
-            <p>Nhiều chủ nuôi thấy bé thích thú với pate tươi nên cho ăn 100% ngay từ bữa đầu tiên, điều này đôi khi khiến bé bị mềm phân tạm thời do hệ tiêu hóa chưa quen với hàm lượng đạm tươi cao.</p>
-            <h3>Lộ trình đổi bữa trong 5 ngày:</h3>
+            <p>Mỗi hãng dùng nguồn đạm, chất béo và độ ẩm khác nhau, nên đường ruột của bé cần vài ngày để làm quen, kể cả khi đổi giữa hai loại hạt.</p>
+            <h3>Lịch trộn tham khảo</h3>
             <ul>
-              <li><strong>Ngày 1 – 2:</strong> Trộn 25% thức ăn tươi DOCA + 75% thức ăn cũ.</li>
-              <li><strong>Ngày 3 – 4:</strong> Tăng lên tỷ lệ 50% DOCA + 50% thức ăn cũ.</li>
-              <li><strong>Ngày 5 trở đi:</strong> Chuyển hẳn sang 100% bữa ăn tươi sạch.</li>
+              <li><strong>Ngày 1–2:</strong> 25% thức ăn mới, 75% thức ăn cũ.</li>
+              <li><strong>Ngày 3–4:</strong> 50% mới, 50% cũ.</li>
+              <li><strong>Ngày 5–6:</strong> 75% mới, 25% cũ.</li>
+              <li><strong>Từ ngày 7:</strong> 100% thức ăn mới.</li>
             </ul>
+            <p>Phân hơi mềm thì giữ tỷ lệ đang dùng thêm 2–3 ngày rồi mới tăng tiếp. Bé tiêu chảy kéo dài hoặc nôn thì ngừng đổi và hỏi bác sĩ thú y.</p>
           `,
-          productTip: 'Chọn Combo dùng thử nhiều vị để tìm ra hương vị bé yêu thích nhất.'
+          tip: { text: 'Xem lịch đổi bữa và bảng bảo quản sau khi mở gói.', href: '/huong-dan.html#doi-bua' }
         },
         {
           id: 3,
           topic: 'dog',
           topicLabel: 'Dinh dưỡng cho chó',
-          title: 'Cách nhận biết cún bị dị ứng đạm gà và giải pháp thay thế an toàn',
-          readTime: '5 phút đọc',
-          excerpt: 'Gãi tai liên tục, liếm bàn chân đỏ ửng hoặc rụng lông từng mảng có thể là dấu hiệu cún đang nhạy cảm với nguồn đạm trong khẩu phần ăn.',
+          title: 'Cún gãi nhiều, liếm chân: có phải do thức ăn?',
+          readTime: '4 phút đọc',
+          excerpt: 'Gãi tai, liếm bàn chân hay rụng lông từng mảng có thể do dị ứng thức ăn, nhưng cũng có thể do ve, bọ chét hoặc môi trường.',
           content: `
-            <p>Dị ứng thực phẩm ở chó thường biểu hiện qua da và tai trước khi ảnh hưởng đến tiêu hóa. Đạm gà công nghiệp hoặc ngũ cốc (bắp, đậu nành) là những tác nhân phổ biến nhất.</p>
-            <h3>Gợi ý thực đơn loại trừ (Elimination Diet):</h3>
+            <p>Dị ứng thức ăn ở chó thường lộ ra ở da và tai trước khi ảnh hưởng tới tiêu hóa. Nhưng ngứa còn có nhiều nguyên nhân khác như ve, bọ chét, nấm da hay phấn hoa, nên cần bác sĩ thú y khám để loại trừ trước.</p>
+            <h3>Nếu bác sĩ nghi do thức ăn</h3>
             <ul>
-              <li>Tạm ngưng các loại bánh thưởng chứa bột mì và phụ phẩm không rõ nguồn gốc.</li>
-              <li>Chuyển sang dòng thức ăn đơn đạm (Single Protein) từ cá hồi, thịt bò hoặc vịt kết hợp bí đỏ giàu chất xơ hòa tan.</li>
+              <li>Bác sĩ thường cho bé ăn một loại thức ăn với nguồn đạm bé chưa từng ăn, trong vài tuần, và không cho thêm đồ thưởng khác.</li>
+              <li>Khi chọn thức ăn, đọc bảng thành phần trên bao bì để biết nguồn đạm chính (gà, cá hồi, cừu…).</li>
+              <li>Ghi lại những gì bé đã ăn và lúc bé ngứa nhiều để bác sĩ dễ theo dõi.</li>
             </ul>
           `,
-          productTip: 'Xem các công thức đơn đạm lành tính hỗ trợ da lông cho Cún.'
+          tip: { text: 'Xem thức ăn hạt cho chó, mỗi món ghi rõ vị và dòng sản phẩm.', href: '/collections.html?pet=dog&category=hat-kho' }
         }
       ];
 
@@ -154,7 +158,8 @@
             document.getElementById('modalTitle').textContent = found.title;
             document.getElementById('modalMeta').textContent = `${found.readTime} • DOCA PET`;
             document.getElementById('modalBody').innerHTML = found.content;
-            document.getElementById('modalProductTip').textContent = found.productTip;
+            document.getElementById('modalProductTip').textContent = found.tip.text;
+            document.getElementById('modalProductLink').href = found.tip.href;
             modal.style.display = 'flex';
           });
         });

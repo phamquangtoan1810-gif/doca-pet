@@ -26,7 +26,7 @@ const INITIAL_STOCK = 50;
 const HIDE_OLD_PRODUCTS = true;
 
 const CATEGORIES = [
-  { slug: 'pate', name: 'Pate nấu chậm', isFood: 1, sort: 1 },
+  { slug: 'pate', name: 'Pate & thức ăn ướt', isFood: 1, sort: 1 },
   { slug: 'hat-say', name: 'Hạt sấy lạnh', isFood: 1, sort: 2 },
   { slug: 'sup-thuong', name: 'Súp thưởng', isFood: 1, sort: 3 },
   { slug: 'banh-thuong', name: 'Bánh thưởng', isFood: 1, sort: 4 },

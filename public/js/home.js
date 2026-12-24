@@ -151,7 +151,7 @@
     });
     var grid = document.getElementById('homePicks');
     grid.outerHTML = '<div class="state-box"><p>Chưa tải được danh sách món. Bạn tải lại trang hoặc thử lại sau ít phút.</p>' +
-      '<a href="/collections.html" class="btn btn-secondary">Mở trang thực đơn</a></div>';
+      '<a href="/collections.html" class="btn btn-secondary">Mở trang sản phẩm</a></div>';
   }
 
   // Năng lực cung ứng: đếm từ dữ liệu đang bán (không tính hàng mẫu vào số món ăn)
@@ -169,6 +169,7 @@
     put('food', food.length);
     put('lines', Object.keys(lines).length);
     put('gear', gear.length);
+    put('gearItems', products.filter(function (p) { return !p.isFood && !p.isSample; }).length);
   }
 
   window.DocaCatalog.ready.then(function () {
