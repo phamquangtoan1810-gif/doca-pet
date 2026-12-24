@@ -14,7 +14,7 @@ async function homepage({ b, check, shot }) {
     const tiles = await b.evaluate('document.querySelectorAll("#homeCategories .cat-tile").length');
     const picks = await b.evaluate('document.querySelectorAll("#homePicks .p-card").length');
     const h1 = await b.evaluate('document.querySelectorAll("h1").length');
-    if (tiles !== 8 || picks > 8 || h1 !== 1) throw new Error(`danh mục ${tiles}, gợi ý ${picks}, h1 ${h1}`);
+    if (tiles !== 9 || picks > 8 || h1 !== 1) throw new Error(`danh mục ${tiles}, gợi ý ${picks}, h1 ${h1}`);
     return `${tiles} danh mục, ${picks} món gợi ý`;
   });
   await check('Trang chủ: khu "Đang giảm giá" ẩn khi chưa món nào có giá so sánh', async () => {
@@ -284,7 +284,7 @@ async function catalogPages({ b, check, shot }) {
     const boxes = await b.evaluate('document.querySelectorAll(\'input[name="category"]\').length');
     const checked = await b.evaluate('document.querySelector(\'input[name="category"][value="pate"]\').checked');
     await shot('07-thuc-don');
-    if (boxes !== 15 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
+    if (boxes !== 16 || !checked) throw new Error(`ô danh mục ${boxes}, pate checked ${checked}`);
     return await b.evaluate('document.getElementById("productCount").textContent') + ' món pate';
   });
   await check('Trang chi tiết: ngày nhận dự kiến cho từng cách giao', async () => {

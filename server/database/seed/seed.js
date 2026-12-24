@@ -13,6 +13,7 @@ const db = require('../../src/db');
 const { hashPassword } = require('../../src/utils/password');
 const catalog = require('./catalog-data');
 const accessories = require('./accessories');
+const freshtrino = require('./freshtrino');
 const { migrate } = require('../migrate');
 
 const INITIAL_STOCK = 50;
@@ -22,6 +23,7 @@ const CATEGORIES = [
   { slug: 'hat-say', name: 'Hạt sấy lạnh', isFood: 1, sort: 2 },
   { slug: 'sup-thuong', name: 'Súp thưởng', isFood: 1, sort: 3 },
   { slug: 'banh-thuong', name: 'Bánh thưởng', isFood: 1, sort: 4 },
+  { slug: 'hat-kho', name: 'Thức ăn hạt khô', isFood: 1, sort: 5 },
   { slug: 'vong-co-day-dat', name: 'Vòng cổ & dây dắt', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 10, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
   { slug: 'bat-binh', name: 'Bát & bình nước', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 11, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
   { slug: 'nem-nha', name: 'Nệm, nhà & chuồng', isFood: 0, group: 'Phụ kiện & đồ dùng', sort: 12, description: 'Nhóm có sản phẩm mẫu để thử nghiệm' },
@@ -109,6 +111,8 @@ async function seed() {
       code: p.id
     });
   }
+  // Thức ăn hạt khô Freshtrino: hàng thật cửa hàng đang bán (giá tạm, chưa có thành phần, xem freshtrino.js)
+  for (const p of freshtrino) await upsertProduct(categoryIds, p);
   const groupOf = {};
   for (const c of CATEGORIES) groupOf[c.slug] = c.group;
   for (const a of accessories) {
