@@ -51,9 +51,9 @@
     });
 
     var breakdown;
-    if (res.dietStyle === 'mix') breakdown = res.pateGrams + ' g pate + ' + res.hatGrams + ' g hạt sấy lạnh';
+    if (res.dietStyle === 'mix') breakdown = res.pateGrams + ' g pate + ' + res.hatGrams + ' g hạt khô';
     else if (res.dietStyle === 'pate') breakdown = 'Khoảng ' + res.patePerMeal + ' g pate mỗi bữa';
-    else breakdown = 'Khoảng ' + res.hatPerMeal + ' g hạt sấy lạnh mỗi bữa';
+    else breakdown = 'Khoảng ' + res.hatPerMeal + ' g hạt khô mỗi bữa';
 
     resultEl.innerHTML =
       '<p class="portion-for">' + esc(res.speciesLabel) + ' · ' + esc(String(res.weightKg).replace('.', ',')) + ' kg</p>' +
@@ -64,13 +64,15 @@
         '<div><dt>Nước uống thêm</dt><dd><strong>~' + res.extraWaterMl + ' ml</strong><span>Đồ ăn đã có ~' + res.moistureFromFoodMl + ' / ' + res.waterTargetMl + ' ml</span></dd></div>' +
       '</dl>' +
       '<p><strong>Chia bữa:</strong> ' + esc(res.mealNote) + '</p>' +
-      '<ul class="portion-tips">' + res.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+      '<ul class="portion-tips">' + res.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      '<p class="field-hint">Số gram tính theo mức năng lượng phổ biến: pate khoảng ' + Portions.kcal.pate + ' kcal, hạt khô khoảng ' + Portions.kcal.hat +
+        ' kcal mỗi 100 g. Mỗi hãng một khác, nên ưu tiên bảng cho ăn in trên bao bì của món bạn mua.</p>';
 
     if (!catalogLoaded) return;
     recsEl.removeAttribute('aria-busy');
     recsEl.innerHTML = res.recommendations.length
       ? res.recommendations.map(function (p) { return C.productCard(p); }).join('')
-      : '<p class="state-box">Chưa có món còn hàng khớp lựa chọn này. <a href="/collections.html">Xem toàn bộ thực đơn</a>.</p>';
+      : '<p class="state-box">Chưa có món còn hàng khớp lựa chọn này. <a href="/collections.html">Xem toàn bộ sản phẩm</a>.</p>';
   }
 
   // Đổi loài: gợi ý cân nặng mặc định hợp lý nếu số đang nhập không hợp

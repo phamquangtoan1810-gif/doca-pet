@@ -96,7 +96,7 @@
     return out;
   }
 
-  // Tiêu đề theo bộ lọc: "Pate nấu chậm cho chó", "Sản phẩm cho mèo", "Kết quả cho “cá hồi”"
+  // Tiêu đề theo bộ lọc: "Pate & thức ăn ướt cho chó", "Sản phẩm cho mèo", "Kết quả cho “cá hồi”"
   function title() {
     const petPart = state.pet !== 'all' ? ' cho ' + PET_LABEL[state.pet] : '';
     if (state.q) return `Kết quả cho “${state.q}”`;

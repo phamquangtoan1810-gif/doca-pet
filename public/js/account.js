@@ -71,7 +71,7 @@
           <div class="state-box">
             <h3>Bạn chưa có đơn nào</h3>
             <p>Đơn đặt khi đã đăng nhập sẽ hiện ở đây.</p>
-            <a href="/collections.html" class="btn btn-primary">Xem thực đơn</a>
+            <a href="/collections.html" class="btn btn-primary">Xem sản phẩm</a>
           </div>`;
         return;
       }
@@ -114,7 +114,7 @@
       DocaComponents.openCart();
     }, () => {
       btn.disabled = false;
-      DocaComponents.toast('Chưa tải được thực đơn. Vui lòng thử lại.', { type: 'error' });
+      DocaComponents.toast('Chưa tải được danh sách sản phẩm. Vui lòng thử lại.', { type: 'error' });
     });
   });
 
