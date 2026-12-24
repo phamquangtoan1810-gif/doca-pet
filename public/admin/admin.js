@@ -39,7 +39,7 @@
   const ROLE_LABELS = { customer: 'Khách hàng', staff: 'Nhân viên', admin: 'Quản trị viên' };
   const REASON_LABELS = { order: 'Bán hàng', cancel: 'Hủy đơn, hoàn kho', import: 'Nhập kho', adjust: 'Điều chỉnh', dispose: 'Hủy hàng' };
   const ORDER_STATUSES = [
-    ['', 'Tất cả'], ['pending', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['preparing', 'Bếp đang chuẩn bị'],
+    ['', 'Tất cả'], ['pending', 'Chờ xác nhận'], ['confirmed', 'Đã xác nhận'], ['preparing', 'Đang chuẩn bị hàng'],
     ['shipping', 'Đang giao'], ['completed', 'Đã giao'], ['cancelled', 'Đã hủy']
   ];
 

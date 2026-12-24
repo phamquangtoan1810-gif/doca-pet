@@ -9,7 +9,7 @@ const state = {};
 
 async function homepage({ b, check, shot }) {
   await b.go('/index.html', 'trang chủ');
-  await check('Trang chủ: danh mục lấy từ CSDL, gợi ý của bếp, một thẻ h1', async () => {
+  await check('Trang chủ: danh mục lấy từ CSDL, gợi ý của cửa hàng, một thẻ h1', async () => {
     await b.waitFor('document.querySelectorAll("#homeCategories .cat-tile").length > 0 && document.querySelectorAll("#homePicks .p-card").length > 0');
     const tiles = await b.evaluate('document.querySelectorAll("#homeCategories .cat-tile").length');
     const picks = await b.evaluate('document.querySelectorAll("#homePicks .p-card").length');
@@ -692,7 +692,7 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
     await shot('11-admin-tong-quan');
     return 'thẻ số liệu: ' + await b.evaluate('document.querySelectorAll(".adm-card").length');
   });
-  await check('Quản trị: nút Đăng xuất một dòng, logo bát, màu theo token chung', async () => {
+  await check('Quản trị: nút Đăng xuất một dòng, logo DOCA PET, màu theo token chung', async () => {
     const r = await b.evaluate(`(() => {
       const btn = document.getElementById("admLogout");
       const lh = parseFloat(getComputedStyle(btn).lineHeight) || 21;
@@ -703,7 +703,7 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
       const primaryBg = getComputedStyle(probe).backgroundColor; probe.remove();
       const tmp = document.createElement("i"); tmp.style.color = brandColor; document.body.appendChild(tmp);
       const brandRgb = getComputedStyle(tmp).color; tmp.remove();
-      return { logoutH: btn.getBoundingClientRect().height, lh, svg: !!brand.querySelector("svg"),
+      return { logoutH: btn.getBoundingClientRect().height, lh, svg: !!brand.querySelector('img[src*=logo-icon]'),
                emoji: /[\u{1F300}-\u{1FAFF}]/u.test(brand.textContent), primaryBg, brandRgb };
     })()`);
     if (r.logoutH > 40 || !r.svg || r.emoji || r.primaryBg !== r.brandRgb) throw new Error(JSON.stringify(r));

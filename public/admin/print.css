@@ -19,7 +19,8 @@ body { margin: 0; background: #E9E9E9; color: #111; font: 13px/1.45 Arial, "Helv
   display: flex; flex-direction: column; gap: 4mm;
 }
 .pr-head { display: flex; justify-content: space-between; gap: 6mm; padding-bottom: 3mm; border-bottom: 2px solid #111; }
-.pr-shop { display: block; font-size: 18px; }
+.pr-shop { display: flex; align-items: center; gap: 6px; font-size: 18px; }
+.pr-logo { border-radius: 4px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .pr-head small { display: block; color: #444; }
 .pr-code { text-align: right; }
 .pr-code span { display: block; font-size: 11px; letter-spacing: 0.08em; color: #444; }

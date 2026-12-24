@@ -53,7 +53,7 @@ router.post('/:code/cancel', lookupLimiter, asyncHandler(async (req, res) => {
   const order = await orders.getOrderByCode(code);
   if (!order || !canAccess(order, req, req.body.phone)) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
   if (order.row.status !== 'pending') {
-    throw new HttpError(409, 'Đơn đã được bếp xác nhận nên không tự hủy được. Vui lòng gọi hotline để được hỗ trợ.');
+    throw new HttpError(409, 'Đơn đã được cửa hàng xác nhận nên không tự hủy được. Vui lòng gọi hotline để được hỗ trợ.');
   }
   const updated = await orders.changeStatus(code, 'cancelled', {
     userId: req.user ? req.user.id : null,

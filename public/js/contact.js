@@ -28,7 +28,7 @@
       message: document.getElementById('ctMessage').value.trim()
     };
     if (!data.phone && !data.email) {
-      setMessage(false, 'Vui lòng để lại số điện thoại hoặc email để bếp liên hệ lại.');
+      setMessage(false, 'Vui lòng để lại số điện thoại hoặc email để cửa hàng liên hệ lại.');
       return;
     }
     const btn = form.querySelector('button[type="submit"]');

@@ -1,5 +1,5 @@
 /**
- * js/home.js — Trang chủ: danh mục, gợi ý của bếp, đồ dùng (băng trượt), món đang giảm giá, chính sách tóm tắt.
+ * js/home.js — Trang chủ: danh mục, gợi ý của cửa hàng, đồ dùng (băng trượt), món đang giảm giá, chính sách tóm tắt.
  * Mọi dữ liệu lấy từ API (DocaCatalog, /api/config); khu vực nào không có dữ liệu thì ẩn.
  */
 (function () {
