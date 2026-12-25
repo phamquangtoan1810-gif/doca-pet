@@ -25,6 +25,12 @@
   --c-accent-hover: #943A22;
   --c-accent-soft: #FAEBE5;
 
+  /* Vàng logo DOCA PET (#FFC90E): chỉ làm nền khối (nhãn giảm giá, số giỏ hàng, khối trang chủ).
+     Chữ đặt trên nền vàng luôn là chữ đen (tương phản 13:1); không dùng vàng làm màu chữ trên nền trắng. */
+  --c-highlight: #FFC90E;
+  --c-highlight-soft: #FFF4C7;
+  --c-on-highlight: #111111;
+
   /* Viền */
   --c-border: #E4E4E4;
   --c-border-strong: #CACACA;
@@ -60,6 +66,8 @@
 
   /* Hình khối */
   --radius: 6px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
   --radius-pill: 999px;
   --control-h: 44px;
   --container: 1200px;

@@ -125,8 +125,8 @@ body.has-layer { overflow: hidden; }
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
-  background: var(--c-accent);
-  color: #fff;
+  background: var(--c-highlight);
+  color: var(--c-on-highlight);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 20px;
@@ -477,7 +477,7 @@ body.has-layer { overflow: hidden; }
   flex-direction: column;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   overflow: hidden;
 }
 .p-card-media {
@@ -519,9 +519,33 @@ body.has-layer { overflow: hidden; }
 .p-card-title a::after { content: ""; position: absolute; inset: 0; } /* cả thẻ bấm được */
 .p-card-title a:hover { color: var(--c-brand); text-decoration: underline; }
 .p-card-meta { font-size: var(--fs-tiny); color: var(--c-ink-muted); }
+/* Quy cách hiện thành thẻ nhỏ: khối lượng, vị, màu */
+.p-card-chips { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.p-card-chips li {
+  padding: 1px 8px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-tiny);
+  line-height: 1.6;
+  color: var(--c-ink-muted);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-card-chips li.is-more { border-style: dashed; }
 .p-card-low { font-size: var(--fs-tiny); font-weight: 600; color: var(--c-warning); }
 .p-card-action { margin-top: auto; padding-top: var(--sp-2); position: relative; z-index: 1; }
 .p-card:hover { border-color: var(--c-border-strong); }
+/* Máy có chuột: nút mua hiện khi rê chuột hoặc khi bấm Tab vào thẻ. Điện thoại, máy cảm ứng: nút luôn hiện. */
+@media (hover: hover) and (pointer: fine) {
+  .p-card-action { opacity: 0; transform: translateY(6px); transition: opacity 0.2s ease, transform 0.2s ease; }
+  .p-card:hover .p-card-action,
+  .p-card:focus-within .p-card-action { opacity: 1; transform: none; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .p-card-action { transition: none; transform: none; }
+}
 
 @media (max-width: 1024px) { .p-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px)  { .p-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); } }
