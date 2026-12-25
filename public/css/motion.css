@@ -23,7 +23,7 @@
   right: 0;
   z-index: 120;
   height: 3px;
-  background: var(--c-accent);
+  background: var(--c-highlight);
   transform: scaleX(0);
   transform-origin: 0 50%;
   pointer-events: none;
@@ -199,7 +199,7 @@
   white-space: nowrap;
 }
 .marquee-group li { display: inline-flex; align-items: center; gap: var(--sp-6); }
-.marquee-group li::after { content: "✦"; font-size: 0.75rem; color: var(--c-accent); }
+.marquee-group li::after { content: "✦"; font-size: 0.75rem; color: var(--c-highlight); }
 .marquee-toggle {
   display: none;
   flex: none;
