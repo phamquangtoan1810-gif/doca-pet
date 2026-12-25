@@ -431,7 +431,7 @@ test('TC-70 trang sản phẩm: máy chủ chèn tiêu đề, mô tả, canonica
   assert.ok(html.includes(`<span id="crumbName">${esc(product.name)}</span>`));
   assert.ok(html.includes(`<a href="/collections.html?category=${product.category}" id="crumbCategory">${esc(product.categoryLabel)}</a>`));
   assert.ok(html.includes(`<p class="pd-sku" id="detailSku">Mã sản phẩm: ${product.sku}</p>`));
-  assert.match(html, new RegExp(`<img id="mainProductImg" src="${esc(product.image).replace(/[.?*+()[\]]/g, '\\$&')}" alt="[^"]+" width="800" height="800" fetchpriority="high">`));
+  assert.match(html, new RegExp(`<img id="mainProductImg" src="${esc(product.image).replace(/[.?*+()[\]]/g, '\\$&')}" srcset="[^"]+/400/[^"]+ 400w, [^"]+ 800w" sizes="[^"]+" alt="[^"]+" width="800" height="800" fetchpriority="high">`));
   // Đường dẫn không đuôi .html cũng ra cùng nội dung
   const short = await request(app).get('/product?id=dp-144').expect(200);
   assert.equal(jsonLdOf(short.text).sku, product.sku);

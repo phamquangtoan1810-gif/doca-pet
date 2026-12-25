@@ -156,7 +156,7 @@
     $('filterApplyBtn').textContent = `Xem ${results.length} kết quả`;
 
     grid.removeAttribute('aria-busy');
-    grid.innerHTML = results.slice(0, shown).map((p, i) => C.productCard(p, { eager: i < 6 })).join('');
+    grid.innerHTML = results.slice(0, shown).map((p, i) => C.productCard(p, { eager: i < 6, priority: i < 2 })).join('');
     $('emptyState').hidden = results.length > 0;
 
     const remaining = results.length - shown;

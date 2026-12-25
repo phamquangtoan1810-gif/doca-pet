@@ -40,7 +40,7 @@ Mở `.env`, điền `DB_PASSWORD` (mật khẩu vừa đặt ở bước 1), `J
 
 ```bash
 npm install
-npm run db:reset     # tạo bảng + nạp 181 sản phẩm (100 món + 5 hạt khô Freshtrino + 50 món theo ảnh cửa hàng + 26 mẫu), 3 mã giảm giá, tài khoản admin
+npm run db:reset     # tạo bảng + nạp sản phẩm (55 đang bán: 50 món theo ảnh cửa hàng + 5 hạt khô Freshtrino; 126 món cũ được ẩn), 3 mã giảm giá, tài khoản admin
 ```
 
 **Bước 4. Chạy**

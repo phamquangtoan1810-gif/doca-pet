@@ -2,13 +2,13 @@
 
 ## Phần A. Dành cho khách hàng
 
-### Tìm món
-- **Trang chủ** (`/`): ô tìm kiếm ở đầu trang tìm theo tên món hoặc nguyên liệu, gõ không dấu vẫn được (vd: `ca hoi`). Bên dưới có các nút lọc theo loài, dòng món, nhu cầu, và ô sắp xếp theo giá.
-- **Thực đơn** (`collections.html`): lọc bằng ô đánh dấu ở cột trái. Trên điện thoại bấm "Bộ lọc dinh dưỡng" để mở.
-- **Tính khẩu phần**: chọn chó hoặc mèo, nhập cân nặng, thể trạng, mức vận động. Trang gợi ý số gram mỗi ngày và 4 món hợp nhất. Đây là con số tham khảo, bé có bệnh thì hỏi bác sĩ thú y.
+### Tìm sản phẩm
+- **Ô tìm kiếm** ở đầu mọi trang: tìm theo tên sản phẩm, hãng hoặc vị, gõ không dấu vẫn được (vd: `ca hoi`).
+- **Danh mục sản phẩm** (`collections.html`): lọc theo loài (chó, mèo), danh mục, khoảng giá và tình trạng còn hàng ở cột trái, sắp xếp theo giá hoặc gợi ý của cửa hàng. Trên điện thoại bấm nút **Lọc** để mở bảng lọc.
+- **Tính khẩu phần**: chọn chó hoặc mèo, nhập cân nặng, thể trạng, mức vận động. Trang gợi ý lượng ăn mỗi ngày và một số sản phẩm phù hợp. Đây là con số tham khảo; lượng cho ăn của từng sản phẩm theo bảng in trên bao bì, bé có bệnh thì hỏi bác sĩ thú y.
 
 ### Mua hàng
-1. Chọn khối lượng gói, bấm **Thêm vào giỏ**. Nút ghi "Tạm hết hàng" là quy cách đó đã hết.
+1. Chọn quy cách (vị, khối lượng, màu, cỡ), bấm **Thêm vào giỏ**. Nút ghi "Hết hàng" là quy cách đó đã hết.
 2. Bấm biểu tượng giỏ hàng để xem lại, tăng giảm số lượng.
 3. Nhập mã giảm giá (nếu có) rồi bấm **Áp dụng**.
 4. Điền họ tên, số điện thoại, địa chỉ; chọn cách giao và cách thanh toán; bấm **Đặt hàng**.
@@ -42,11 +42,13 @@ Trang **Liên hệ** gửi câu hỏi thẳng vào hệ thống, nhân viên xem
 
 | Mục | Nhân viên | Quản trị viên |
 |---|---|---|
-| Tổng quan, Báo cáo, Đơn hàng, Sản phẩm & giá, Kho hàng, Khách hàng, Liên hệ | ✓ | ✓ |
-| Danh mục, Mã giảm giá, Tài khoản & quyền | | ✓ |
+| Tổng quan, Báo cáo doanh thu, Đơn hàng, Sản phẩm & giá, Kho hàng, Khách hàng, Tin nhắn liên hệ, Đăng ký đại lý | ✓ | ✓ |
+| Đối soát tiền, giá vốn và lãi gộp (trong Báo cáo), Danh mục, Mã giảm giá, Tài khoản & phân quyền | | ✓ |
+
+Menu có 12 mục: nhân viên thấy 8, quản trị viên thấy đủ 12.
 
 ### Tổng quan
-Doanh thu (không tính đơn hủy), số đơn, giá trị trung bình, số đơn chờ xác nhận, số quy cách sắp hết hàng, tin nhắn chưa xử lý, biểu đồ doanh thu theo ngày, 5 món bán chạy. Đổi khoảng thời gian ở góc phải.
+Doanh thu (không tính đơn hủy), số đơn, giá trị trung bình, số đơn chờ xác nhận, số quy cách sắp hết hàng, lô quá hạn còn trong kho, lô hết hạn trong 7 ngày, tiền COD chưa nhận về, chuyển khoản chờ tiền quá 24 giờ, tin nhắn chưa xử lý, đăng ký đại lý mới, biểu đồ doanh thu theo ngày, sản phẩm bán chạy. Mỗi ô có link tới đúng chỗ cần xử lý. Đổi khoảng thời gian ở góc phải.
 
 ### Báo cáo doanh thu và xuất CSV
 1. Vào **Báo cáo**. Mặc định hiện **Tháng này**; bấm **Hôm nay**, **7 ngày qua**, **30 ngày qua**, **Tháng trước**, hoặc chọn **Từ ngày** / **Đến ngày** rồi bấm **Xem** (tối đa 366 ngày).
@@ -58,7 +60,7 @@ Doanh thu (không tính đơn hủy), số đơn, giá trị trung bình, số �
 ### Xử lý đơn hàng
 Nếu cửa hàng đã bật email báo đơn mới (xem `docs/05`, mục 2), mỗi đơn mới có một thư gửi tới hộp thư của cửa hàng, tiêu đề dạng *Đơn mới DC… · tổng tiền · tên khách*. Bấm **Mở đơn trong trang quản trị** trong thư: trang quản trị mở mục Đơn hàng và tìm sẵn mã đơn đó (cần đăng nhập nếu chưa đăng nhập). Email chỉ để báo. Nếu thư không tới, đơn vẫn có trong trang quản trị.
 
-Khách có nhập email khi đặt hàng thì chi tiết đơn ghi email ở dòng **Email**. Mỗi lần bạn chuyển đơn sang Đã xác nhận, Đang giao, Đã giao hoặc Hủy, khách tự nhận thư báo; bước Bếp đang chuẩn bị không gửi thư. Vì vậy hãy đổi trạng thái đúng lúc thật sự làm việc đó.
+Khách có nhập email khi đặt hàng thì chi tiết đơn ghi email ở dòng **Email**. Mỗi lần bạn chuyển đơn sang Đã xác nhận, Đang giao, Đã giao hoặc Hủy, khách tự nhận thư báo; bước Đang chuẩn bị hàng không gửi thư. Vì vậy hãy đổi trạng thái đúng lúc thật sự làm việc đó.
 
 1. Vào **Đơn hàng**, chọn tab **Chờ xác nhận**.
 2. Bấm vào một đơn để xem chi tiết.
@@ -80,7 +82,8 @@ Hệ thống chỉ hiện những nút được phép bấm, nên không thể n
 
 ### Kho hàng
 - Tab **Tồn kho**: danh sách sắp theo số lượng tăng dần, dòng đỏ là sắp hết (≤ 10).
-- Nhập hàng: ở dòng cần nhập, gõ số dương (vd `50`), chọn "Nhập kho", bấm **Lưu**.
+- Nhập hàng: ở dòng cần nhập, gõ số dương (vd `50`), chọn "Nhập kho", ghi thêm hạn dùng, mã lô và giá nhập nếu có, bấm **Lưu**. Khách đặt hàng thì hệ thống lấy lô có hạn gần nhất trước.
+- Tab **Lô & hạn dùng**: đánh dấu lô còn 7 ngày trở xuống. Hàng quá hạn tự ngừng bán; bấm **Hủy hàng**, chọn lý do để ghi hủy.
 - Kiểm kê thấy thiếu: gõ số âm (vd `-3`), chọn "Điều chỉnh", ghi lý do (vd "Hỏng bao bì").
 - Tab **Nhật ký**: mọi lần kho thay đổi, kể cả do bán hàng và hủy đơn, kèm người thực hiện.
 
@@ -92,6 +95,16 @@ Tồn kho chỉ sửa được ở đây, không sửa ở trang sản phẩm, �
 
 ### Liên hệ
 Tin chưa xử lý nằm trên. Trả lời khách qua điện thoại / email xong thì bấm **Đánh dấu đã xử lý**.
+
+### Đăng ký đại lý
+1. Đơn mới có trạng thái **Mới**, số đơn mới hiện ở menu và trang Tổng quan.
+2. Xem tên cửa hàng, người liên hệ, số điện thoại, tỉnh/thành, loại hình, nhóm hàng muốn nhập.
+3. Gọi lại cho khách, bấm **Cập nhật**, chọn **Đang liên hệ**, ghi chú nội bộ rồi bấm **Lưu**. Kết quả cuối: **Đã ký** hoặc **Không hợp tác**.
+
+### Giá vốn, lãi gộp và đối soát tiền (quản trị viên)
+- **Giá vốn**: lấy bình quân từ giá nhập khi nhập lô, hoặc đặt trực tiếp ở dòng quy cách trong **Kho hàng** (ô **Giá vốn hiện tại**). Nhân viên không thấy giá vốn.
+- **Lãi gộp**: trong **Báo cáo doanh thu**, phần lãi gộp chia theo ngày, theo danh mục và theo sản phẩm; trừ thêm hàng hủy và tiền hoàn. Sản phẩm chưa có giá vốn được ghi "Thiếu giá vốn" và không tính vào lãi.
+- **Đối soát tiền**: danh sách tiền COD người giao chưa chuyển về, đơn chuyển khoản chờ tiền và các khoản đã hoàn. Khi người giao chuyển tiền thu hộ, chọn các đơn có trong bảng kê, ghi mã phiên đối soát, bấm **Đã nhận tiền**.
 
 ### Danh mục (quản trị viên)
 - Slug là phần đường dẫn, chỉ gồm chữ thường không dấu, số và dấu gạch ngang (vd `do-choi`).

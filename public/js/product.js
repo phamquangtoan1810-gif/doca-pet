@@ -70,9 +70,13 @@
 
     const img = $('mainProductImg');
     img.onload = () => img.parentElement.classList.remove('skeleton');
-    img.onerror = () => { img.onerror = null; img.src = product.fallbackImage; };
+    img.onerror = () => { img.onerror = null; img.removeAttribute('srcset'); img.src = product.fallbackImage; };
     // Máy chủ có thể đã điền sẵn ảnh: chỉ đặt lại khi khác, và bỏ khung chờ nếu ảnh đã tải xong
-    if (img.getAttribute('src') !== product.image) img.src = product.image;
+    if (img.getAttribute('src') !== product.image) {
+      const srcset = docaSrcset(product.image, [480, 720, 960]);
+      if (srcset) { img.srcset = srcset; img.sizes = '(max-width: 760px) 100vw, 560px'; } else img.removeAttribute('srcset');
+      img.src = product.image;
+    }
     if (img.complete && img.naturalWidth) img.parentElement.classList.remove('skeleton');
     else if (img.complete && img.getAttribute('src')) img.onerror();
     img.alt = product.isSample ? 'Ảnh minh họa cho ' + product.name : product.name;
