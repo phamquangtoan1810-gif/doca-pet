@@ -30,7 +30,24 @@
          Bốn ô dẫn tới bốn danh mục; ảnh 400 px tải ngay để chỉ số LCP không phụ thuộc API. -->
     <section class="hero-split" aria-labelledby="hero-heading">
       <div class="container hero-split-inner">
-        <div class="hero-split-copy mo-intro">
+        <!-- Khung video bên trái. Video tạm từ Pexels, xem README mục "Video banner trang chủ" -->
+        <div class="hero-split-copy hero-video" id="hero-video">
+          <div class="hero-media" aria-hidden="true">
+            <img class="hero-media-still" src="/assets/video/hero-poster.jpg"
+                 srcset="/assets/video/hero-poster-640.jpg 640w, /assets/video/hero-poster.jpg 1280w"
+                 sizes="(max-width: 960px) 100vw, 640px" width="1280" height="720" alt=""
+                 loading="eager" fetchpriority="high" decoding="async">
+            <video class="hero-media-video" muted loop playsinline preload="metadata" tabindex="-1">
+              <source src="/assets/video/hero.webm" type="video/webm">
+              <source src="/assets/video/hero.mp4" type="video/mp4">
+            </video>
+            <div class="hero-media-shade"></div>
+          </div>
+          <button type="button" class="hero-video-toggle" id="hero-video-toggle" aria-pressed="false" hidden>
+            <span class="hero-video-toggle-icon" aria-hidden="true"></span>
+            <span class="hero-video-toggle-label">Tạm dừng video</span>
+          </button>
+          <div class="hero-video-content mo-intro">
           <p class="hero-kicker">Cửa hàng tại Quận 12 · Đặt online, giao tận nơi</p>
           <h1 id="hero-heading">Bữa ngon và đồ dùng cho chó mèo</h1>
           <p class="hero-lead">Thức ăn hạt, pate, súp và bánh thưởng của các hãng như Royal Canin, Reflex Plus, Monge, Bowwow, cùng bát ăn, nệm, quần áo, khay vệ sinh và đồ chơi. Chưa biết cho bé ăn bao nhiêu thì tính khẩu phần theo cân nặng trước khi đặt.</p>
@@ -42,13 +59,14 @@
             <li>Miễn phí giao hàng cho đơn từ 500.000đ</li>
             <li>Thanh toán khi nhận hàng hoặc chuyển khoản</li>
           </ul>
+          </div>
         </div>
         <ul class="hero-tiles" aria-label="Một số nhóm hàng">
           <li>
             <a href="/collections.html?category=hat-kho" class="hero-tile">
               <img src="/assets/products/400/royal-canin-indoor-27.jpg" srcset="/assets/products/400/royal-canin-indoor-27.jpg 400w, /assets/products/royal-canin-indoor-27.jpg 800w"
                    sizes="(max-width: 640px) 45vw, (max-width: 960px) 40vw, 260px" width="400" height="400" alt=""
-                   loading="eager" fetchpriority="high" decoding="async">
+                   loading="eager" decoding="async">
               <span class="hero-tile-label">Thức ăn hạt khô</span>
             </a>
           </li>
@@ -322,6 +340,7 @@
   <script src="/js/auth.js"></script>
   <script src="/js/components.js"></script>
   <script src="/js/home.js"></script>
+  <script src="/js/hero-video.js"></script>
   <script src="/js/motion.js" defer></script>
 </body>
 </html>
