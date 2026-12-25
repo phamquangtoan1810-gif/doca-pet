@@ -368,7 +368,7 @@ router.get('/batches/:id', asyncHandler(async (req, res) => {
       statusCode: o.status, status: orders.STATUS_LABELS[o.status], createdAt: new Date(o.created_at).toISOString()
     })),
     disposals: disposals.map((d) => ({
-      qty: -d.change_qty, reason: d.dispose_reason, reasonLabel: stock.DISPOSE_REASONS[d.dispose_reason] || d.dispose_reason,
+      qty: -d.change_qty, reason: d.dispose_reason, reasonLabel: stock.DISPOSE_REASON_LABELS[d.dispose_reason] || d.dispose_reason,
       note: d.note || '', userName: d.full_name || '', at: new Date(d.created_at).toISOString()
     }))
   });
@@ -401,12 +401,12 @@ router.get('/disposals', asyncHandler(async (req, res) => {
     id: r.id, at: new Date(r.created_at).toISOString(), productCode: r.code, productName: r.product_name, label: r.label,
     qty: -r.change_qty, value: -r.change_qty * (r.unit_cost != null ? r.unit_cost : r.price), atPrice: r.unit_cost == null,
     reason: r.dispose_reason,
-    reasonLabel: stock.DISPOSE_REASONS[r.dispose_reason] || 'Lý do khác', batchCode: r.batch_code || '',
+    reasonLabel: stock.DISPOSE_REASON_LABELS[r.dispose_reason] || 'Lý do khác', batchCode: r.batch_code || '',
     expiresOn: r.expires_on || '', userName: r.full_name || '', note: r.note || ''
   }));
-  const byReason = Object.keys(stock.DISPOSE_REASONS).map((key) => {
+  const byReason = Object.keys(stock.DISPOSE_REASON_LABELS).map((key) => {
     const list = items.filter((it) => (it.reason || 'other') === key);
-    return { reason: key, label: stock.DISPOSE_REASONS[key], qty: list.reduce((s, it) => s + it.qty, 0), value: list.reduce((s, it) => s + it.value, 0) };
+    return { reason: key, label: stock.DISPOSE_REASON_LABELS[key], qty: list.reduce((s, it) => s + it.qty, 0), value: list.reduce((s, it) => s + it.value, 0) };
   }).filter((r) => r.qty > 0);
   res.json({
     from: range.from, to: range.to, items, byReason,
@@ -462,7 +462,7 @@ router.get('/inventory/logs', asyncHandler(async (req, res) => {
   res.json(rows.map((r) => ({
     id: r.id, at: new Date(r.created_at).toISOString(), productCode: r.code, productName: r.product_name,
     label: r.label, change: r.change_qty, stockAfter: r.stock_after, reason: r.reason,
-    disposeReason: r.dispose_reason ? (stock.DISPOSE_REASONS[r.dispose_reason] || r.dispose_reason) : '',
+    disposeReason: r.dispose_reason ? (stock.DISPOSE_REASON_LABELS[r.dispose_reason] || r.dispose_reason) : '',
     batchId: r.batch_id, batchCode: r.batch_code || '', batchExpiresOn: r.batch_expires_on || '',
     orderCode: r.order_code, userName: r.user_name, note: r.note
   })));

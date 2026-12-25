@@ -962,6 +962,8 @@ test('TC-91 hàng quá hạn: không bán được, cảnh báo ở tổng quan;
 
   await admin.post(`/api/admin/batches/${r.insertId}/dispose`).send({ qty: 5, reason: 'expired' }).expect(400);
   await admin.post(`/api/admin/batches/${r.insertId}/dispose`).send({ qty: 4, reason: 'xau' }).expect(400);
+  // "Mất lạnh, rã đông" là lý do cũ thời bán đồ ăn tươi, không còn chọn được
+  await admin.post(`/api/admin/batches/${r.insertId}/dispose`).send({ qty: 4, reason: 'thawed' }).expect(400);
   const done = (await admin.post(`/api/admin/batches/${r.insertId}/dispose`).send({ qty: 4, reason: 'expired', note: 'Kiểm kho cuối tuần' }).expect(200)).body;
   assert.equal(done.stock, 2);
   assert.equal(await sellableOf(v.id), 2);

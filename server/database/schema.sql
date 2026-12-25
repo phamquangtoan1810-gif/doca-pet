@@ -240,7 +240,7 @@ CREATE TABLE IF NOT EXISTS inventory_logs (
   change_qty INT          NOT NULL,                 -- âm: xuất kho, dương: nhập kho
   stock_after INT         NOT NULL,
   reason     ENUM('order', 'cancel', 'import', 'adjust', 'dispose') NOT NULL,
-  dispose_reason VARCHAR(20) NULL,                 -- khi reason = 'dispose': expired, damaged, thawed, quality, other
+  dispose_reason VARCHAR(20) NULL,                 -- khi reason = 'dispose': expired, damaged, quality, other (thawed: lý do cũ, không còn chọn được)
   batch_id   INT UNSIGNED NULL,                    -- lô liên quan (nhập lô, hủy lô)
   unit_cost  INT UNSIGNED NULL,                    -- nhập kho: giá nhập; hủy hàng: giá vốn lúc hủy
   order_id   INT UNSIGNED NULL,
