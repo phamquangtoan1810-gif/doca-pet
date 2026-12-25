@@ -69,17 +69,21 @@
               </div>
               <div class="field">
                 <label for="adCity">Tỉnh / Thành phố</label>
-                <input type="text" id="adCity" autocomplete="address-level1" maxlength="80" aria-describedby="adCityError">
+                <select id="adCity" autocomplete="address-level1" aria-describedby="adCityError">
+                  <option value="">Chọn tỉnh / thành phố</option>
+                </select>
                 <p class="field-error" id="adCityError" hidden></p>
               </div>
               <div class="field">
-                <label for="adDistrict">Quận / Huyện</label>
-                <input type="text" id="adDistrict" autocomplete="address-level2" maxlength="80" aria-describedby="adDistrictError">
+                <label for="adDistrict">Phường / Xã</label>
+                <select id="adDistrict" autocomplete="address-level2" aria-describedby="adDistrictError">
+                  <option value="">Chọn phường / xã</option>
+                </select>
                 <p class="field-error" id="adDistrictError" hidden></p>
               </div>
               <div class="field field-wide">
                 <label for="adStreet">Địa chỉ</label>
-                <input type="text" id="adStreet" autocomplete="street-address" maxlength="200" placeholder="Số nhà, tên đường, phường/xã" aria-describedby="adStreetError">
+                <input type="text" id="adStreet" autocomplete="street-address" maxlength="200" placeholder="Số nhà, tên đường" aria-describedby="adStreetError">
                 <p class="field-error" id="adStreetError" hidden></p>
               </div>
               <label class="check-row field-wide"><input type="checkbox" id="adDefault"> Đặt làm địa chỉ mặc định</label>
@@ -153,6 +157,7 @@
   <script src="/js/store.js"></script>
   <script src="/js/auth.js"></script>
   <script src="/js/components.js"></script>
+  <script src="/js/address-picker.js"></script>
   <script>DocaComponents.renderHeader('account'); DocaComponents.renderFooter();</script>
   <script src="/js/account.js"></script>
   <script src="/js/motion.js" defer></script>
