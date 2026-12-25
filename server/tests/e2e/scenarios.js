@@ -179,8 +179,20 @@ async function checkoutAndTracking({ b, check, shot, sleep }) {
     if (!etas.length || etas.some((t) => !t.startsWith('Dự kiến nhận: '))) throw new Error(JSON.stringify(etas));
     return etas.join(' | ');
   });
+  await check('Thanh toán: chọn tỉnh/thành rồi chọn phường/xã theo danh mục mới', async () => {
+    await b.waitFor('document.getElementById("custCity").options.length > 30 && document.getElementById("custDistrict").options.length > 100');
+    const count = () => b.evaluate('document.querySelectorAll("#custDistrict option[value]:not([value=\\"\\"])").length');
+    const hcm = await count();
+    const pick = (v) => b.evaluate(`(() => { const el = document.getElementById("custCity"); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    await pick('Hà Nội');
+    const hn = await count();
+    await pick('TP. Hồ Chí Minh');
+    const groups = await b.evaluate('[...document.querySelectorAll("#custDistrict optgroup")].map((g) => g.label).join(",")');
+    if (hcm !== 168 || hn !== 126 || groups !== 'Phường,Xã,Đặc khu') throw new Error(JSON.stringify({ hcm, hn, groups }));
+    return `TP.HCM ${hcm} phường/xã, Hà Nội ${hn}; nhóm ${groups}`;
+  });
   await check('Thanh toán: hỏa tốc chỉ chọn được khi tỉnh/thành là TP.HCM', async () => {
-    const setCity = (v) => b.evaluate(`(() => { const el = document.getElementById("custCity"); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+    const setCity = (v) => b.evaluate(`(() => { const el = document.getElementById("custCity"); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); })()`);
     await setCity('TP. Hồ Chí Minh');
     await b.evaluate('document.querySelector("#shippingOptions input[value=express]").click()');
     if (!await b.evaluate('document.querySelector("#shippingOptions input[value=express]").checked')) throw new Error('không chọn được hỏa tốc ở TP.HCM');
@@ -200,7 +212,7 @@ async function checkoutAndTracking({ b, check, shot, sleep }) {
     await b.evaluate(`(() => {
       document.getElementById("custName").value = "Khách Kiểm Thử";
       document.getElementById("custPhone").value = "12345";
-      document.getElementById("custDistrict").value = "Quận 1";
+      document.getElementById("custDistrict").value = "Phường Bến Thành";
       document.getElementById("custAddress").value = "1 Đường Thử";
       document.getElementById("placeOrderBtn").click();
     })()`);
@@ -235,12 +247,12 @@ async function checkoutAndTracking({ b, check, shot, sleep }) {
   });
   await check('Đặt hàng COD ở trang thanh toán → sang trang theo dõi', async () => {
     await b.go('/checkout.html', 'thanh toán');
-    await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length > 0');
+    await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length > 0 && document.getElementById("custDistrict").options.length > 100');
     await b.evaluate(`(() => {
       document.getElementById("custName").value = "Khách Kiểm Thử";
       document.getElementById("custPhone").value = "0901234567";
       document.getElementById("custEmail").value = "khach.e2e@example.com";
-      document.getElementById("custDistrict").value = "Quận 1";
+      document.getElementById("custDistrict").value = "Phường Bến Thành";
       document.getElementById("custAddress").value = "1 Đường Thử";
       document.querySelector('input[name="payment"][value="cod"]').checked = true;
     })()`);
@@ -544,15 +556,18 @@ async function customerAccount({ b, check, shot }) {
     await b.waitFor('!document.getElementById("adPhoneError").hidden && !document.getElementById("adStreetError").hidden');
     const fill = (street, district) => `(() => {
       document.getElementById("adPhone").value = "0901234567";
-      document.getElementById("adCity").value = "TP. Hồ Chí Minh";
+      const city = document.getElementById("adCity");
+      city.value = "TP. Hồ Chí Minh";
+      city.dispatchEvent(new Event("change", { bubbles: true }));
       document.getElementById("adDistrict").value = "${district}";
       document.getElementById("adStreet").value = "${street}";
       document.querySelector("#addressForm button[type=submit]").click();
     })()`;
-    await b.evaluate(fill('12 Đường Nhà', 'Quận 3'));
+    await b.waitFor('document.getElementById("adCity").options.length > 30');
+    await b.evaluate(fill('12 Đường Nhà', 'Phường Bàn Cờ'));
     await b.waitFor('document.querySelectorAll("#addressList .address-card").length === 1 && document.getElementById("addressForm").hidden');
     await b.evaluate('document.getElementById("addAddressBtn").click()');
-    await b.evaluate(fill('99 Đường Công Ty', 'Quận 1'));
+    await b.evaluate(fill('99 Đường Công Ty', 'Phường Bến Thành'));
     await b.waitFor('document.querySelectorAll("#addressList .address-card").length === 2');
     const first = await b.evaluate('document.querySelector("#addressList .is-default").textContent');
     if (!/12 Đường Nhà/.test(first)) throw new Error('địa chỉ đầu tiên không là mặc định: ' + first);
@@ -569,7 +584,7 @@ async function customerAccount({ b, check, shot }) {
     await b.go('/checkout.html', 'thanh toán - có sổ địa chỉ');
     await b.waitFor('!document.getElementById("savedAddressField").hidden');
     const filled = await b.evaluate('document.getElementById("custAddress").value + " / " + document.getElementById("custDistrict").value');
-    if (filled !== '99 Đường Công Ty / Quận 1') throw new Error('điền sẵn: ' + filled);
+    if (filled !== '99 Đường Công Ty / Phường Bến Thành') throw new Error('điền sẵn: ' + filled);
     if (!await b.evaluate('document.getElementById("saveAddressRow").hidden')) throw new Error('ô "Lưu địa chỉ" hiện khi đang dùng địa chỉ đã lưu');
     await b.evaluate('(() => { const s = document.getElementById("savedAddress"); s.value = [...s.options].find((o) => /12 Đường Nhà/.test(o.text)).value; s.dispatchEvent(new Event("change")) })()');
     if (await b.evaluate('document.getElementById("custAddress").value') !== '12 Đường Nhà') throw new Error('chọn địa chỉ khác không điền lại');
@@ -616,7 +631,7 @@ async function customerAccount({ b, check, shot }) {
   });
   await check('Trang đăng ký đại lý: thiếu mục bắt buộc thì báo lỗi, đủ thì gửi được', async () => {
     await b.go('/dai-ly.html', 'đại lý');
-    await b.waitFor('document.querySelectorAll("#dealerGoods li").length >= 7 && document.getElementById("dlName").value !== ""');
+    await b.waitFor('document.querySelectorAll("#dealerGoods li").length >= 7 && document.getElementById("dlName").value !== "" && document.getElementById("dlProvince").options.length > 30');
     const goods = await b.evaluate('document.querySelectorAll("#dealerGoods li").length');
     await b.evaluate('document.querySelector("#dealerForm button[type=submit]").click()');
     await b.waitFor('document.getElementById("dealerMsg").className === "form-error"');
@@ -625,6 +640,7 @@ async function customerAccount({ b, check, shot }) {
     await b.evaluate(`(() => {
       document.getElementById("dlShop").value = "Pet Shop E2E";
       document.getElementById("dlProvince").value = "Cần Thơ";
+      if (document.getElementById("dlProvince").value !== "Cần Thơ") throw new Error("ô tỉnh/thành chưa có Cần Thơ");
       if (!document.getElementById("dlPhone").value) document.getElementById("dlPhone").value = "0909 123 456";
       document.getElementById("dlType").value = "pet_shop";
       document.querySelector('input[name="interests"][value="do_dung"]').checked = true;

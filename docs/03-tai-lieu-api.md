@@ -61,7 +61,7 @@ Cần đăng nhập. Mọi lệnh trả về cả danh sách sau khi thay đổi
 | Phương thức | Đường dẫn | Body | Ghi chú |
 |---|---|---|---|
 | GET | `/account/addresses` | | `[{ id, recipientName, phone, street, district, city, isDefault }]` |
-| POST | `/account/addresses` | `recipientName, phone, street, district, city, isDefault?` | Tối đa 10 địa chỉ (quá thì 409). Địa chỉ đầu tiên tự thành mặc định |
+| POST | `/account/addresses` | `recipientName, phone, street, district, city, isDefault?` | Tối đa 10 địa chỉ (quá thì 409). Địa chỉ đầu tiên tự thành mặc định. `district` giữ tên cột cũ nhưng nay chứa **phường/xã** (danh mục hành chính hai cấp từ 01/07/2025) |
 | PUT | `/account/addresses/:id` | như trên | `isDefault: true` thì đặt làm mặc định |
 | POST | `/account/addresses/:id/default` | | Đặt làm mặc định |
 | DELETE | `/account/addresses/:id` | | Xóa địa chỉ mặc định thì địa chỉ sửa gần nhất lên thay |
@@ -80,7 +80,7 @@ Body đặt hàng:
 ```json
 {
   "customer": { "name": "Nguyễn Văn A", "phone": "0908123456", "email": "a@example.com",
-                "address": "12 Lê Lợi", "district": "Quận 1", "city": "TP. Hồ Chí Minh" },
+                "address": "12 Lê Lợi", "district": "Phường Bến Thành", "city": "TP. Hồ Chí Minh" },
   "items": [ { "variantId": 1, "quantity": 2, "subscription": false } ],
   "voucherCode": "DOCA10",
   "shippingMethod": "standard",

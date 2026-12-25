@@ -292,7 +292,7 @@ Sản phẩm cùng danh mục (4)
 
 **Máy tính:** 2 cột. Biểu mẫu bên trái; tóm tắt đơn bên phải, dính khi cuộn.
 
-1. **Thông tin nhận hàng:** họ tên, số điện thoại, tỉnh/thành, quận/huyện, địa chỉ cụ thể, ghi chú. Khách đã đăng nhập được chọn từ sổ địa chỉ.
+1. **Thông tin nhận hàng:** họ tên, số điện thoại, tỉnh/thành và phường/xã (chọn từ danh mục hành chính hai cấp, hiệu lực từ 01/07/2025), số nhà và tên đường, ghi chú. Khách đã đăng nhập được chọn từ sổ địa chỉ.
 2. **Giao hàng:** các lựa chọn dạng thẻ có phí và thời gian. **Chọn sẵn đúng phương thức mặc định của máy chủ** (hiện đang chọn sẵn hỏa tốc).
 3. **Thanh toán:** COD hoặc chuyển khoản VietQR. Mã QR hiện sau khi đặt hàng, ở trang theo dõi đơn.
 
