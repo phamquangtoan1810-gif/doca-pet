@@ -972,18 +972,18 @@ async function adminInventoryBatches({ b, check, shot }) {
       window.confirm = () => true;
       const f = document.getElementById("disposeForm");
       f.elements.qty.value = "2";
-      f.elements.reason.value = "thawed";
-      f.elements.note.value = "Tủ đông mất điện";
+      f.elements.reason.value = "damaged";
+      f.elements.note.value = "Móp lon khi xếp kệ";
       f.querySelector("[type=submit]").click();
     })()`);
     await b.waitFor('/Đã ghi hủy 2/.test(document.getElementById("admFlash").textContent)');
     await b.evaluate('document.querySelector("#invTabs [data-tab=disposals]").click()');
-    await b.waitFor('!!document.getElementById("disposalRange") && document.body.textContent.includes("Tủ đông mất điện")');
+    await b.waitFor('!!document.getElementById("disposalRange") && document.body.textContent.includes("Móp lon khi xếp kệ")');
     const total = await b.evaluate('document.querySelector("#invBody .adm-card strong").textContent');
     await shot('21-kho-hang-huy');
     await b.evaluate('document.querySelector("#invTabs [data-tab=logs]").click()');
     await b.waitFor('!!document.querySelector("#invBody table") && document.querySelector("#invBody tbody tr").textContent.includes("Hủy hàng")');
-    return 'đã hủy ' + total + ' sản phẩm (Mất lạnh, rã đông)';
+    return 'đã hủy ' + total + ' sản phẩm (Hỏng bao bì, rách túi)';
   });
 }
 
