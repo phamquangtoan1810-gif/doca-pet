@@ -162,10 +162,17 @@ Khách bấm **Quên mật khẩu?** ở trang đăng nhập, nhận link qua em
 
 ## Video banner trang chủ
 
-Video tạm lấy từ Pexels (giấy phép miễn phí của Pexels): [A Dog Eating at Home](https://www.pexels.com/video/a-dog-eating-at-home-4107000/) của Magda Ehlers, đã cắt giây 4–16, bỏ tiếng, nén 720p. Thay bằng video thật của cửa hàng bằng cách chép đè `public/assets/video/hero.mp4` (và `hero.webm` nếu có). Nên dài 8–20 giây, dưới 5 MB, chủ thể ở nửa phải khung hình.
+Video phát trong khung nền đen bên trái đầu trang chủ (chữ ở nửa trên, nửa dưới để lộ cảnh trong video; trên điện thoại video là dải riêng phía trên chữ). Video tạm lấy từ Pexels (giấy phép miễn phí của Pexels): [A Dog Eating at Home](https://www.pexels.com/video/a-dog-eating-at-home-4107000/) của Magda Ehlers, đã cắt giây 4–16, bỏ tiếng, nén 720p. Thay bằng video thật của cửa hàng bằng cách chép đè `public/assets/video/hero.mp4` (và `hero.webm` nếu có). Nên dài 8–20 giây, dưới 5 MB, chủ thể ở nửa dưới khung hình.
+
+Ảnh tĩnh `hero-poster.jpg` (1280×720) và `hero-poster-640.jpg` là một khung cắt từ video (giây thứ 4), hiện trước khi video phát được. Thay video thì cắt lại hai ảnh này:
+
+```bash
+ffmpeg -ss 4 -i public/assets/video/hero.mp4 -frames:v 1 -q:v 4 public/assets/video/hero-poster.jpg
+ffmpeg -i public/assets/video/hero-poster.jpg -vf scale=640:-2 -q:v 4 public/assets/video/hero-poster-640.jpg
+```
 
 ```bash
 ffmpeg -i video-goc.mov -an -vf "scale=1280:-2" -c:v libx264 -crf 26 -preset slow -movflags +faststart public/assets/video/hero.mp4
 ```
 
-Video không tự phát khi người xem bật "giảm chuyển động" hoặc chế độ tiết kiệm dữ liệu; khi đó banner hiện ảnh tĩnh.
+Video không tự phát khi người xem bật "giảm chuyển động" hoặc chế độ tiết kiệm dữ liệu; khi đó banner hiện ảnh tĩnh. Có nút "Tạm dừng video" ở góc khung (WCAG 2.2.2); video tự dừng khi cuộn khỏi màn hình (`public/js/hero-video.js`).

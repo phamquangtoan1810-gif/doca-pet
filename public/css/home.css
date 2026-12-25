@@ -2,13 +2,13 @@
    DOCA PET — Trang chủ. Nạp sau tokens.css, base.css, layout.css.
    ========================================================================== */
 
-/* ---------- 1. Hero chia đôi: chữ bên trái, ảnh hàng thật trên nền vàng logo ---------- */
+/* ---------- 1. Hero chia đôi: khung video nền đen bên trái, ảnh hàng thật trên nền vàng logo bên phải ---------- */
 .hero-split { padding: var(--sp-7) 0; background: var(--c-bg); }
 .hero-split-inner {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: var(--sp-7);
-  align-items: center;
+  gap: var(--sp-6);
+  align-items: stretch;
 }
 .hero-kicker {
   display: inline-flex;
@@ -42,6 +42,7 @@
 .hero-tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-content: center;
   gap: var(--sp-4);
   margin: 0;
   padding: var(--sp-5) var(--sp-5) calc(var(--sp-5) * 2);
@@ -76,6 +77,83 @@
 }
 .hero-tile:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 3px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+
+/* Khung video: video phủ nền, chữ ở nửa trên trên lớp tối để đủ tương phản; nửa dưới để lộ cảnh
+   chó ăn (đầu chó và bát nằm ở nửa dưới khung hình). Điện thoại: video thành dải riêng phía trên chữ.
+   Chưa phát được (hoặc tắt chuyển động, tiết kiệm dữ liệu) thì hiện ảnh tĩnh cắt từ chính video. */
+.hero-video {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 640px;
+  overflow: hidden;
+  padding: var(--sp-6);
+  border-radius: var(--radius-panel);
+  background: #111;
+  color: #fff;
+}
+.hero-media { position: absolute; inset: 0; z-index: -1; }
+.hero-media-still,
+.hero-media-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 50%; }
+.hero-media-video { opacity: 0; transition: opacity 0.6s var(--ease-out); }
+.hero-video.is-playing .hero-media-video { opacity: 1; }
+.hero-media-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.74) 42%, rgba(0, 0, 0, 0.45) 58%, rgba(0, 0, 0, 0) 76%);
+}
+.hero-video .hero-kicker { background: var(--c-highlight); color: var(--c-on-highlight); }
+.hero-video .hero-kicker::before { background: var(--c-on-highlight); box-shadow: none; }
+.hero-video h1 { color: #fff; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+.hero-video .hero-lead { color: rgba(255, 255, 255, 0.9); }
+.hero-video .hero-facts { color: rgba(255, 255, 255, 0.88); }
+.hero-video .hero-facts li::before { color: var(--c-highlight); }
+.hero-video .btn-primary { background: var(--c-highlight); border-color: var(--c-highlight); color: var(--c-on-highlight); }
+.hero-video .btn-primary:hover { background: #fff; border-color: #fff; color: var(--c-ink); }
+.hero-video .btn-secondary { background: rgba(0, 0, 0, 0.45); border-color: rgba(255, 255, 255, 0.8); color: #fff; }
+.hero-video .btn-secondary:hover { background: rgba(0, 0, 0, 0.65); border-color: #fff; color: #fff; }
+/* Máy tính: hai dòng giao hàng, thanh toán đã có ở thanh trên cùng và dải chính sách cuối trang,
+   ẩn trong khung video để lộ cảnh chó ăn. Điện thoại chữ nằm dưới dải video nên vẫn hiện. */
+@media (min-width: 641px) {
+  .hero-video .hero-facts { display: none; }
+}
+.hero-video :focus-visible { outline: 2px solid var(--c-highlight); outline-offset: 3px; }
+
+/* Nút tạm dừng/phát video (WCAG 2.2.2): góc dưới phải khung, chỗ không có chữ */
+.hero-video-toggle {
+  position: absolute;
+  bottom: var(--sp-4);
+  right: var(--sp-4);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: inherit;
+  font-size: var(--fs-tiny);
+  font-weight: 600;
+  cursor: pointer;
+}
+.hero-video-toggle:hover { background: rgba(0, 0, 0, 0.75); border-color: #fff; }
+.hero-video-toggle[hidden] { display: none; }
+.hero-video-toggle-icon { position: relative; width: 10px; height: 12px; }
+/* Đang phát: hai vạch (tạm dừng) */
+.hero-video-toggle-icon::before,
+.hero-video-toggle-icon::after { content: ""; position: absolute; top: 0; width: 3px; height: 12px; background: currentColor; }
+.hero-video-toggle-icon::before { left: 1px; }
+.hero-video-toggle-icon::after { right: 1px; }
+/* Đã dừng: tam giác (phát) */
+.hero-video-toggle[aria-pressed="true"] .hero-video-toggle-icon::before {
+  left: 1px; width: 0; height: 0; background: none;
+  border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent currentColor;
+}
+.hero-video-toggle[aria-pressed="true"] .hero-video-toggle-icon::after { display: none; }
 .btn-lg { min-height: 48px; padding: 12px 28px; font-size: 1rem; }
 .btn-glass {
   background: rgba(255, 255, 255, 0.12);
@@ -315,7 +393,8 @@
 }
 
 @media (max-width: 960px) {
-  .hero-split-inner { grid-template-columns: 1fr; gap: var(--sp-6); }
+  .hero-split-inner { grid-template-columns: 1fr; gap: var(--sp-5); }
+  .hero-video { min-height: 560px; }
   .hero-tiles { max-width: 560px; }
   .cat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gear-rail { grid-auto-columns: calc((100% - 2 * var(--sp-3)) / 2.4); gap: var(--sp-3); }
@@ -327,6 +406,11 @@
 @media (max-width: 640px) {
   .hero-split { padding: var(--sp-5) 0 var(--sp-6); }
   .hero-actions .btn { flex: 1 1 100%; }
+  .hero-video { display: block; min-height: 0; padding: 0; border-radius: var(--radius-card); }
+  .hero-media { position: relative; inset: auto; z-index: auto; aspect-ratio: 16 / 10; }
+  .hero-media-shade { background: linear-gradient(to bottom, rgba(17, 17, 17, 0) 60%, #111 100%); }
+  .hero-video-content { padding: var(--sp-2) var(--sp-4) var(--sp-5); }
+  .hero-video-toggle { top: var(--sp-3); bottom: auto; right: var(--sp-3); }
   .hero-tiles { gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--radius-card); }
   .hero-tiles li:nth-child(even) { transform: none; }
   .hero-tiles li:nth-child(n+3) { margin-top: 0; }
@@ -341,6 +425,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-media-video { transition: none; }
   .hero-tile img { transition: none; }
   .hero-tile:hover img { transform: none; }
 }
