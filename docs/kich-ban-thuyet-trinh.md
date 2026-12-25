@@ -9,8 +9,10 @@ Cách đọc kịch bản:
 - Chỗ có `[ ]` là thông tin anh tự điền.
 
 Chuẩn bị trước buổi:
-- Mở https://doca-pet.onrender.com trước **ít nhất 5 phút**. Gói miễn phí của Render ngủ sau 15 phút không có ai truy cập, lần mở đầu mất khoảng một phút.
+- 5–10 phút trước giờ trình bày, chạy `npm run demo:wake` (hoặc tự mở https://doca-pet.onrender.com). Gói miễn phí của Render ngủ sau 15 phút không có ai truy cập; lần đo ngày 25/12 mất 33 giây mới mở được.
 - Mở sẵn hai tab: trang chủ và `/dai-ly.html`. Không cần đăng nhập trang quản trị trên bản demo.
+- **Bản dự phòng trên máy:** bật MySQL của XAMPP, chạy `npm run demo:prepare` rồi `npm run demo:start`, mở http://localhost:3000. Lệnh này tạo CSDL demo riêng có sẵn 5 đơn ở 5 trạng thái và in mã đơn, số điện thoại để tra cứu; dữ liệu đang làm việc không bị đụng. Ghi mã đơn ra giấy.
+- **Video dự phòng:** quay sẵn 3–4 phút trên bản chạy ở máy: đặt một đơn, xử lý đơn trong trang quản trị, tra cứu đơn đổi trạng thái. Mất mạng hoặc máy chiếu lỗi thì chiếu video.
 - Điền tên sinh viên, giảng viên hướng dẫn ở slide 1.
 
 ---
@@ -287,5 +289,17 @@ Gợi ý trả lời dựa trên báo cáo. Mục nào ghi `[ ]` là phần anh 
 **9. Em dùng AI trong đồ án như thế nào?**
 > [ ] Trả lời theo mục 3.5.3 của báo cáo: phần nào có dùng AI, phần nào anh tự làm và tự kiểm tra, và cách anh kiểm soát việc dùng AI.
 
-**10. Nếu có thêm thời gian, em sẽ làm gì trước?**
+**10. Sao trang sản phẩm không có bảng thành phần, dinh dưỡng?**
+> Em chỉ ghi thông tin đọc được trên bao bì trong ảnh cửa hàng gửi. Thành phần và chỉ số dinh dưỡng phải lấy từ bao bì thật hoặc nhà sản xuất, em không tự điền để tránh ghi sai cho khách. Ô "Thành phần chính" đã có trong trang quản trị, cửa hàng nhập là hiện trên trang sản phẩm. Bảng chỉ số dinh dưỡng thì chưa có ô nhập trên trang quản trị, khi cửa hàng gửi số liệu em nạp vào dữ liệu sản phẩm. Danh sách chờ cửa hàng gửi nằm trong `docs/09`.
+
+**11. Báo cáo lãi gộp tính thế nào khi chưa có giá vốn?**
+> Lãi gộp chỉ tính trên những sản phẩm đã có giá vốn. Sản phẩm chưa có giá vốn được gắn nhãn "Thiếu giá vốn" và không cộng vào lãi, để con số không bị sai. Hiện cửa hàng chưa gửi giá nhập nên phần này chưa có số.
+
+**12. Website trên điện thoại có chậm không?**
+> Em đo bằng công cụ rà soát tự động với cấu hình giống Lighthouse bản điện thoại: mạng 4G chậm, CPU chậm bốn lần. Sau đợt sửa ngày 25/12, trang chi tiết sản phẩm hiện ảnh chính sau 0,7 giây, trang chủ 0,7 giây, trang danh mục 2,6 giây; không trang nào bị xê dịch bố cục quá ngưỡng. Ảnh sản phẩm có thêm bản 400 px nên trang danh mục tải ít hơn một nửa so với trước.
+
+**13. Nếu đang demo mà bản trên mạng không mở được?**
+> Em chuyển sang bản chạy trên máy đã chuẩn bị sẵn dữ liệu demo. Nếu máy cũng gặp sự cố thì em chiếu video quay trước.
+
+**14. Nếu có thêm thời gian, em sẽ làm gì trước?**
 > Đưa lên máy chủ thật để cửa hàng dùng được, vì bản demo hiện tại chỉ để xem thử. Sau đó là tài khoản đại lý khi cửa hàng đã chốt chính sách.

@@ -421,13 +421,16 @@ body.has-layer { overflow: hidden; }
 
 /* ---------- Đường dẫn vị trí trang ---------- */
 .crumbs { font-size: var(--fs-small); color: var(--c-ink-muted); margin-bottom: var(--sp-4); }
+/* Nút "Quay lại" (cao khoảng 33px) được chèn bằng JS sau khi trang hiện: giữ sẵn chiều cao dòng
+   bằng nút để nội dung bên dưới không bị đẩy xuống (CLS). */
+.crumbs[data-back-fallback] { line-height: 33px; }
 .crumbs a { color: var(--c-ink-muted); }
 .crumbs a:hover { color: var(--c-brand); }
 .crumbs .crumbs-back {
   display: inline-flex; align-items: center; gap: var(--sp-1);
   margin-right: var(--sp-3); padding: 4px var(--sp-3) 4px var(--sp-2);
   border: 1px solid var(--c-border-strong); border-radius: var(--radius-pill);
-  color: var(--c-ink); font-weight: 500; text-decoration: none; vertical-align: middle;
+  color: var(--c-ink); font-weight: 500; line-height: 22px; text-decoration: none; vertical-align: top;
   transition: border-color var(--ease), background-color var(--ease);
 }
 .crumbs .crumbs-back:hover { border-color: var(--c-brand); background: var(--c-brand-soft); color: var(--c-brand); }

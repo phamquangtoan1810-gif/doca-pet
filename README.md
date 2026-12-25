@@ -2,18 +2,18 @@
 
 Website bán hàng cho **DOCA PET**: trang bán hàng cho khách, trang quản trị cho nhân viên, máy chủ Node.js + Express và cơ sở dữ liệu MySQL.
 
-- Khách xem và lọc 100 món ăn (cùng 26 sản phẩm mẫu chia theo 4 nhóm: phụ kiện & đồ dùng, vệ sinh, sức khỏe, đồ chơi), tính khẩu phần, đặt hàng không cần tài khoản, áp mã giảm giá, tra cứu và hủy đơn.
-- Nhân viên xử lý đơn theo trạng thái, sửa giá, nhập kho, xem khách hàng, tin nhắn liên hệ, thống kê doanh thu, báo cáo doanh thu theo khoảng ngày và xuất CSV.
-- Quản trị viên quản lý thêm danh mục, mã giảm giá, tài khoản và phân quyền.
+- Khách xem và lọc 55 sản phẩm cửa hàng đang bán (thức ăn hạt, pate, súp và bánh thưởng, đồ dùng, vệ sinh, đồ chơi; 85 quy cách), tính khẩu phần, đặt hàng không cần tài khoản, áp mã giảm giá, tra cứu và hủy đơn, nhận email khi đơn đổi trạng thái.
+- Nhân viên xử lý đơn theo trạng thái, sửa giá, nhập kho theo lô và hạn dùng, ghi hủy hàng, xem khách hàng, tin nhắn liên hệ, đăng ký đại lý, thống kê và báo cáo doanh thu, xuất CSV.
+- Quản trị viên quản lý thêm giá vốn và báo cáo lãi gộp, đối soát tiền COD và chuyển khoản, danh mục, mã giảm giá, tài khoản và phân quyền.
 
 ## Chạy nhanh
 
-Cần Node.js 18+ và MySQL 8+ (hoặc MariaDB của XAMPP).
+Cần Node.js 20+ và MySQL 8+ (hoặc MariaDB của XAMPP).
 
 ```bash
 npm install
 cp .env.example .env        # rồi điền DB_PASSWORD, JWT_SECRET, ADMIN_PASSWORD
-npm run db:reset            # tạo bảng + nạp dữ liệu mẫu
+npm run db:reset            # tạo bảng + nạp sản phẩm, mã giảm giá, tài khoản quản trị
 npm run dev                 # mở http://localhost:3000
 ```
 
@@ -32,6 +32,9 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 | `npm run db:init` | Tạo bảng nếu chưa có, thêm cột còn thiếu vào bảng cũ (máy chủ cũng tự làm việc này mỗi lần bật) |
 | `npm run db:seed` | Nạp / cập nhật dữ liệu mẫu (chạy lại không bị nhân đôi) |
 | `npm run db:reset` | Xóa CSDL phát triển và tạo lại từ đầu |
+| `npm run demo:prepare` | Tạo lại CSDL demo riêng `doca_pet_demo` (không đụng CSDL phát triển) và đặt sẵn 5 đơn ở 5 trạng thái, in mã đơn để trình bày. Chỉ chạy với MySQL trên máy |
+| `npm run demo:start` | Mở website trên CSDL demo |
+| `npm run demo:wake` | Đánh thức bản demo trên Render (bản miễn phí ngủ khi không ai vào, lần mở đầu chờ khoảng 30–60 giây) |
 | `npm run admin:password` | Đặt lại mật khẩu quản trị theo `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` |
 | `npm run mail:test` | Gửi thư thử tới `ORDER_NOTIFY_EMAILS` để kiểm tra cấu hình email |
 | `npm run cloud:reset` / `cloud:init` / `cloud:password` | Như `db:reset` / `db:init` / `admin:password` nhưng dùng CSDL trên mạng khai báo trong `.env.cloud` (bản demo, xem `docs/05` mục 3) |
@@ -62,10 +65,10 @@ Hướng dẫn chi tiết (tạo user MySQL, lỗi thường gặp, triển khai
 ```text
 doca-pet/
 ├── public/                     # file trình duyệt tải về
-│   ├── index.html              # trang chủ (giới thiệu, danh mục, gợi ý của bếp)
+│   ├── index.html              # trang chủ (giới thiệu, danh mục, gợi ý của cửa hàng)
 │   ├── khau-phan.html, huong-dan.html  # tính khẩu phần; đổi bữa và bảo quản
-│   ├── collections.html        # thực đơn có bộ lọc (?pet=dog|cat, ?category=<slug>)
-│   ├── product.html?id=dp-001  # chi tiết sản phẩm
+│   ├── collections.html        # danh mục sản phẩm có bộ lọc (?pet=dog|cat, ?category=<slug>)
+│   ├── product.html?id=dp-144  # chi tiết sản phẩm
 │   ├── checkout.html           # thanh toán
 │   ├── tracking.html           # tra cứu đơn (?code=...&phone=...)
 │   ├── login.html, register.html, account.html, contact.html, dai-ly.html
@@ -78,7 +81,7 @@ doca-pet/
 │       ├── store.js            # giỏ hàng (localStorage), mã giảm giá, đặt / tra / hủy đơn → DocaStore
 │       ├── auth.js             # trạng thái đăng nhập → DocaAuth
 │       ├── components.js       # header, footer, ngăn kéo giỏ, thẻ sản phẩm dùng chung → DocaComponents
-│       ├── home.js             # trang chủ (danh mục, gợi ý của bếp, băng trượt đồ dùng, chính sách tóm tắt)
+│       ├── home.js             # trang chủ (danh mục, gợi ý của cửa hàng, băng trượt đồ dùng, chính sách tóm tắt)
 │       ├── motion.js           # hiệu ứng: hiện dần khi cuộn, ảnh bay vào giỏ, thị sai, nghiêng theo chuột
 │       └── portions.js, khau-phan.js, collections.js, product.js, checkout.js,
 │           tracking.js, account.js, auth-pages.js, contact.js, hero-video.js
@@ -89,14 +92,16 @@ doca-pet/
 │   │   ├── routes/             # shop.js, auth.js, addresses.js, orders.js, admin.js, pages.js (SEO)
 │   │   ├── services/           # pricing.js (tính tiền), catalog.js, orders.js, reports.js, seo.js,
 │   │   │                       # mailer.js (gửi thư SMTP), notify.js (email báo đơn mới),
-│   │   │                       # password-reset.js (quên mật khẩu)
+│   │   │                       # password-reset.js (quên mật khẩu), stock.js (kho theo lô, hạn dùng),
+│   │   │                       # customer-mail.js (thư báo trạng thái đơn), dealers.js (đăng ký đại lý)
 │   │   └── utils/              # password.js, validate.js, http-error.js
 │   ├── database/
-│   │   ├── schema.sql          # 12 bảng
+│   │   ├── schema.sql          # 15 bảng
 │   │   ├── init.js, migrate.js # tạo bảng; thêm bảng/cột mới cho CSDL cũ
 │   │   ├── reset-admin-password.js  # npm run admin:password
-│   │   └── seed/               # catalog-data.js (100 món), accessories.js (21 mẫu), seed.js
-│   ├── scripts/mail-test.js    # npm run mail:test
+│   │   └── seed/               # shop-products.js (50 món theo ảnh cửa hàng), freshtrino.js (5 món),
+│   │                           # catalog-data.js, accessories.js (món cũ, đã ẩn), seed.js
+│   ├── scripts/                # mail-test.js (npm run mail:test), demo.js (npm run demo:*)
 │   └── tests/                  # unit/, api/, e2e/ (Chrome: run.js kịch bản, audit.js rà soát)
 ├── docs/
 ├── .env.example
@@ -118,11 +123,11 @@ Nằm ở `server/src/services/pricing.js`. Trình duyệt lấy cấu hình qua
 
 Mã giảm giá lưu trong bảng `vouchers`, sửa ở trang quản trị. Dữ liệu mẫu có `DOCA10`, `CHAO10` (giảm 10%) và `BEPMOI` (giảm 25.000đ cho đơn từ 250.000đ).
 
-## Dữ liệu mẫu
+## Dữ liệu sản phẩm
 
-- 100 món ăn và ảnh minh họa: `server/database/seed/catalog-data.js`. Ảnh lấy theo nguyên liệu chính trong tên món, từ Unsplash (`INGREDIENT_PHOTOS`, `NAME_KEYWORDS`, `IMAGE_OVERRIDES` ở đầu tệp). Món PAT-C09 chưa có ảnh phù hợp nên dùng ảnh chung.
-- 26 sản phẩm mã `MAU-...`, tên có chữ "(mẫu)", thuộc 11 danh mục con gom thành 4 nhóm (Phụ kiện & đồ dùng, Vệ sinh, Sức khỏe, Đồ chơi; cột `categories.group_name`, sửa được ở trang quản trị): chỉ để thử giao diện và chức năng, giá và tồn kho là giả định, không phải hàng thật. Ẩn hoặc xóa trước khi bán thật, nhập hàng thật ở trang quản trị.
-- Ảnh của 17 sản phẩm mẫu là ảnh minh họa lấy từ Unsplash (giấy phép Unsplash), ưu tiên ảnh chụp cận đồ vật, trang sản phẩm ghi "Ảnh minh họa"; 9 món chưa có ảnh khớp tên dùng ảnh vẽ trong `assets/fallback`. Nguồn từng ảnh: [docs/11-nguon-anh.md](docs/11-nguon-anh.md). Không lấy ảnh từ trang của cửa hàng khác.
+- 50 sản phẩm thật theo ảnh cửa hàng gửi: `server/database/seed/shop-products.js`. Tên, vị, khối lượng đọc từ bao bì trong ảnh; ảnh gốc ở `docs/anh-san-pham-goc`, ảnh đã cắt và nén ở `public/assets/products` (bản 800px, thêm bản 400px trong `400/` cho thẻ sản phẩm và điện thoại). Ba món có nhãn giá của cửa hàng; các món còn lại là giá tham khảo, chờ cửa hàng gửi bảng giá (nguồn từng giá ở `docs/09`). Không tự điền thành phần, chỉ số dinh dưỡng; giá vốn để trống.
+- 5 hạt khô Freshtrino: `server/database/seed/freshtrino.js`, đang dùng ảnh vẽ tạm trong `assets/fallback`.
+- Món cũ (100 món đồ ăn nấu sẵn trong `catalog-data.js` và 26 sản phẩm mẫu `MAU-...` trong `accessories.js`) vẫn nằm trong CSDL nhưng bị ẩn (`HIDE_OLD_PRODUCTS` trong `seed.js`), để đơn cũ còn tra được. Nguồn ảnh minh họa của các món này: [docs/11-nguon-anh.md](docs/11-nguon-anh.md).
 - Nhóm Sức khỏe (Phòng ve rận, Vitamin & men tiêu hóa) chỉ dành cho hàng không kê đơn. Trang sản phẩm của nhóm này luôn có lưu ý hỏi bác sĩ thú y; web không ghi liều dùng, thành phần lấy theo nhãn sản phẩm thật khi nhập hàng.
 - Website chưa có chức năng đánh giá sản phẩm; phần đánh giá minh họa cũ đã được bỏ.
 - Các câu tiếp thị và số liệu chưa được cửa hàng xác nhận được liệt kê trong `docs/09-noi-dung-can-xac-nhan.md`.
@@ -157,7 +162,7 @@ Khách bấm **Quên mật khẩu?** ở trang đăng nhập, nhận link qua em
 
 ## Video banner trang chủ
 
-Video tạm lấy từ Pexels (giấy phép miễn phí của Pexels): [A Dog Eating at Home](https://www.pexels.com/video/a-dog-eating-at-home-4107000/) của Magda Ehlers, đã cắt giây 4–16, bỏ tiếng, nén 720p. Thay bằng video thật của bếp bằng cách chép đè `public/assets/video/hero.mp4` (và `hero.webm` nếu có). Nên dài 8–20 giây, dưới 5 MB, chủ thể ở nửa phải khung hình.
+Video tạm lấy từ Pexels (giấy phép miễn phí của Pexels): [A Dog Eating at Home](https://www.pexels.com/video/a-dog-eating-at-home-4107000/) của Magda Ehlers, đã cắt giây 4–16, bỏ tiếng, nén 720p. Thay bằng video thật của cửa hàng bằng cách chép đè `public/assets/video/hero.mp4` (và `hero.webm` nếu có). Nên dài 8–20 giây, dưới 5 MB, chủ thể ở nửa phải khung hình.
 
 ```bash
 ffmpeg -i video-goc.mov -an -vf "scale=1280:-2" -c:v libx264 -crf 26 -preset slow -movflags +faststart public/assets/video/hero.mp4

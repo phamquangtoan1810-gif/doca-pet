@@ -28,7 +28,7 @@ Những nội dung sau đã bị xóa. Nếu cửa hàng có giấy tờ chứng
 | "Giao hỏa tốc 2H tại TP.HCM (đặt trước 18:00). Đóng thùng giữ nhiệt kèm đá gel miễn phí." | Trang chi tiết, dưới nút mua | Cam kết giờ giao và đóng gói chưa xác nhận. Thay bằng phí giao lấy từ cấu hình |
 | "Chuyển đổi trong 5 ngày", "tủ mát 3–4 ngày kể từ ngày sản xuất" (hướng dẫn mặc định) | Trang chi tiết | Mâu thuẫn với lịch 5–7 ngày và bảng bảo quản. Nay chỉ hiện hướng dẫn riêng của từng sản phẩm và link tới `huong-dan.html` |
 | Khẩu phần nhanh "khoảng 4 % cân nặng" | Trang chi tiết | Lệch với công cụ tính khẩu phần. Nay dùng chung công thức với `khau-phan.html` |
-| "Bán chạy nhất" | Sắp xếp ở trang danh sách | Sắp theo cờ gắn tay, không theo số bán. Đổi thành "Gợi ý của bếp" |
+| "Bán chạy nhất" | Sắp xếp ở trang danh sách | Sắp theo cờ gắn tay, không theo số bán. Đã đổi thành "Gợi ý của bếp", nay là "Gợi ý của cửa hàng" |
 | "Tự động giao mỗi 2 tuần • Hủy hoặc đổi vị bất cứ lúc nào" | Lựa chọn giao định kỳ | Hệ thống chưa tự giao định kỳ. Đổi thành "Cửa hàng sẽ gọi xác nhận lịch giao" |
 | Hotline "0909 123 456", địa chỉ "Quận Tân Phú" | Footer, trang Liên hệ | Trông như số mẫu. Thay bằng cấu hình `SHOP_*` trong `.env`; để trống thì hiện "Đang cập nhật" |
 | "Đóng thùng giữ nhiệt + đá gel bảo quản đồ tươi sống", "Phù hợp với hạt sấy lạnh, bánh thưởng & súp thưởng" | Trang thanh toán, dưới từng cách giao | Cách đóng gói chưa xác nhận. Nay chỉ hiện tên cách giao và phí lấy từ cấu hình máy chủ |

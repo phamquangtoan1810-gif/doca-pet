@@ -134,7 +134,7 @@ flowchart TD
   A([Đơn mới: Chờ xác nhận]) --> B{Gọi được khách,<br/>thông tin đúng?}
   B -- Không --> X[Hủy đơn, ghi lý do<br/>hệ thống hoàn kho]
   B -- Có --> C[Xác nhận]
-  C --> D[Bếp đang chuẩn bị]
+  C --> D[Đang chuẩn bị hàng]
   D --> E[Đang giao]
   E --> F{Giao thành công?}
   F -- Có --> G[Đã giao<br/>COD tự chuyển sang Đã thanh toán]
