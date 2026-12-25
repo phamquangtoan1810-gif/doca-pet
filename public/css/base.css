@@ -276,7 +276,7 @@ a { color: var(--c-brand); text-underline-offset: 3px; }
   background: var(--c-surface-alt);
   color: var(--c-ink-muted);
 }
-.badge-sale    { background: var(--c-accent-soft);  color: var(--c-accent); }
+.badge-sale    { background: var(--c-highlight);    color: var(--c-on-highlight); }
 .badge-warning { background: var(--c-warning-soft); color: var(--c-warning); }
 .badge-brand   { background: var(--c-brand-soft);   color: var(--c-brand); }
 .badge-muted   { background: var(--c-surface-alt);  color: var(--c-ink-muted); }
