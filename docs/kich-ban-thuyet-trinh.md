@@ -22,7 +22,7 @@ Chuẩn bị trước buổi:
 **Thời lượng:** 30 giây
 
 **Lời nói:**
-> Em chào thầy cô và anh chị. Em là [ ], sinh viên lớp [ ]. Em thực tập tại DOCA PET, một bếp nấu thức ăn tươi cho chó mèo. Đề tài của em là xây dựng website cho cửa hàng: vừa bán lẻ online, vừa giới thiệu doanh nghiệp, và nhận đăng ký đại lý. Website đang chạy bản demo tại địa chỉ trên slide.
+> Em chào thầy cô và anh chị. Em là [ ], sinh viên lớp [ ]. Em thực tập tại DOCA PET, một cửa hàng thức ăn và đồ dùng cho chó mèo ở Quận 12. Đề tài của em là xây dựng website cho cửa hàng: vừa bán lẻ online, vừa giới thiệu doanh nghiệp, và nhận đăng ký đại lý. Website đang chạy bản demo tại địa chỉ trên slide.
 
 ### Slide 2. Nội dung trình bày
 
@@ -75,9 +75,9 @@ Chuẩn bị trước buổi:
 **Thời lượng:** 1 phút
 
 **Lời nói:**
-> Cơ sở dữ liệu có 13 bảng. Em xin nói bốn quyết định em cân nhắc lâu nhất.
+> Cơ sở dữ liệu có 15 bảng. Em xin nói bốn quyết định em cân nhắc lâu nhất.
 >
-> Một, tách sản phẩm và quy cách: một món pate bán ba khối lượng, mỗi khối lượng có giá và tồn kho riêng.
+> Một, tách sản phẩm và quy cách: ví dụ pate Ostech có ba vị, hạt Reflex Plus cho mèo có năm loại, mỗi loại có giá và tồn kho riêng.
 >
 > Hai, dòng đơn lưu lại giá lúc mua. Như vậy hôm nay cửa hàng đổi giá thì đơn tháng trước vẫn giữ đúng số tiền.
 >
@@ -85,42 +85,44 @@ Chuẩn bị trước buổi:
 >
 > Bốn, mọi lần kho thay đổi đều ghi nhật ký: lý do, ai làm, đơn nào.
 >
-> Bảng mới nhất là bảng lưu đơn đăng ký đại lý, bảng này tự tạo khi máy chủ khởi động.
+> Hai bảng mới nhất lưu lô hàng: mỗi lần nhập kho ghi hạn dùng và giá nhập, mỗi đơn ghi đã lấy hàng từ lô nào. Bảng mới tự tạo khi máy chủ khởi động, nên cơ sở dữ liệu đang chạy không mất dữ liệu.
 
 ### Slide 7. Bán lẻ online: giữ nguyên, vẫn hiện giá
 
 **Thời lượng:** 45 giây
 
 **Lời nói:**
-> Đây là phần bán lẻ. Website có 100 món ăn trong bốn dòng: pate, hạt sấy lạnh, súp và bánh thưởng, cùng 26 món đồ dùng đang là hàng mẫu.
+> Đây là phần bán lẻ. Website đang bán 55 sản phẩm thật của cửa hàng: thức ăn hạt, pate, súp và bánh thưởng của các hãng, cùng bát ăn, nệm, quần áo, khay vệ sinh và đồ chơi.
 >
 > Khách lọc theo loài, theo danh mục, tìm kiếm không cần gõ dấu. Khách đặt hàng không cần tài khoản, trả tiền khi nhận hàng hoặc chuyển khoản bằng mã VietQR, rồi tra cứu đơn bằng mã đơn và số điện thoại.
 >
 > Phần này doanh nghiệp quyết định giữ nguyên khi đổi yêu cầu, và vẫn hiện giá.
 
-### Slide 8. Trang quản trị: 11 mục cho nhân viên
+### Slide 8. Trang quản trị: 12 mục cho nhân viên
 
 **Thời lượng:** 45 giây
 
 **Trên màn hình:** chỉ vào mục "Đăng ký đại lý" tô màu.
 
 **Lời nói:**
-> Trang quản trị có 11 mục. Nhân viên xử lý đơn, sửa giá, nhập kho, xem tin nhắn liên hệ. Quản trị viên có thêm quyền quản lý danh mục, mã giảm giá và tài khoản.
+> Trang quản trị có 12 mục. Nhân viên xử lý đơn, sửa giá, nhập kho theo lô, xem tin nhắn liên hệ. Quản trị viên có thêm quyền quản lý danh mục, mã giảm giá, tài khoản, xem lãi gộp và đối soát tiền thu hộ.
 >
-> Ảnh bên phải là báo cáo doanh thu theo khoảng ngày, xuất được file CSV. Ngày được tính theo giờ Việt Nam, vì lúc đầu em nhóm theo giờ quốc tế nên đơn đặt lúc 0 giờ đến 7 giờ sáng bị xếp vào ngày hôm trước.
+> Ảnh bên phải là báo cáo doanh thu theo khoảng ngày, xuất được file CSV, phía dưới là phần lãi gộp tính theo giá vốn lúc bán. Ngày được tính theo giờ Việt Nam, vì lúc đầu em nhóm theo giờ quốc tế nên đơn đặt lúc 0 giờ đến 7 giờ sáng bị xếp vào ngày hôm trước.
 >
 > Mục tô màu là mục mới cho đơn đăng ký đại lý.
 
-### Slide 9. Đợt cải tiến: trắng đen, nhóm đồ dùng, hiệu ứng
+### Slide 9. Cuối kỳ: trắng đen, kho theo lô, hàng thật
 
 **Thời lượng:** 1 phút
 
 **Lời nói:**
-> Ở đợt cải tiến, doanh nghiệp muốn bán thêm đồ dùng cho thú cưng, đổi sang tông trắng đen và có hiệu ứng khi dùng.
+> Ở các đợt cuối kỳ, doanh nghiệp yêu cầu thêm ba việc.
 >
-> Em chia đồ dùng thành 11 danh mục trong 4 nhóm: phụ kiện, vệ sinh, sức khỏe và đồ chơi. Vì cửa hàng chưa có danh sách hàng thật, các món này là hàng mẫu, có nhãn "Hàng mẫu" để khách không hiểu nhầm.
+> Thứ nhất, đổi sang tông trắng đen. Khi đổi màu, em đo lại độ tương phản của từng cặp chữ và nền. Chữ chính trên nền trắng đạt 18,9 trên 1.
 >
-> Khi đổi màu, em đo lại độ tương phản của từng cặp chữ và nền. Chữ chính trên nền trắng đạt 18,9 trên 1.
+> Thứ hai, quản lý kho theo lô và hạn dùng. Pate, hạt, bánh thưởng đều có hạn dùng, nên mỗi lần nhập kho nhân viên ghi hạn dùng của lô. Khi bán, hệ thống lấy lô có hạn gần nhất trước. Lô còn 7 ngày thì báo sắp hết hạn, hàng quá hạn tự ngừng bán cho tới khi nhân viên ghi hủy.
+>
+> Thứ ba, đưa hàng thật lên website. Cửa hàng gửi 73 ảnh hàng đang bán, em nhập thành 50 sản phẩm theo đúng tên, khối lượng, vị trên bao bì, thêm danh mục Quần áo, và ẩn 100 món cũ cùng 26 món mẫu. Cửa hàng chưa gửi bảng giá, nên giá đang là giá tham khảo thị trường và em ghi rõ là chờ cửa hàng xác nhận.
 >
 > *(có thể bỏ)* Hiệu ứng chỉ thay đổi độ mờ và vị trí nên không làm bố cục xê dịch. Máy nào bật chế độ giảm chuyển động thì tắt hết hiệu ứng.
 
@@ -155,9 +157,9 @@ Chuẩn bị trước buổi:
 **Trên màn hình:** nếu có thời gian, chuyển sang tab trang chủ trên bản demo và cuộn xuống hai khu này.
 
 **Lời nói:**
-> Trang chủ thêm hai khu. Khu "Về DOCA PET" nói cửa hàng nấu gì, bán thêm gì, và ba nhóm khách: người nuôi chó mèo, cửa hàng và người bán online, phòng khám và spa. Mỗi nhóm có đường dẫn tới đúng trang họ cần xem.
+> Trang chủ thêm hai khu. Khu "Về DOCA PET" nói cửa hàng ở đâu, bán những gì, và ba nhóm khách: người nuôi chó mèo, cửa hàng và người bán online, phòng khám và spa. Mỗi nhóm có đường dẫn tới đúng trang họ cần xem.
 >
-> Khu thứ hai là "Năng lực cung ứng" với bốn con số. Các con số này em không gõ tay: số món, số dòng và số danh mục được đếm thẳng từ cơ sở dữ liệu lúc tải trang, nên cửa hàng thêm hay ẩn sản phẩm thì số tự đổi. Con số 60 ngày là hạn dùng của pate ở ngăn đông, lấy từ bảng bảo quản đã có trên website.
+> Khu thứ hai là "Năng lực cung ứng" với bốn con số. Các con số này em không gõ tay: số loại thức ăn, số dòng thức ăn, số danh mục và số món đồ dùng được đếm thẳng từ cơ sở dữ liệu lúc tải trang, nên cửa hàng thêm hay ẩn sản phẩm thì số tự đổi.
 
 ### Slide 13. Trang đại lý: chưa có căn cứ thì không ghi số
 
@@ -193,12 +195,12 @@ Chuẩn bị trước buổi:
 
 **Thời lượng:** 1 phút
 
-**Trên màn hình:** chỉ vào biểu đồ, đi từ cột 32 lên cột 77.
+**Trên màn hình:** chỉ vào biểu đồ, đi từ cột 32 lên cột 93.
 
 **Lời nói:**
-> Sau mỗi đợt sửa, em chạy lại toàn bộ kiểm thử. Hiện có 81 kiểm thử tự động: 34 kiểm thử đơn vị cho phần tính tiền, kiểm tra dữ liệu, bảo mật, và 47 kiểm thử API. Kiểm thử API chạy trên một cơ sở dữ liệu riêng, xóa và tạo lại mỗi lần chạy.
+> Sau mỗi đợt sửa, em chạy lại toàn bộ kiểm thử. Hiện có 114 kiểm thử tự động: 56 kiểm thử đơn vị cho phần tính tiền, kiểm tra dữ liệu, bảo mật, nội dung thư, và 58 kiểm thử API. Kiểm thử API chạy trên một cơ sở dữ liệu riêng, xóa và tạo lại mỗi lần chạy.
 >
-> Ngoài ra em viết một script điều khiển Chrome, bấm nút và điền form như người dùng thật. Biểu đồ cho thấy số bước tăng từ 32 ở đợt đầu lên 77 hiện tại. Phần đại lý thêm hai kiểm thử API và bốn bước trên trình duyệt: gửi form, mở mục quản trị, đổi trạng thái và kiểm tra trên điện thoại.
+> Ngoài ra em viết một script điều khiển Chrome, bấm nút và điền form như người dùng thật. Biểu đồ cho thấy số bước tăng từ 32 ở đợt đầu lên 93 hiện tại. Đợt kho theo lô và thư báo trạng thái đơn thêm nhiều bước nhất. Khi chuyển sang hàng thật, em đổi các bước sang sản phẩm thật rồi chạy lại, vẫn đạt 93 trên 93.
 >
 > Một script khác chụp 26 trang ở ba khổ màn hình. Lần chạy cuối không có lỗi JavaScript nào.
 
@@ -237,9 +239,9 @@ Chuẩn bị trước buổi:
 **Thời lượng:** 1 phút
 
 **Lời nói:**
-> Kết quả, website có 17 trang bán hàng, trang quản trị 11 mục, 56 đường dẫn API. Trong 30 chức năng, 19 chức năng bắt buộc đã làm xong.
+> Kết quả, website có 17 trang bán hàng, trang quản trị 12 mục, 68 đường dẫn API và 15 bảng dữ liệu. Trong 30 chức năng, 19 chức năng bắt buộc đã làm xong.
 >
-> Một số phần đang chờ doanh nghiệp: chính sách đại lý gồm chiết khấu, số lượng nhập tối thiểu, khu vực và sản lượng; tên doanh nghiệp và mã số thuế; ảnh sản phẩm thật; số liệu dinh dưỡng từng món. Những chỗ chưa có, website ghi "Đang cập nhật", em không điền số mẫu.
+> Một số phần đang chờ doanh nghiệp: chính sách đại lý gồm chiết khấu, số lượng nhập tối thiểu, khu vực và sản lượng; bảng giá chính thức và bảng size quần áo; chính sách đổi trả; số liệu dinh dưỡng từng món. Những chỗ chưa có, website ghi "Đang cập nhật", em không điền số mẫu.
 >
 > Phần chưa làm là cổng thanh toán online, thông báo qua Zalo, tải ảnh lên máy chủ và tự tạo đơn giao định kỳ.
 
@@ -248,7 +250,7 @@ Chuẩn bị trước buổi:
 **Thời lượng:** 45 giây
 
 **Lời nói:**
-> Hướng phát triển tiếp theo: đưa website lên máy chủ thật có HTTPS và sao lưu hằng ngày. Khi cửa hàng chốt chính sách đại lý, ghi điều kiện lên trang và làm tài khoản để đại lý xem giá nhập, đặt hàng trên website. Sau đó là cổng thanh toán, thông báo trạng thái đơn, và thay hàng mẫu bằng hàng thật.
+> Hướng phát triển tiếp theo: đưa website lên máy chủ thật có HTTPS và sao lưu hằng ngày. Khi cửa hàng chốt chính sách đại lý, ghi điều kiện lên trang và làm tài khoản để đại lý xem giá nhập, đặt hàng trên website. Sau đó là cổng thanh toán, thông báo qua Zalo, và cập nhật giá chính thức, số liệu dinh dưỡng khi cửa hàng gửi.
 >
 > Em xin cảm ơn thầy cô và anh chị ở DOCA PET đã hướng dẫn em trong kỳ thực tập. Em xin nhận câu hỏi ạ.
 
@@ -279,11 +281,11 @@ Gợi ý trả lời dựa trên báo cáo. Mục nào ghi `[ ]` là phần anh 
 **7. Vì sao bản demo không gửi được email?**
 > Gói miễn phí của Render chặn gửi thư qua SMTP. Chức năng email em kiểm thử trên máy cá nhân. Khi cửa hàng đưa lên máy chủ thật thì điền cấu hình email vào file `.env` là chạy.
 
-**8. Hàng đồ dùng trên website có phải hàng thật không?**
-> Chưa. 26 món đồ dùng là hàng mẫu, giá và tồn kho là số giả định, có nhãn "Hàng mẫu" trên thẻ sản phẩm. Ảnh minh họa lấy từ Unsplash, có ghi nguồn trong `docs/11`. Khi cửa hàng nhập hàng thật thì ẩn hàng mẫu đi.
+**8. Sản phẩm trên website có phải hàng thật không?**
+> Có. 50 sản phẩm em nhập từ ảnh cửa hàng chụp, tên, khối lượng, vị lấy theo bao bì. Thêm 5 món Freshtrino cửa hàng xác nhận có bán, đang dùng ảnh vẽ vì chưa có ảnh. Giá hiện là giá tham khảo thị trường, em ghi trong `docs/09` là chờ cửa hàng xác nhận. 100 món cũ và 26 món mẫu được ẩn chứ không xóa, để đơn cũ vẫn giữ liên kết.
 
 **9. Em dùng AI trong đồ án như thế nào?**
-> [ ] Trả lời theo mục 7.3 của báo cáo: phần nào có dùng AI, phần nào anh tự làm và tự kiểm tra, và cách anh kiểm soát việc dùng AI.
+> [ ] Trả lời theo mục 3.5.3 của báo cáo: phần nào có dùng AI, phần nào anh tự làm và tự kiểm tra, và cách anh kiểm soát việc dùng AI.
 
 **10. Nếu có thêm thời gian, em sẽ làm gì trước?**
 > Đưa lên máy chủ thật để cửa hàng dùng được, vì bản demo hiện tại chỉ để xem thử. Sau đó là tài khoản đại lý khi cửa hàng đã chốt chính sách.
