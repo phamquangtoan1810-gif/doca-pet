@@ -8,6 +8,9 @@
   const C = DocaComponents;
   const esc = docaEscape;
 
+  // Ô chọn tỉnh/thành theo danh mục hành chính mới (public/js/address-picker.js)
+  DocaAddress.attach(document.getElementById('dlProvince'));
+
   // ----- Hàng có thể nhập -----
   const goods = document.getElementById('dealerGoods');
   DocaCatalog.ready.then(() => {

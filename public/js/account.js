@@ -123,6 +123,8 @@
   let editingId = null; // null = đang thêm mới
   let currentUser = null;
   const form = $('addressForm');
+  // Ô chọn tỉnh/thành → phường/xã theo danh mục hành chính mới (public/js/address-picker.js)
+  const picker = DocaAddress.attach($('adCity'), $('adDistrict'));
   const AD_FIELDS = ['adName', 'adPhone', 'adCity', 'adDistrict', 'adStreet'];
   const AD_RULES = [
     ['adName', (v) => v.length >= 2 ? '' : 'Nhập họ tên người nhận.'],
@@ -130,8 +132,8 @@
       if (!v) return 'Nhập số điện thoại.';
       return PHONE_RE.test(cleanPhone(v)) ? '' : 'Số điện thoại chưa đúng (ví dụ: 0908123456).';
     }],
-    ['adCity', (v) => v ? '' : 'Nhập tỉnh hoặc thành phố.'],
-    ['adDistrict', (v) => v ? '' : 'Nhập quận hoặc huyện.'],
+    ['adCity', (v) => v ? '' : 'Chọn tỉnh hoặc thành phố.'],
+    ['adDistrict', (v) => v ? '' : 'Chọn phường hoặc xã.'],
     ['adStreet', (v) => v.length >= 5 ? '' : 'Nhập số nhà và tên đường.']
   ];
 
@@ -175,8 +177,8 @@
     const a = address || prefill || {};
     $('adName').value = a.recipientName || (currentUser ? currentUser.fullName : '');
     $('adPhone').value = a.phone || (currentUser ? currentUser.phone : '');
-    $('adCity').value = a.city || '';
-    $('adDistrict').value = a.district || '';
+    // Địa chỉ mới: mặc định TP.HCM như trang thanh toán
+    picker.set(address ? a.city : (a.city || 'TP. Hồ Chí Minh'), a.district || '');
     $('adStreet').value = a.street || '';
     $('adDefault').checked = address ? address.isDefault : !addresses.length;
     $('adDefault').disabled = Boolean(address && address.isDefault) || !addresses.length;
@@ -199,10 +201,10 @@
   $('addressCancelBtn').addEventListener('click', closeForm);
   $('legacyAddressBtn').addEventListener('click', () => openForm(null, { street: currentUser.address }));
 
-  AD_FIELDS.forEach((id) => {
-    $(id).addEventListener('input', () => {
-      if ($(id).getAttribute('aria-invalid')) validate(AD_RULES.filter((r) => r[0] === id));
-    });
+  // Nghe trên form vì ô tỉnh/thành, phường/xã có thể được thay bằng ô nhập tay
+  form.addEventListener('input', (e) => {
+    const id = e.target.id;
+    if (AD_FIELDS.includes(id) && e.target.getAttribute('aria-invalid')) validate(AD_RULES.filter((r) => r[0] === id));
   });
 
   form.addEventListener('submit', (e) => {
