@@ -14,7 +14,8 @@
 
 ## 2. Mô hình kinh doanh
 
-- Sản phẩm chính: thức ăn tươi nấu sẵn cho chó mèo (pate nấu chậm, hạt sấy lạnh, súp thưởng, bánh thưởng). Doanh nghiệp có định hướng bán thêm sản phẩm chăm sóc và phụ kiện.
+- Sản phẩm chính: bán lẻ thức ăn cho chó mèo của các hãng (hạt khô, pate, súp thưởng, bánh thưởng), đồ dùng, quần áo, đồ chơi, đồ vệ sinh; cung cấp hàng cho đại lý. Cửa hàng ở 281 Lê Văn Khương, Quận 12, TP.HCM, do Công ty TNHH DOCA PET PLUS vận hành (MST 0319020113).
+- Ghi chú: lúc bắt đầu thực tập (tháng 10/2026), website được dựng theo định hướng thức ăn tươi nấu sẵn. Đến cuối kỳ, cửa hàng gửi ảnh hàng thật đang bán nên website và tài liệu được sửa theo mô hình bán lẻ ở trên.
 - Kênh bán hiện tại: [ ] (Facebook, Zalo, Shopee, cửa hàng...)
 - Khu vực giao hàng: [ ] (trang web đang ghi giao hỏa tốc nội thành TP.HCM, cần doanh nghiệp xác nhận)
 - Số đơn trung bình mỗi ngày: [ ]
@@ -22,7 +23,7 @@
 
 ## 3. Khách hàng mục tiêu
 
-- Người nuôi chó mèo ở thành phố, quan tâm đến đồ ăn tự nhiên, ít chất bảo quản.
+- Người nuôi chó mèo ở TP.HCM, nhất là khu vực Quận 12, muốn mua thức ăn và đồ dùng quen thuộc, được giao tận nhà.
 - Nhóm hay gặp vấn đề: thú cưng kén ăn, mèo lười uống nước, tiêu hóa nhạy cảm, lông da xấu. Bộ lọc "nhu cầu" trên web được xây theo bốn nhóm này.
 - Tỉ lệ khách chó / mèo, độ tuổi chủ nuôi: [ ]
 
@@ -32,7 +33,7 @@
 
 1. Khách đặt hàng qua kênh nào, nhân viên ghi đơn vào đâu?
 2. Ai xác nhận đơn, xác nhận bằng cách nào?
-3. Bếp nhận danh sách món cần nấu ra sao?
+3. Nhân viên soạn và đóng gói hàng theo đơn ra sao?
 4. Giao hàng tự giao hay qua đơn vị vận chuyển?
 5. Khách thanh toán bằng gì, ai đối soát chuyển khoản?
 6. Tồn kho đang theo dõi bằng gì (sổ, Excel...)?

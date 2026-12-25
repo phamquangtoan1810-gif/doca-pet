@@ -112,7 +112,7 @@ h1, h2, h3 { font-weight: 600; }
 .adm-card small { color: var(--c-ink-faint); }
 .adm-card.warn strong { color: var(--c-warning); }
 
-.adm-grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+.adm-grid-2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; }
 
 .adm-box { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; min-width: 0; }
 .adm-box h2, .adm-box h3, .adm-subhead { margin: 0 0 12px; font-size: 15px; }

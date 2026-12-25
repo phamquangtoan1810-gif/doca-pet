@@ -3,6 +3,8 @@
 Phase 2 – UI/UX Redesign Plan theo `PROJECT.md`. Dựa trên kết quả rà soát ở `docs/07-danh-gia-hien-trang-va-ke-hoach.md`.
 Tài liệu này mô tả giải pháp cụ thể cho từng phần. Chưa sửa mã.
 
+> **Ghi chú 25/12/2026:** tài liệu này lập lúc website còn theo định hướng thức ăn tươi nấu sẵn (100 món, trang "Thực đơn", nhãn "Gợi ý của bếp", bước "Bếp đang chuẩn bị"), được giữ nguyên để ghi lại quá trình làm. Website hiện bán lẻ 55 sản phẩm thật của cửa hàng: trang "Thực đơn" nay là **Danh mục sản phẩm**, nhãn là "Gợi ý của cửa hàng", bước đơn là "Đang chuẩn bị hàng". Hiện trạng mới nhất xem `README.md`, `docs/04`, `docs/06`.
+
 ---
 
 ## 1. Vấn đề gốc: website đang có hai bộ nhận diện

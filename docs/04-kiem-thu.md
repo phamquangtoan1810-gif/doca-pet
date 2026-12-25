@@ -22,7 +22,7 @@ Kiểm tra các hàm tính toán và kiểm tra dữ liệu, không cần CSDL.
 | validate.test.js | SĐT Việt Nam; email; chuỗi bắt buộc; số nguyên; băm mật khẩu (đúng/sai, hai lần băm khác nhau); đọc dữ liệu đặt hàng (gộp dòng trùng, chuẩn hóa SĐT); dữ liệu sai bị từ chối; định dạng mã đơn | Đạt |
 | security.test.js | Giới hạn tần suất trả 429 sau số lần cho phép; header bảo mật có trên mọi phản hồi; `TRUST_PROXY` đọc đúng (trống trên máy thì không tin header, trên Render thì tin); gửi `X-Forwarded-For` giả không đổi được IP dùng để đếm; trên Render đếm theo `CF-Connecting-IP` | Đạt |
 | compression.test.js | Đọc `Accept-Encoding` (kể cả `gzip;q=0`); phản hồi ghi nhiều lần được nén và giải nén ra đúng nội dung; không nén phản hồi dưới 1 KB và ảnh | Đạt |
-| customer-mail.test.js | Thư báo trạng thái đơn cho khách: có thư cho Đã nhận, Đã xác nhận, Đang giao, Đã giao, Đã hủy, không có thư cho Bếp chuẩn bị; đơn không email thì không có thư; thư không ghi địa chỉ, số điện thoại; tên khách được mã hóa HTML; link tra cứu chỉ chứa mã đơn, không có `SITE_URL` thì không gắn link; thư Đã nhận có ngày nhận dự kiến; đang giao COD chưa trả có câu nhắc chuẩn bị tiền; hủy đơn đã thanh toán có câu nhắc liên hệ | Đạt |
+| customer-mail.test.js | Thư báo trạng thái đơn cho khách: có thư cho Đã nhận, Đã xác nhận, Đang giao, Đã giao, Đã hủy, không có thư cho Đang chuẩn bị hàng; đơn không email thì không có thư; thư không ghi địa chỉ, số điện thoại; tên khách được mã hóa HTML; link tra cứu chỉ chứa mã đơn, không có `SITE_URL` thì không gắn link; thư Đã nhận có ngày nhận dự kiến; đang giao COD chưa trả có câu nhắc chuẩn bị tiền; hủy đơn đã thanh toán có câu nhắc liên hệ | Đạt |
 | notify.test.js | Email báo đơn mới: gửi đủ người nhận; tiêu đề có mã đơn, tổng tiền, tên khách; giờ Việt Nam; từng món (có giao định kỳ); dòng giảm giá kèm mã, phí giao hoặc "Miễn phí"; link mở đúng đơn trong trang quản trị; chữ khách nhập không chèn được HTML, không chèn được dòng mới vào tiêu đề; tên quá dài bị cắt | Đạt |
 | noindex.test.js | Bản demo đặt `SITE_NOINDEX=true`: mọi phản hồi có `X-Robots-Tag: noindex, nofollow`; `robots.txt` chặn toàn bộ, không giới thiệu sitemap | Đạt |
 | reports.test.js | Khoảng ngày báo cáo đổi đúng sang mốc UTC theo giờ Việt Nam; ngày không có thật, ngày đảo ngược, khoảng quá 366 ngày bị từ chối; ô CSV bọc dấu phẩy/nháy kép/xuống dòng, chặn công thức, giữ số 0 đầu SĐT; file có BOM và CRLF | Đạt |
@@ -126,6 +126,21 @@ Còn lại:
 - Khi bật gzip, dữ liệu về sớm hơn phông chữ, làm lộ lỗi 20 (CLS trang Thực đơn tăng lên 0,414). Đã sửa, xem mục 6.
 - Giữ chỗ cho thanh đầu trang dùng chiều cao đo được (154 / 198 / 109 / 97 px theo khổ). Nếu thêm danh mục làm thanh danh mục dài ra, cần đo lại trong `layout.css`.
 
+### 4.2. Đo lại ngày 25/12/2026, sau khi đổi sang hàng thật
+
+Trang "Thực đơn" ở bảng trên nay là trang **Danh mục sản phẩm** (`collections.html`). Khi đổi sang 50 sản phẩm thật với ảnh chụp của cửa hàng (800 px), lần chạy đầu có 1 lỗi giao diện (lỗi 25) và 4 trang chậm hơn ngưỡng. Sau khi sửa (lỗi 25–28): **0 lỗi** trên 25 trang × 3 khổ, không có lỗi console hay lỗi mạng. Cùng cấu hình đo như trên.
+
+| Trang | LCP trước → sau | CLS trước → sau | Dung lượng trước → sau |
+|---|---|---|---|
+| Trang chủ | 0,72 s → 0,72 s | 0,016 → 0,016 | 468 → 216 KB |
+| Danh mục sản phẩm | 3,73 s → 2,61 s | 0,097 → 0,003 | 789 → 321 KB |
+| Danh mục, lọc Pate | 3,58 s → 2,59 s | 0,097 → 0,004 | 443 → 204 KB |
+| Chi tiết sản phẩm (pate) | 2,20 s → 0,69 s | 0,121 → 0,018 | 139 → 99 KB |
+| Chi tiết sản phẩm (đồ dùng) | 3,19 s → 1,27 s | 0,102 → 0,013 | 347 → 163 KB |
+| Giới thiệu | 2,75 s → 0,78 s | 0,037 → 0,037 | 94 → 95 KB |
+
+Còn lại: trang Danh mục vượt ngưỡng LCP khoảng 0,1 s vì ảnh chỉ bắt đầu tải sau khi trang lấy xong danh sách sản phẩm từ `/api/products`. Muốn giảm thêm phải để máy chủ điền sẵn thẻ sản phẩm vào HTML; chưa làm vì đổi nhiều mà lợi ít.
+
 ## 5. Kiểm thử giao diện (thủ công)
 
 Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập 390px trong DevTools). Ghi Đạt / Lỗi và mô tả lỗi nếu có.
@@ -175,4 +190,8 @@ Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập
 | 22 | Trang sản phẩm trên điện thoại: cuộn nhảy một lần qua nút "Thêm vào giỏ" thì thanh mua cố định không hiện | IntersectionObserver chỉ báo khi phần tử đổi trạng thái giao với màn hình; đi thẳng từ dưới màn hình lên trên màn hình thì không lần nào "giao" | Đo vị trí nút mỗi lần cuộn (gộp theo khung hình) | `test:e2e` bước điện thoại |
 | 23 | `npm run db:seed` trên CSDL đã có từ trước báo `Unknown column 'group_name'` | Cột mới chỉ được thêm khi máy chủ khởi động (`migrate.js`), lệnh nạp dữ liệu chạy riêng nên chưa có cột | Lệnh nạp dữ liệu gọi `migrate` trước khi ghi | Chạy lại `db:seed` trên CSDL cũ: 126 sản phẩm |
 | 24 | Trên bản demo Render, gửi kèm `X-Forwarded-For` giả (mỗi lần một giá trị) là né được mọi giới hạn tần suất: 33 lần thử mã giảm giá không lần nào bị chặn | `trust proxy` đặt cứng là 1 nên Express lấy IP cuối danh sách. Render đặt IP thật ở đầu và giữ nguyên phần khách tự gửi, nên IP cuối do khách đặt. Chạy trên máy cũng tin header dù không có proxy | Biến `TRUST_PROXY`: trống trên máy thì không tin header, sau Nginx đặt `1`. Lần sửa đầu dùng IP đầu danh sách trên Render nhưng thử lại trên link vẫn né được: khách tự gửi header thì Render chuyển nguyên giá trị, không thêm IP thật. Lần sửa hai: trên Render (biến `RENDER=true`) đếm theo `CF-Connecting-IP` do Cloudflare đặt (biến `CLIENT_IP_HEADER`) | security.test.js; trên máy: 12 lần đăng nhập sai với header giả thì lần 11, 12 bị 429; giả lập Render: `X-Forwarded-For` giả đổi 32 lần thì lần 31, 32 bị 429 |
+| 25 | Trang Báo cáo ở trang quản trị, khổ 1024 px: tràn ngang 37 px | Lưới hai cột `2fr 1fr` không co nhỏ hơn bảng "Theo danh mục" bên trong | Đổi thành `minmax(0, 2fr) minmax(0, 1fr)`, bảng cuộn ngang trong khung riêng | `test:audit` |
+| 26 | Trang Danh mục trên điện thoại chậm (LCP 3,7 s, tải 789 KB) | Thẻ sản phẩm rộng khoảng 200 px nhưng tải ảnh gốc 800 px | Tạo thêm bản 400 px (`public/assets/products/400/`), thẻ sản phẩm và ảnh chính trang chi tiết dùng `srcset` để trình duyệt chọn bản vừa khung; 2 thẻ đầu có `fetchpriority="high"` | `test:audit`, TC-70 |
+| 27 | Trang Danh mục và Chi tiết bị đẩy xuống 10 px khi vừa tải (CLS 0,10–0,12) | Nút "Quay lại" được chèn bằng JS vào dòng đường dẫn, nút cao 32 px trong dòng chữ 22 px | Đặt sẵn chiều cao dòng đường dẫn bằng chiều cao nút (`.crumbs[data-back-fallback]`) | `test:audit` |
+| 28 | Trang Giới thiệu: tiêu đề chính hiện chậm (LCP 2,75 s) | Hiệu ứng mở trang làm tiêu đề mờ từ 0, trình duyệt chỉ tính là đã hiện khi hết hiệu ứng | Tiêu đề chính chỉ trượt lên, không mờ dần | `test:audit` |
 | [ ] | | | | |
