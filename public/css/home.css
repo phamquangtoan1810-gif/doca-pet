@@ -348,15 +348,15 @@
 /* Dải chính sách nằm sát footer, không chừa khoảng trống */
 #main + #app-footer .doca-footer { margin-top: 0; }
 
-/* ---------- Banner thương hiệu DOCA PET (màu vàng lấy từ logo công ty) ---------- */
+/* ---------- Banner thương hiệu DOCA PET: nền đen, chữ vàng logo (tương phản 12,2:1) ---------- */
 .brand-banner {
   --brand-yellow: #FFC90E;
   position: relative;
   margin-bottom: var(--sp-7);
   overflow: hidden;
   border-radius: var(--radius-panel);
-  background: var(--brand-yellow);
-  color: #111;
+  background: #111;
+  color: var(--brand-yellow);
   isolation: isolate;
 }
 .brand-banner-main {
@@ -386,14 +386,17 @@
   align-items: flex-end;
   z-index: -1;
 }
-.brand-banner-paws .paw { width: 26px; height: 26px; fill: #111; opacity: 0.16; }
+.brand-banner-paws .paw { width: 26px; height: 26px; fill: var(--brand-yellow); opacity: 0.2; }
 .brand-banner-paws .paw:nth-child(odd) { transform: translateY(-14px) rotate(12deg); }
 .brand-banner-paws .paw:nth-child(even) { transform: rotate(12deg); }
-/* Dải chữ màu vàng trên nền đen (tương phản ~12:1) */
-.marquee-brand { background: #111; color: var(--brand-yellow); }
+/* Dải chữ đảo màu: chữ đen trên nền vàng, tách khỏi phần trên nền đen */
+.marquee-brand { background: var(--brand-yellow); color: #111; }
 .marquee-brand .marquee-group { padding-top: 12px; padding-bottom: 12px; font-size: 1.05rem; }
-.marquee-brand .marquee-group li::after { color: var(--brand-yellow); }
-.marquee-brand .marquee-toggle { background: #111; color: var(--brand-yellow); border-color: rgba(255, 201, 14, 0.5); }
+.marquee-brand .marquee-group li::after { color: #111; }
+.marquee-brand .marquee-toggle { background: var(--brand-yellow); color: #111; border-color: rgba(17, 17, 17, 0.45); }
+.marquee-brand .marquee-toggle:hover { border-color: #111; }
+.marquee-brand .marquee-toggle:focus-visible { outline: 2px solid #111; outline-offset: -4px; }
+.brand-banner :focus-visible { outline-color: var(--brand-yellow); }
 
 /* Chuyển động: chỉ khi máy cho phép (lớp .mo-on do js/motion.js gắn), dừng cùng nút tạm dừng dải chữ */
 .mo-on .brand-banner-logo { animation: brand-bob 3.2s ease-in-out infinite; }
@@ -408,7 +411,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 201, 14, 0.14) 50%, transparent 65%);
   transform: translateX(-100%);
   animation: brand-shine 6s ease-in-out infinite;
 }
