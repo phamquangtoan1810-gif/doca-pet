@@ -25,12 +25,18 @@ function todayVN(now = Date.now()) {
 /** Số ngày trước hạn dùng thì báo "sắp hết hạn" */
 const EXPIRY_WARN_DAYS = 7;
 
+// Lý do chọn được khi ghi hủy hàng
 const DISPOSE_REASONS = {
   expired: 'Hết hạn',
   damaged: 'Hỏng bao bì, rách túi',
-  thawed: 'Mất lạnh, rã đông',
   quality: 'Lỗi chất lượng',
   other: 'Lý do khác'
+};
+
+// Tên hiển thị, gồm cả lý do cũ không còn chọn được (thời bán đồ ăn tươi) để bản ghi cũ vẫn hiện đúng tên
+const DISPOSE_REASON_LABELS = {
+  ...DISPOSE_REASONS,
+  thawed: 'Mất lạnh, rã đông'
 };
 
 /** 'YYYY-MM-DD' cộng thêm số ngày */
@@ -188,6 +194,7 @@ module.exports = {
   parseUnitCost,
   EXPIRY_WARN_DAYS,
   DISPOSE_REASONS,
+  DISPOSE_REASON_LABELS,
   todayVN,
   addDays,
   dayOf,
