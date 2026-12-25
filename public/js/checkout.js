@@ -165,7 +165,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   shippingList.addEventListener('change', renderSummary);
-  $('custCity').addEventListener('input', applyShippingArea);
+  // Ô tỉnh/thành có thể là ô chọn hoặc ô nhập tay (khi không tải được danh mục), nên nghe trên form
+  form.addEventListener('input', (e) => { if (e.target.id === 'custCity') applyShippingArea(); });
 
   // ==================== KIỂM TRA Ô NHẬP ====================
   // Cùng quy tắc với máy chủ (server/src/utils/validate.js, services/orders.js)
@@ -178,8 +179,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return PHONE_RE.test(v.replace(/[\s.\-()]/g, '')) ? '' : 'Số điện thoại chưa đúng (ví dụ: 0908123456).';
     }],
     ['custEmail', (v) => !v || EMAIL_RE.test(v) ? '' : 'Email chưa đúng (ví dụ: ten@gmail.com).'],
-    ['custCity', (v) => v ? '' : 'Nhập tỉnh hoặc thành phố.'],
-    ['custDistrict', (v) => v ? '' : 'Nhập quận hoặc huyện.'],
+    ['custCity', (v) => v ? '' : 'Chọn tỉnh hoặc thành phố.'],
+    ['custDistrict', (v) => v ? '' : 'Chọn phường hoặc xã.'],
     ['custAddress', (v) => v.length >= 5 ? '' : 'Nhập số nhà và tên đường.']
   ];
 
@@ -199,11 +200,14 @@ document.addEventListener('DOMContentLoaded', () => {
     return message;
   }
 
-  RULES.forEach(([id]) => {
-    const input = $(id);
-    // Báo lỗi khi rời ô; khi đang sửa ô đã báo lỗi thì xóa lỗi ngay khi hợp lệ
-    input.addEventListener('blur', () => { if (input.value.trim()) validateField(id); });
-    input.addEventListener('input', () => { if (input.getAttribute('aria-invalid')) validateField(id); });
+  // Báo lỗi khi rời ô; khi đang sửa ô đã báo lỗi thì xóa lỗi ngay khi hợp lệ.
+  // Nghe trên form vì ô tỉnh/thành, phường/xã có thể được thay bằng ô nhập tay.
+  const RULE_IDS = new Set(RULES.map((r) => r[0]));
+  form.addEventListener('focusout', (e) => {
+    if (RULE_IDS.has(e.target.id) && e.target.value.trim()) validateField(e.target.id);
+  });
+  form.addEventListener('input', (e) => {
+    if (RULE_IDS.has(e.target.id) && e.target.getAttribute('aria-invalid')) validateField(e.target.id);
   });
 
   function validateAll() {
@@ -272,12 +276,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const MAX_ADDRESSES = 10;
   let savedAddresses = [];
   const savedSelect = $('savedAddress');
+  // Ô chọn tỉnh/thành → phường/xã theo danh mục hành chính mới (public/js/address-picker.js)
+  const picker = DocaAddress.attach($('custCity'), $('custDistrict'));
+  // Địa chỉ đã lưu được điền trước khi danh mục tải xong: tính lại cách giao theo tỉnh/thành sau cùng
+  picker.ready.then(applyShippingArea);
 
   function fillFromAddress(a) {
     $('custName').value = a.recipientName;
     $('custPhone').value = a.phone;
-    $('custCity').value = a.city;
-    $('custDistrict').value = a.district;
+    picker.set(a.city, a.district);
     $('custAddress').value = a.street;
     RULES.forEach(([id]) => setFieldError(id, ''));
     applyShippingArea();
