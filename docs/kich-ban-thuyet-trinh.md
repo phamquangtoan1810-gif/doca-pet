@@ -1,6 +1,6 @@
 # Kịch bản thuyết trình: Website DOCA PET
 
-Đi kèm `docs/slide-thuyet-trinh.pptx` (19 slide). Tổng thời gian nói khoảng 18 phút (có demo ở slide 17), chưa tính phần hỏi đáp.
+Đi kèm `docs/slide-thuyet-trinh.pptx` (19 slide). Tổng thời gian nói khoảng 19 phút (có demo ở slide 17), chưa tính phần hỏi đáp.
 
 Cách đọc kịch bản:
 - **Thời lượng** là thời gian gợi ý cho slide đó. Nếu hội đồng giới hạn 15 phút, bỏ bớt phần in nghiêng *(có thể bỏ)*.
@@ -170,7 +170,7 @@ Chuẩn bị trước buổi:
 **Lời nói:**
 > Phần khó nhất là nội dung cho trang đại lý, vì cửa hàng chưa có văn bản chính sách.
 >
-> Em tìm trang đại lý của các hãng thức ăn thú cưng trong nước nhưng không thấy hãng nào công bố chiết khấu hay điều kiện nhập hàng cụ thể. Em dùng hai nguồn. Thứ nhất là Luật Thương mại 2005, Điều 167: bên làm đại lý phải là thương nhân. Vì vậy form có hỏi đăng ký kinh doanh, nhưng người chưa có vẫn gửi được, vì giấy tờ chỉ cần khi ký hợp đồng. Thứ hai, em tham khảo cách trang tuyển đại lý của Sapo sắp xếp các phần, nhưng không chép câu chữ.
+> Em tìm trang đại lý của các hãng thức ăn thú cưng trong nước nhưng không thấy hãng nào công bố chiết khấu hay điều kiện nhập hàng cụ thể. Căn cứ em dùng là Luật Thương mại 2005, Điều 167: bên làm đại lý phải là thương nhân. Vì vậy form có hỏi đăng ký kinh doanh, nhưng người chưa có vẫn gửi được, vì giấy tờ chỉ cần khi ký hợp đồng. Phần còn lại của trang là nội dung em đề xuất để cửa hàng duyệt.
 >
 > Em đặt ra một nguyên tắc: con số nào chưa có căn cứ thì không ghi. Chiết khấu, số lượng nhập tối thiểu, khu vực bán, sản lượng mỗi tháng đều chưa có, nên trang chỉ ghi "thỏa thuận trong hợp đồng". Nếu em tự đặt ra một con số, khách hàng đọc sẽ tưởng đó là cam kết của cửa hàng.
 
@@ -191,7 +191,7 @@ Chuẩn bị trước buổi:
 
 ---
 
-## Phần 4. Kiểm thử và triển khai (khoảng 4 phút)
+## Phần 4. Kiểm thử và triển khai (khoảng 5 phút)
 
 ### Slide 15. Kiểm thử tự động sau mỗi đợt
 
@@ -213,22 +213,26 @@ Chuẩn bị trước buổi:
 **Lời nói:**
 > Đây là bài học lớn nhất của em trong kỳ thực tập: kiểm thử tự động đạt hết chưa có nghĩa là giao diện dùng được.
 >
-> Ở đợt đầu, header đè lên nội dung, biểu đồ xếp đơn sai ngày, một nút bị ép thành ba dòng chữ, nhưng kiểm thử vẫn đạt. Em chỉ thấy khi mở ảnh chụp ra xem. Từ đó em viết script chụp ảnh mọi trang.
+> Ba lỗi trên slide là lỗi 2, 3 và 6 trong Bảng 3.5 của báo cáo.
 >
-> Trước khi đưa bản demo lên mạng, em bật chế độ SQL chặt giống cơ sở dữ liệu trên mạng rồi chạy lại toàn bộ kiểm thử, và tìm ra một câu truy vấn làm hỏng mục Khách hàng.
+> Lỗi 2: trước khi đưa bản demo lên mạng, em bật chế độ SQL chặt giống cơ sở dữ liệu trên mạng rồi chạy lại toàn bộ kiểm thử, và tìm ra một câu truy vấn làm mục Khách hàng không tải được. Trên máy em, kiểm thử vẫn đạt vì chế độ đó đang tắt.
 >
-> Ở trang đại lý cũng vậy: số liệu bị chữ nhỏ, các ô chọn xếp dọc, thông báo gửi thành công không có nền. Kiểm thử vẫn đạt, em thấy khi xem ảnh chụp. Giờ sau mỗi lần sửa giao diện, em đều mở ảnh ra xem.
+> Lỗi 3: sau khi bật nén cho máy chủ, độ xê dịch bố cục của trang danh mục tăng từ 0,065 lên 0,414, vì dữ liệu về sớm hơn phông chữ làm tiêu đề rộng ra và đẩy nội dung xuống. Trang nhanh hơn nhưng lại khó dùng hơn, nên giờ sau mỗi lần tối ưu em đều đo lại trên cấu hình điện thoại.
+>
+> Lỗi 6: mục Báo cáo trong trang quản trị bị tràn ngang ở màn hình 1024 px, trong khi kiểm thử vẫn đạt. Em chỉ thấy nhờ script chụp ảnh 26 trang ở ba khổ màn hình. Giờ sau mỗi lần sửa giao diện, em đều mở ảnh ra xem.
 
-### Slide 17. Bản demo trên mạng
+### Slide 17. Triển khai: bản demo trên mạng
 
-**Thời lượng:** 1 phút 30 giây (có demo) hoặc 45 giây (không demo)
+**Thời lượng:** 1 phút 30 giây (có demo) hoặc 1 phút (không demo)
 
-**Trên màn hình:** nếu được phép, chuyển sang tab `/dai-ly.html` trên bản demo, cuộn qua phần "Hàng có thể nhập", rồi bấm "Gửi đăng ký" khi form còn trống để thấy thông báo lỗi. **Không gửi đơn thật** lên bản demo.
+**Trên màn hình:** chỉ vào sơ đồ: khung dưới là máy cá nhân, khung trên là bản chạy trên mạng. Nếu được phép, chuyển sang tab `/dai-ly.html` trên bản demo, cuộn qua phần "Hàng có thể nhập", rồi bấm "Gửi đăng ký" khi form còn trống để thấy thông báo lỗi. **Không gửi đơn thật** lên bản demo.
 
 **Lời nói:**
-> Để thầy cô và doanh nghiệp xem được mà không cần máy em, em đưa một bản demo lên mạng: website chạy trên Render, cơ sở dữ liệu trên TiDB Cloud, cả hai đặt ở Singapore và đều dùng gói miễn phí.
+> Đây là sơ đồ triển khai, giống Hình 3.14 trong báo cáo. Khung dưới là máy của em: em viết mã, chạy kiểm thử trên MariaDB với ba cơ sở dữ liệu riêng cho làm việc, kiểm thử và demo. Khi em đẩy mã lên nhánh main trên GitHub, Render tự triển khai bản mới. Máy chủ trên Render kết nối tới TiDB Cloud qua kết nối mã hóa TLS, cả hai đặt ở Singapore và đều dùng gói miễn phí.
 >
-> Bản demo có vài giới hạn. Máy chủ ngủ sau 15 phút không ai truy cập. Render chặn gửi email nên phần email em demo trên máy cá nhân. Em cũng chặn Google lập chỉ mục để không ai tưởng đây là cửa hàng thật và đặt hàng.
+> Bản demo có vài giới hạn. Máy chủ ngủ sau 15 phút không ai truy cập, nên trước buổi em chạy lệnh đánh thức; lần đo ngày 25/12 mất 33 giây. Render chặn gửi email nên phần email em demo trên máy cá nhân. Em cũng chặn Google lập chỉ mục để không ai tưởng đây là cửa hàng thật và đặt hàng.
+>
+> Để buổi trình bày không phụ thuộc vào mạng, em có lệnh tạo cơ sở dữ liệu demo riêng trên máy, có sẵn năm đơn ở năm trạng thái. Lệnh này chỉ chạy với cơ sở dữ liệu trên máy, nên không xóa nhầm dữ liệu trên mạng.
 >
 > *(nếu demo)* Đây là trang đại lý trên bản demo. Số món ở phần này đọc trực tiếp từ cơ sở dữ liệu trên mạng. Nếu em bấm gửi khi chưa điền, form báo thiếu tên cửa hàng và đưa con trỏ về đúng ô đó.
 
@@ -241,18 +245,18 @@ Chuẩn bị trước buổi:
 **Thời lượng:** 1 phút
 
 **Lời nói:**
-> Kết quả, website có 17 trang bán hàng, trang quản trị 12 mục, 68 đường dẫn API và 15 bảng dữ liệu. Trong 30 chức năng, 19 chức năng bắt buộc đã làm xong.
+> Kết quả, website có 17 trang bán hàng, trang quản trị 12 mục, 68 đường dẫn API và 15 bảng dữ liệu. Các yêu cầu chính trong Bảng 3.6 của báo cáo đều đã hoàn thành: đơn hàng về cửa hàng, máy chủ quyết định giá và tồn kho, kho theo lô và hạn dùng, báo cáo doanh thu và lãi gộp, thư báo trạng thái, giới thiệu doanh nghiệp và đăng ký đại lý. Riêng trang danh mục trên điện thoại hiện ảnh chính sau 2,6 giây, chậm hơn ngưỡng 2,5 giây khoảng 0,1 giây.
 >
-> Một số phần đang chờ doanh nghiệp: chính sách đại lý gồm chiết khấu, số lượng nhập tối thiểu, khu vực và sản lượng; bảng giá chính thức và bảng size quần áo; chính sách đổi trả; số liệu dinh dưỡng từng món. Những chỗ chưa có, website ghi "Đang cập nhật", em không điền số mẫu.
+> Một số phần đang chờ doanh nghiệp: chính sách đại lý gồm chiết khấu, số lượng nhập tối thiểu, khu vực và sản lượng; bảng giá chính thức, bảng size quần áo, ảnh 5 món Freshtrino; giá nhập để có số lãi gộp thật; số liệu dinh dưỡng, phí giao và giờ chốt đơn. Những chỗ chưa có, em không điền số mẫu.
 >
-> Phần chưa làm là cổng thanh toán online, thông báo qua Zalo, tải ảnh lên máy chủ và tự tạo đơn giao định kỳ.
+> Phần chưa làm là cổng thanh toán trực tuyến, tải ảnh lên máy chủ, tự tạo đơn giao định kỳ và đánh giá sản phẩm.
 
 ### Slide 19. Hướng phát triển và cảm ơn
 
 **Thời lượng:** 45 giây
 
 **Lời nói:**
-> Hướng phát triển tiếp theo: đưa website lên máy chủ thật có HTTPS và sao lưu hằng ngày. Khi cửa hàng chốt chính sách đại lý, ghi điều kiện lên trang và làm tài khoản để đại lý xem giá nhập, đặt hàng trên website. Sau đó là cổng thanh toán, thông báo qua Zalo, và cập nhật giá chính thức, số liệu dinh dưỡng khi cửa hàng gửi.
+> Hướng phát triển tiếp theo: đưa website lên máy chủ chính thức có HTTPS và sao lưu tự động. Khi cửa hàng chốt chính sách đại lý, ghi điều kiện lên trang và làm tài khoản để đại lý xem giá nhập, đặt hàng trên website. Sau đó là cổng thanh toán trực tuyến, kết nối đơn vị vận chuyển, thông báo qua Zalo, tự tạo đơn cho khách giao định kỳ và cho khách đã mua đánh giá sản phẩm.
 >
 > Em xin cảm ơn thầy cô và anh chị ở DOCA PET đã hướng dẫn em trong kỳ thực tập. Em xin nhận câu hỏi ạ.
 
