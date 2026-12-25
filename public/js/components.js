@@ -63,9 +63,12 @@ const DOCA_ICONS = {
 const DOCA_LOGO = `
   <img class="brand-mark" src="/assets/brand/logo-icon.png" alt="" width="32" height="32" decoding="async">`;
 
-// Ảnh Unsplash nhận tham số w= (độ rộng): tạo srcset để trình duyệt tải bản vừa khung.
-// Ảnh khác (ảnh của cửa hàng, SVG dự phòng) trả chuỗi rỗng, giữ nguyên src.
+// Ảnh Unsplash nhận tham số w= (độ rộng), ảnh của cửa hàng có thêm bản 400px:
+// tạo srcset để trình duyệt tải bản vừa khung. Ảnh khác (SVG dự phòng) trả chuỗi rỗng, giữ nguyên src.
 function docaSrcset(url, widths) {
+  // Ảnh sản phẩm của cửa hàng: bản gốc 800px, bản nhỏ 400px nằm trong thư mục con 400/
+  const local = /^(\/?assets\/products\/)([\w-]+\.jpg)$/.exec(url || '');
+  if (local) return `${local[1]}400/${local[2]} 400w, ${url} 800w`;
   if (!/^https:\/\/images\.unsplash\.com\/[^?]+\?(?:.*&)?w=\d+/.test(url || '')) return '';
   return widths.map((w) => url.replace(/([?&])w=\d+/, '$1w=' + w) + ' ' + w + 'w').join(', ');
 }
@@ -444,7 +447,7 @@ const DocaComponents = {
   },
 
   // ==================== THẺ SẢN PHẨM ====================
-  // Dùng chung ở trang chủ, khẩu phần, danh sách. opts.eager: ảnh hàng đầu tải ngay.
+  // Dùng chung ở trang chủ, khẩu phần, danh sách. opts.eager: ảnh hàng đầu tải ngay; opts.priority: ảnh được ưu tiên tải trước (1–2 thẻ đầu).
   productCard(p, opts = {}) {
     const fmt = DocaStore.formatVND;
     const url = `/product.html?id=${encodeURIComponent(p.id)}`;
@@ -477,7 +480,7 @@ const DocaComponents = {
     return `
       <article class="p-card${soldOut ? ' is-soldout' : ''}" data-product-id="${docaEscape(p.id)}">
         <a href="${url}" class="p-card-media" tabindex="-1" aria-hidden="true">
-          <img src="${docaEscape(p.image)}" alt="" width="400" height="400" loading="${opts.eager ? 'eager' : 'lazy'}"
+          <img src="${docaEscape(p.image)}" alt="" width="400" height="400" loading="${opts.eager ? 'eager' : 'lazy'}"${opts.priority ? ' fetchpriority="high"' : ''}
                ${docaSrcset(p.image, [240, 360, 480, 720]) ? `srcset="${docaEscape(docaSrcset(p.image, [240, 360, 480, 720]))}" sizes="(max-width: 760px) 50vw, (max-width: 1024px) 33vw, 25vw"` : ''}
                onerror="this.onerror=null;this.removeAttribute('srcset');this.src='${docaEscape(p.fallbackImage || '/assets/fallback/pate.svg')}'">
           ${flags.length ? `<span class="p-card-flags">${flags.join('')}</span>` : ''}

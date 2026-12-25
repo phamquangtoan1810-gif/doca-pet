@@ -137,6 +137,14 @@ function renderProductHead(html, product, base) {
 
 const SPECIES_TEXT = { cho: 'Cho chó', meo: 'Cho mèo', chung: 'Cho chó và mèo' };
 
+// Ảnh sản phẩm của cửa hàng có bản gốc 800px và bản 400px trong thư mục con 400/
+// (cùng quy tắc với docaSrcset ở public/js/components.js). Điện thoại tải bản 400px.
+const PRODUCT_IMAGE_SIZES = '(max-width: 760px) 100vw, 560px';
+function productSrcset(url) {
+  const m = /^(\/?assets\/products\/)([\w-]+\.jpg)$/.exec(url || '');
+  return m ? `${m[1]}400/${m[2]} 400w, ${url} 800w` : '';
+}
+
 /**
  * Điền sẵn phần đầu trang chi tiết (ảnh, tên, danh mục, SKU, mô tả) vào HTML.
  * Ảnh sản phẩm bắt đầu tải ngay, không phải chờ JS tải cả danh mục, và nội dung không bị đẩy khi JS điền.
@@ -154,8 +162,10 @@ function prefillProductBody(html, product) {
   if (product.sku) fill(/(<p class="pd-sku" id="detailSku">)(<\/p>)/, 'Mã sản phẩm: ' + product.sku);
   if (product.shortDesc) fill(/(<p class="pd-desc" id="detailSubtitle">)(<\/p>)/, product.shortDesc);
   if (product.image) {
+    const srcset = productSrcset(product.image);
+    const responsive = srcset ? ` srcset="${escapeHtml(srcset)}" sizes="${PRODUCT_IMAGE_SIZES}"` : '';
     html = html.replace(/<img id="mainProductImg" alt="" ([^>]*?) hidden>/,
-      (m, attrs) => `<img id="mainProductImg" src="${escapeHtml(product.image)}" alt="${escapeHtml(product.isSample ? 'Ảnh minh họa cho ' + product.name : product.name)}" ${attrs}>`);
+      (m, attrs) => `<img id="mainProductImg" src="${escapeHtml(product.image)}"${responsive} alt="${escapeHtml(product.isSample ? 'Ảnh minh họa cho ' + product.name : product.name)}" ${attrs}>`);
   }
   return html;
 }

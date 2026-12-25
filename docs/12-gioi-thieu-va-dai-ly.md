@@ -38,11 +38,11 @@ Không tìm được trang đại lý công khai của hãng thức ăn thú cư
 
 1. Có nhận cả bốn nhóm khách không (nhất là người bán online không có cửa hàng).
 2. Mức chiết khấu hoặc bảng giá đại lý, đơn nhập tối thiểu, có độc quyền khu vực không.
-3. Khu vực giao hàng cho đại lý, ai trả phí giao, giao hàng đông lạnh bằng cách nào.
+3. Khu vực giao hàng cho đại lý, ai trả phí giao, giao bằng xe của cửa hàng hay qua đơn vị vận chuyển.
 4. Sản lượng có thể cung cấp mỗi tuần hoặc mỗi tháng (trang hiện chưa ghi con số này).
-5. Đại lý có cần tủ đông riêng không, cửa hàng có cho mượn hoặc hỗ trợ tủ không.
+5. Đổi trả với đại lý: hàng lỗi, hàng cận hạn xử lý thế nào.
 6. Thời gian gọi lại sau khi nhận đơn đăng ký (trang chỉ ghi "nhân viên sẽ gọi lại", không hứa số giờ).
-7. Tên doanh nghiệp, mã số thuế: điền vào `SHOP_LEGAL_NAME`, `SHOP_TAX_CODE` trong `.env`. Để trống thì trang ghi "Đang cập nhật".
+7. Tên doanh nghiệp, mã số thuế: đã có giá trị mặc định theo đăng ký doanh nghiệp (Công ty TNHH DOCA PET PLUS, MST 0319020113) trong `server/src/config.js`; đổi bằng `SHOP_LEGAL_NAME`, `SHOP_TAX_CODE` trong `.env` nếu cần.
 
 ## 5. Cách hoạt động
 
