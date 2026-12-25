@@ -463,9 +463,13 @@ const DocaComponents = {
     const priceHTML = sale
       ? `<p class="price is-sale"><span class="price-now">${fmt(sale.price)}</span> <s class="price-was">${fmt(sale.compareAtPrice)}</s></p>`
       : `<p class="price"><span class="price-now">${variants.length > 1 ? 'Từ ' : ''}${fmt(minPrice)}</span></p>`;
-    const meta = variants.length > 1
-      ? `${variants.length} quy cách: ${variants.map((v) => docaEscape(v.label)).join(', ')}`
-      : docaEscape(first.label);
+    // Quy cách hiện thành thẻ nhỏ, tối đa 2 thẻ, còn lại gộp "+n"
+    const labels = variants.map((v) => v.label).filter(Boolean);
+    const shown = labels.slice(0, 2).map((l) => `<li>${docaEscape(l)}</li>`).join('');
+    const more = labels.length > 2 ? `<li class="is-more">+${labels.length - 2}</li>` : '';
+    const meta = labels.length
+      ? `<ul class="p-card-chips" aria-label="${labels.length > 1 ? labels.length + ' quy cách' : 'Quy cách'}">${shown}${more}</ul>`
+      : '';
 
     let action;
     if (soldOut) action = '<button type="button" class="btn btn-secondary btn-sm btn-full" disabled>Hết hàng</button>';
@@ -489,7 +493,7 @@ const DocaComponents = {
           <p class="p-card-cat">${docaEscape(p.categoryLabel)} · ${docaEscape(p.speciesLabel)}</p>
           <h3 class="p-card-title"><a href="${url}">${docaEscape(p.name)}</a></h3>
           ${priceHTML}
-          <p class="p-card-meta">${meta}</p>
+          ${meta}
           ${!soldOut && totalStock <= 5 ? '<p class="p-card-low">Còn ít hàng</p>' : ''}
           <div class="p-card-action">${action}</div>
         </div>
