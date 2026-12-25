@@ -120,7 +120,7 @@ Chuẩn bị trước buổi:
 **Lời nói:**
 > Ở các đợt cuối kỳ, doanh nghiệp yêu cầu thêm ba việc.
 >
-> Thứ nhất, đổi giao diện: nền trắng, chữ đen, lấy màu vàng của logo cửa hàng làm màu nhấn. Đầu trang chủ giờ là bốn ảnh hàng thật trên nền vàng, bấm vào là tới danh mục. Khi đổi màu, em đo lại độ tương phản của từng cặp chữ và nền. Chữ chính trên nền trắng đạt 18,9 trên 1. Màu vàng trên nền trắng chỉ đạt 1,5 trên 1, nên em chỉ dùng vàng làm nền, chữ đặt trên đó luôn là chữ đen.
+> Thứ nhất, đổi giao diện: nền trắng, chữ đen, lấy màu vàng của logo cửa hàng làm màu nhấn. Đầu trang chủ giờ chia đôi: bên trái là video ngắn trên nền đen cùng hai nút chính, bên phải là bốn ảnh hàng thật trên nền vàng, bấm vào là tới danh mục. Khi đổi màu, em đo lại độ tương phản của từng cặp chữ và nền. Chữ chính trên nền trắng đạt 18,9 trên 1. Màu vàng trên nền trắng chỉ đạt 1,5 trên 1, nên em chỉ dùng vàng làm nền, chữ đặt trên đó luôn là chữ đen.
 >
 > Thứ hai, quản lý kho theo lô và hạn dùng. Pate, hạt, bánh thưởng đều có hạn dùng, nên mỗi lần nhập kho nhân viên ghi hạn dùng của lô. Khi bán, hệ thống lấy lô có hạn gần nhất trước. Lô còn 7 ngày thì báo sắp hết hạn, hàng quá hạn tự ngừng bán cho tới khi nhân viên ghi hủy.
 >
