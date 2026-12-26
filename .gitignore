@@ -14,3 +14,10 @@ Thumbs.db
 
 # Ảnh chụp do kiểm thử giao diện tạo ra
 server/tests/e2e/shots/
+
+# Tài liệu thực tập cá nhân (báo cáo, nhật ký, kịch bản, slide, phiếu): chỉ giữ trên máy
+docs/*.doc
+docs/*.docx
+docs/*.pptx
+docs/bao-cao-thuc-tap.md
+docs/kich-ban-thuyet-trinh.md
