@@ -17,9 +17,9 @@ flowchart LR
     ST["Phục vụ file tĩnh<br/>public/"]
     API["REST API /api/*"]
     MW["Middleware<br/>header bảo mật, đọc cookie,<br/>xác thực, giới hạn tần suất"]
-    SV["Services<br/>pricing, catalog, orders"]
+    SV["Services<br/>pricing, catalog, orders,<br/>stock, reports, mailer"]
   end
-  DB[("MySQL<br/>13 bảng")]
+  DB[("MySQL<br/>15 bảng")]
   UI -- "fetch JSON + cookie" --> API
   ADM -- "fetch JSON + cookie" --> API
   UI --- LS
@@ -174,6 +174,9 @@ erDiagram
   categories ||--o{ products : "gồm"
   products ||--|{ product_variants : "có quy cách"
   product_variants ||--o{ inventory_logs : "biến động"
+  product_variants ||--o{ stock_batches : "nhập theo lô"
+  stock_batches ||--o{ order_batch_items : "xuất cho đơn"
+  orders ||--o{ order_batch_items : "lấy từ lô"
   orders ||--|{ order_items : "gồm"
   orders ||--|{ order_status_history : "lịch sử"
   orders ||--o{ inventory_logs : "gây ra"
@@ -263,7 +266,26 @@ erDiagram
     int variant_id FK
     int change_qty
     int stock_after
-    enum reason "order|cancel|import|adjust"
+    enum reason "order|cancel|import|adjust|dispose"
+    int batch_id "lô liên quan"
+    int unit_cost "giá nhập hoặc giá vốn"
+  }
+  stock_batches {
+    int id PK
+    int variant_id FK
+    varchar batch_code
+    date produced_on
+    date expires_on "hạn dùng"
+    int qty_in
+    int qty_left "tổng ≤ stock"
+    int unit_cost "giá nhập"
+  }
+  order_batch_items {
+    int id PK
+    int order_id FK
+    int batch_id FK
+    int variant_id
+    int qty
   }
   user_addresses {
     int id PK
@@ -304,6 +326,7 @@ erDiagram
 - Thời gian lưu theo giờ UTC, trình duyệt tự đổi sang giờ Việt Nam khi hiển thị.
 - `password_resets` chỉ lưu SHA-256 của mã trong link quên mật khẩu. Người đọc được CSDL (ví dụ bản sao lưu bị lộ) cũng không dùng được link. Mỗi link hết hạn sau 30 phút, dùng một lần.
 - `dealer_applications` lưu đơn đăng ký đại lý gửi từ `dai-ly.html`. Bảng đứng riêng, không có khóa ngoại: người gửi không cần tài khoản, và đơn đăng ký chưa phải khách hàng hay đơn hàng. Nhóm hàng muốn nhập chỉ có hai giá trị nên lưu thành chuỗi `thuc_an,do_dung` thay vì tách bảng.
+- `stock_batches` lưu từng lô nhập có hạn dùng, `order_batch_items` ghi đơn đã lấy hàng từ lô nào. Bán lấy lô hạn gần nhất trước, hủy đơn trả về đúng lô. `product_variants.stock` vẫn là tổng số đang có, nên hàng không có hạn dùng không cần gán lô.
 - `users.password_changed_at`: phiên đăng nhập (JWT) không lưu trên máy chủ nên không xóa từng phiên được. Thay vào đó, máy chủ ghi lại lúc đổi mật khẩu và từ chối mọi phiên tạo trước mốc đó. Đổi hoặc đặt lại mật khẩu vì thế đăng xuất các máy khác.
 
 ## 8. Cấu trúc thư mục
