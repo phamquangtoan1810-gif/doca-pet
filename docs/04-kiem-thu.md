@@ -27,7 +27,7 @@ Kiểm tra các hàm tính toán và kiểm tra dữ liệu, không cần CSDL.
 | noindex.test.js | Bản demo đặt `SITE_NOINDEX=true`: mọi phản hồi có `X-Robots-Tag: noindex, nofollow`; `robots.txt` chặn toàn bộ, không giới thiệu sitemap | Đạt |
 | reports.test.js | Khoảng ngày báo cáo đổi đúng sang mốc UTC theo giờ Việt Nam; ngày không có thật, ngày đảo ngược, khoảng quá 366 ngày bị từ chối; ô CSV bọc dấu phẩy/nháy kép/xuống dòng, chặn công thức, giữ số 0 đầu SĐT; file có BOM và CRLF | Đạt |
 
-Tổng: 38 / 38 đạt (chạy ngày 23/12/2026).
+Tổng: 56 / 56 đạt (chạy ngày 26/12/2026).
 
 ## 3. Kiểm thử API (`server/tests/api/api.test.js`)
 
@@ -79,7 +79,7 @@ Tổng: 38 / 38 đạt (chạy ngày 23/12/2026).
 | TC-86 | Nhân viên xem, lọc, đổi trạng thái đơn đại lý; trạng thái lạ; mã đơn không có; khách và người chưa đăng nhập gọi API | Có nhãn tiếng Việt, cập nhật được ghi chú; 400; 404; khách 403, chưa đăng nhập 401 | Đạt |
 | TC-96 | Đặt đơn có email (chữ hoa, có khoảng trắng), đổi trạng thái lần lượt tới Đã giao; đặt đơn khác rồi khách tự hủy; đổi trạng thái hàng loạt; đặt đơn không có email; email sai dạng; giả lập máy chủ thư hỏng | Email lưu dạng chữ thường, hiện trong chi tiết đơn ở trang quản trị; khách nhận thư Đã nhận đơn, Đã xác nhận, Đang giao (có câu nhắc chuẩn bị tiền COD), Đã giao; Bếp chuẩn bị không gửi thư; hủy và đổi hàng loạt đều có thư; đơn không email chỉ có thư cho bếp; email sai trả 400; thư lỗi thì trạng thái vẫn đổi, lỗi ghi log kèm mã đơn | Đạt |
 
-Tổng: 46 / 46 đạt (chạy ngày 21/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 85 kiểm thử (ngày 23/12/2026), tất cả đạt.
+Tổng: 46 / 46 đạt (chạy ngày 21/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 114 kiểm thử (56 đơn vị, 58 API; ngày 26/12/2026, Node.js 22, MariaDB 10.11), tất cả đạt.
 
 Trước khi đưa bản demo lên TiDB Cloud, toàn bộ `npm test` và `npm run test:e2e` được chạy thêm một lần với chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`): đều đạt, sau khi sửa câu truy vấn danh sách khách hàng ở trang quản trị (`GROUP BY u.id` lấy thêm cột không nằm trong `GROUP BY`; MariaDB chế độ chặt báo lỗi). Khi thử câu truy vấn cũ trên TiDB thật thì TiDB không báo lỗi, vì nó nhận ra `u.id` là khóa chính; bản sửa chạy đúng ở cả hai.
 
