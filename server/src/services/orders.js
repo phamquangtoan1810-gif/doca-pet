@@ -112,6 +112,9 @@ function parseOrderInput(body) {
     deliveryNote: v.optionalText(body.deliveryNote, 'Ghi chú', { max: 500 }),
     shippingMethod,
     paymentMethod: v.oneOf(body.paymentMethod || 'cod', 'Phương thức thanh toán', Object.keys(PAYMENT_LABELS)),
+    // Tổng tiền khách đang thấy (không bắt buộc): chỉ dùng để phát hiện số tiền đã đổi, tiền vẫn tính theo CSDL
+    expectedTotal: body.expectedTotal == null || body.expectedTotal === ''
+      ? null : v.requireInt(body.expectedTotal, 'Tổng tiền', { min: 0 }),
     voucherCode: body.voucherCode ? String(body.voucherCode).trim().toUpperCase().slice(0, 30) : null,
     requestKey,
     lines: [...lineMap.values()]
@@ -120,7 +123,7 @@ function parseOrderInput(body) {
 
 /**
  * Dấu vân tay nội dung một lần đặt: người nhận, SĐT, email, địa chỉ, ghi chú, cách giao, cách thanh toán,
- * mã giảm giá và các dòng hàng (không tính đơn giá khách thấy, vì tiền do máy chủ tính).
+ * mã giảm giá và các dòng hàng (không tính đơn giá và tổng tiền khách thấy, vì tiền do máy chủ tính).
  */
 function requestHash(input) {
   const lines = input.lines
@@ -207,6 +210,12 @@ async function insertOrder(input, user) {
     );
     const variants = new Map(variantRows.map((r) => [r.id, r]));
 
+    // Danh mục của các món: đọc bằng câu riêng, không khóa, để các đơn cùng danh mục không phải chờ nhau
+    const categoryIds = [...new Set(variantRows.map((r) => r.category_id))];
+    const categories = new Map((categoryIds.length
+      ? await tx.query('SELECT id, is_food, is_active FROM categories WHERE id IN (?)', [categoryIds])
+      : []).map((c) => [c.id, c]));
+
     // Tổng số lượng cần cho mỗi biến thể (mua lẻ + định kỳ cộng lại)
     const needed = new Map();
     for (const line of input.lines) needed.set(line.variantId, (needed.get(line.variantId) || 0) + line.quantity);
@@ -216,7 +225,8 @@ async function insertOrder(input, user) {
     const expired = await stock.expiredQtyByVariant(tx, variantIds, { today, forUpdate: true });
     for (const [variantId, qty] of needed) {
       const row = variants.get(variantId);
-      if (!row || !row.is_active || !row.product_active) {
+      // Ẩn quy cách, sản phẩm hay cả danh mục đều là ngừng bán, giống điều kiện hiện món ở catalog.js
+      if (!row || !row.is_active || !row.product_active || !categories.get(row.category_id).is_active) {
         throw new HttpError(409, 'Có sản phẩm trong giỏ đã ngừng bán. Vui lòng xóa khỏi giỏ và thử lại.');
       }
       const sellable = Math.max(0, row.stock - (expired.get(variantId) || 0));
@@ -226,13 +236,9 @@ async function insertOrder(input, user) {
     }
 
     // Giao định kỳ chỉ có cho đồ ăn (giao diện cũng chỉ hiện lựa chọn này ở món thuộc nhóm đồ ăn).
-    // Đọc nhóm hàng bằng câu riêng, không khóa, để các đơn cùng danh mục không phải chờ nhau
-    const categoryIds = [...new Set(variantRows.map((r) => r.category_id))];
-    const foodCategories = new Set((await tx.query('SELECT id FROM categories WHERE id IN (?) AND is_food = 1', [categoryIds]))
-      .map((r) => r.id));
     for (const line of input.lines) {
       const row = variants.get(line.variantId);
-      if (line.subscription && !foodCategories.has(row.category_id)) {
+      if (line.subscription && !categories.get(row.category_id).is_food) {
         throw new HttpError(400, `"${row.name}" không có lựa chọn giao định kỳ. Vui lòng xóa món khỏi giỏ rồi thêm lại.`);
       }
     }
@@ -268,6 +274,14 @@ async function insertOrder(input, user) {
     }
 
     const totals = pricing.computeTotals(pricedLines, voucher, input.shippingMethod);
+    // Giá từng món không đổi nhưng tổng vẫn khác số khách thấy (vd mã giảm giá vừa bị sửa): không tạo đơn,
+    // trả số tiền và quy tắc mã mới để khách xem lại rồi đặt lần nữa
+    if (input.expectedTotal != null && input.expectedTotal !== totals.total) {
+      const vnd = (n) => `${n.toLocaleString('vi-VN')}đ`;
+      throw new HttpError(409,
+        `Tổng tiền đã thay đổi từ ${vnd(input.expectedTotal)} thành ${vnd(totals.total)}. Vui lòng xem lại rồi bấm "Đặt hàng" lần nữa để xác nhận.`,
+        { code: 'TOTAL_CHANGED', oldTotal: input.expectedTotal, newTotal: totals.total, voucher: voucher ? pricing.voucherRule(voucher) : null });
+    }
     await tx.query(
       `UPDATE orders SET shipping_method = ?, voucher_code = ?, subtotal = ?, discount = ?, shipping_fee = ?, total = ?
        WHERE id = ?`,
@@ -389,8 +403,8 @@ async function changeStatus(code, toStatus, { userId = null, note = null, onlyFr
     await tx.query('UPDATE orders SET status = ? WHERE id = ?', [toStatus, order.id]);
 
     if (toStatus === 'completed' && order.payment_method === 'cod') {
-      // Giao COD thành công nghĩa là shipper đã thu tiền
-      await tx.query("UPDATE orders SET payment_status = 'paid' WHERE id = ?", [order.id]);
+      // Giao COD thành công nghĩa là shipper đã thu tiền. Đơn đã ghi hoàn tiền thì giữ nguyên
+      await tx.query("UPDATE orders SET payment_status = 'paid' WHERE id = ? AND payment_status = 'unpaid'", [order.id]);
     }
 
     if (toStatus === 'cancelled') {
@@ -424,6 +438,50 @@ async function changeStatus(code, toStatus, { userId = null, note = null, onlyFr
   return updated;
 }
 
+/**
+ * Đổi tình trạng thanh toán. Kiểm tra SAU khi đã khóa dòng đơn, để không lệch khi đơn bị hủy đúng lúc đó.
+ *  - "Đã hoàn tiền" chỉ ghi được khi đơn đã thu tiền; đơn đã ghi hoàn thì được sửa lại số tiền, lý do.
+ *  - Đơn COD đã hủy không đánh dấu "Đã thanh toán" được (hàng chưa giao thì chưa thu tiền). Đơn chuyển khoản đã hủy
+ *    vẫn được: khách chuyển tiền rồi mới hủy thì phải ghi đã nhận tiền trước khi ghi hoàn.
+ * @param {string} code mã đơn
+ * @param {string} status unpaid | paid | refunded
+ * @param {{ userId: number, isAdmin: boolean, refundAmount?: any, refundReason?: any }} opts
+ */
+async function changePayment(code, status, { userId, isAdmin, refundAmount, refundReason }) {
+  v.oneOf(status, 'Trạng thái thanh toán', Object.keys(PAYMENT_STATUS_LABELS));
+  await db.withTransaction(async (tx) => {
+    const [order] = await tx.query(
+      'SELECT id, total, status, payment_method, payment_status FROM orders WHERE order_code = ? FOR UPDATE', [code]);
+    if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
+    if (status === 'refunded') {
+      if (!isAdmin) throw new HttpError(403, 'Chỉ quản trị viên được ghi hoàn tiền.');
+      if (order.payment_status === 'unpaid') {
+        throw new HttpError(409, 'Đơn chưa thu tiền nên không ghi hoàn tiền được. Nếu cửa hàng đã nhận tiền, hãy chuyển sang "Đã thanh toán" trước.');
+      }
+      const amount = Number(refundAmount);
+      if (!Number.isInteger(amount) || amount < 1 || amount > order.total) {
+        throw new HttpError(400, `Số tiền hoàn phải từ 1đ đến ${order.total.toLocaleString('vi-VN')}đ (tổng tiền đơn).`);
+      }
+      const reason = v.requireText(refundReason, 'Lý do hoàn tiền', { min: 3, max: 255 });
+      await tx.query(
+        `UPDATE orders SET payment_status = 'refunded', refund_amount = ?, refund_reason = ?,
+           refunded_at = UTC_TIMESTAMP(), refunded_by = ? WHERE id = ?`,
+        [amount, reason, userId, order.id]
+      );
+      return;
+    }
+    if (order.payment_status === 'refunded' && !isAdmin) throw new HttpError(403, 'Chỉ quản trị viên được bỏ trạng thái đã hoàn tiền.');
+    if (status === 'paid' && order.status === 'cancelled' && order.payment_method === 'cod') {
+      throw new HttpError(409, 'Đơn COD đã hủy, chưa giao hàng nên không đánh dấu "Đã thanh toán" được.');
+    }
+    await tx.query(
+      `UPDATE orders SET payment_status = ?, refund_amount = NULL, refund_reason = NULL, refunded_at = NULL, refunded_by = NULL
+       WHERE id = ?`,
+      [status, order.id]
+    );
+  });
+}
+
 /** Trong các mã đơn đưa vào, những đơn thanh toán chuyển khoản mà cửa hàng chưa ghi nhận đã nhận tiền */
 async function unpaidTransferCodes(codes) {
   if (!codes.length) return [];
@@ -445,6 +503,7 @@ module.exports = {
   getOrderByCode,
   listOrdersForUser,
   changeStatus,
+  changePayment,
   unpaidTransferCodes,
   toOrderDto
 };

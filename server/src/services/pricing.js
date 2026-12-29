@@ -47,6 +47,17 @@ function checkVoucher(voucher, subtotal, now = new Date()) {
   return { ok: true, message: voucher.description ? `Đã áp dụng mã ${voucher.code}: ${voucher.description}.` : `Đã áp dụng mã ${voucher.code}.` };
 }
 
+/** Quy tắc của mã trả về trình duyệt để hiển thị số tiền giảm */
+function voucherRule(voucher) {
+  return {
+    code: voucher.code,
+    discountType: voucher.discount_type,
+    discountValue: voucher.discount_value,
+    minSubtotal: voucher.min_subtotal,
+    maxDiscount: voucher.max_discount
+  };
+}
+
 /** Số tiền được giảm (đã kiểm tra điều kiện bằng checkVoucher trước đó) */
 function voucherDiscount(voucher, subtotal) {
   if (!voucher || subtotal <= 0) return 0;
@@ -83,4 +94,4 @@ function computeTotals(lines, voucher, shippingMethod) {
   };
 }
 
-module.exports = { SHOP_RULES, roundThousand, unitPriceFor, checkVoucher, voucherDiscount, computeTotals };
+module.exports = { SHOP_RULES, roundThousand, unitPriceFor, checkVoucher, voucherRule, voucherDiscount, computeTotals };

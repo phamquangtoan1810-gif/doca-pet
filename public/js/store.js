@@ -37,10 +37,13 @@
     return Object.keys(CONFIG.shippingMethods)[0];
   }
 
-  var configReady = Api.get('/api/config').then(
-    function (data) { CONFIG = data; return CONFIG; },
-    function () { return CONFIG; } // máy chủ lỗi thì vẫn hiển thị theo giá trị mặc định
-  );
+  function loadConfig() {
+    return Api.get('/api/config').then(
+      function (data) { CONFIG = data; return CONFIG; },
+      function () { return CONFIG; } // máy chủ lỗi thì vẫn hiển thị theo giá trị đang có
+    );
+  }
+  var configReady = loadConfig();
 
   // Dự phòng trong bộ nhớ nếu trình duyệt chặn localStorage (chế độ riêng tư)
   var memoryFallback = {};
@@ -261,12 +264,7 @@
       function (data) {
         saveMeta({
           promoCode: data.code,
-          promo: {
-            discountType: data.discountType,
-            discountValue: data.discountValue,
-            minSubtotal: data.minSubtotal,
-            maxDiscount: data.maxDiscount
-          }
+          promo: promoRule(data)
         });
         return { ok: true, code: data.code, message: data.message };
       },
@@ -353,10 +351,20 @@
     saveCart(cart);
   }
 
+  /** Quy tắc mã giảm giá lưu lại để hiển thị, từ dữ liệu máy chủ trả về */
+  function promoRule(data) {
+    return {
+      discountType: data.discountType,
+      discountValue: data.discountValue,
+      minSubtotal: data.minSubtotal,
+      maxDiscount: data.maxDiscount
+    };
+  }
+
   /**
    * Gửi đơn lên máy chủ.
    * @param {{ name, phone, email?, address, district?, city?, deliveryNote?, paymentMethod, shippingMethod? }} info
-   * @returns {Promise<{ ok: boolean, order?: object, message?: string, priceChanges?: object[], placedOrderCode?: string }>}
+   * @returns {Promise<{ ok: boolean, order?: object, message?: string, priceChanges?: object[], totalChanged?: boolean, placedOrderCode?: string }>}
    */
   function placeOrder(info) {
     var cart = getCart();
@@ -378,6 +386,8 @@
       shippingMethod: info.shippingMethod || defaultShipping(),
       voucherCode: meta.promoCode || undefined,
       requestKey: orderKey,
+      // Tổng tiền khách đang thấy, để máy chủ báo lại khi tổng đã đổi (vd mã giảm giá vừa bị sửa)
+      expectedTotal: getTotals(info.shippingMethod).finalTotal,
       // Tiền do máy chủ tự tính từ CSDL. expectedUnitPrice là đơn giá khách đang thấy, chỉ để máy chủ
       // báo lại khi giá đã đổi thay vì âm thầm tạo đơn theo giá mới
       items: cart.map(function (it) {
@@ -402,6 +412,14 @@
         if (data.code === 'PRICE_CHANGED') {
           applyPriceChanges(data.priceChanges);
           return { ok: false, message: err.message, priceChanges: data.priceChanges };
+        }
+        if (data.code === 'TOTAL_CHANGED') {
+          // Lấy lại quy tắc mã và phí giao mới rồi vẽ lại tổng tiền; khách xem rồi bấm đặt lần nữa
+          if (data.voucher) saveMeta({ promoCode: data.voucher.code, promo: promoRule(data.voucher) });
+          return loadConfig().then(function () {
+            notifyCartChange();
+            return { ok: false, message: err.message, totalChanged: true };
+          });
         }
         if (data.code === 'ORDER_ALREADY_PLACED') {
           // Lần bấm trước đã tạo đơn (phản hồi bị mất) nhưng khách đã sửa giỏ hoặc thông tin: giữ giỏ,

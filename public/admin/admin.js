@@ -767,6 +767,13 @@
     return rows.length ? `<dl class="adm-kv">${rows.join('')}</dl>` : '';
   }
 
+  /** Cùng quy tắc với máy chủ (services/orders.js, changePayment) */
+  function payOptionAllowed(o, status) {
+    if (status === 'refunded') return isAdmin() && o.paymentStatus === 'paid';
+    if (status === 'paid') return !(o.statusCode === 'cancelled' && o.paymentMethodCode === 'cod');
+    return true;
+  }
+
   function renderOrderDetail(o) {
     openDialog('Đơn ' + o.orderId, `
       <dl class="adm-kv">
@@ -800,7 +807,7 @@
         <strong>Thanh toán:</strong>
         <select id="payStatus" aria-label="Tình trạng thanh toán">
           ${[['unpaid', 'Chưa thanh toán'], ['paid', 'Đã thanh toán'], ['refunded', 'Đã hoàn tiền']]
-            .filter(([k]) => isAdmin() || k !== 'refunded' || o.paymentStatus === 'refunded')
+            .filter(([k]) => k === o.paymentStatus || payOptionAllowed(o, k))
             .map(([k, l]) => `<option value="${k}"${k === o.paymentStatus ? ' selected' : ''}>${l}</option>`).join('')}
         </select>
         <span id="refundFields" hidden>
@@ -1468,17 +1475,17 @@
         </form>
         <div class="adm-cards">
           <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Số sản phẩm đã hủy</span><strong>${res.totalQty}</strong></div>
-          <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Giá trị hàng hủy</span><strong>${vnd(res.totalValue)}</strong><small>Theo giá vốn lúc hủy${res.atPriceQty ? `; ${res.atPriceQty} sp chưa có giá vốn tạm tính theo giá bán` : ''}</small></div>
-          ${res.byReason.map((r) => `<div class="adm-card"><span>${esc(r.label)}</span><strong>${r.qty}</strong><small>${vnd(r.value)}</small></div>`).join('')}
+          ${!res.showCost ? '' : `<div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Giá trị hàng hủy</span><strong>${vnd(res.totalValue)}</strong><small>Theo giá vốn lúc hủy${res.atPriceQty ? `; ${res.atPriceQty} sp chưa có giá vốn tạm tính theo giá bán` : ''}</small></div>`}
+          ${res.byReason.map((r) => `<div class="adm-card"><span>${esc(r.label)}</span><strong>${r.qty}</strong>${res.showCost ? `<small>${vnd(r.value)}</small>` : ''}</div>`).join('')}
         </div>
-        ${table(['Thời gian', 'Sản phẩm', 'Quy cách', 'Lô', ['SL', 'num'], ['Giá trị', 'num'], 'Lý do', 'Người làm', 'Ghi chú'],
+        ${table(['Thời gian', 'Sản phẩm', 'Quy cách', 'Lô', ['SL', 'num'], ...(res.showCost ? [['Giá trị', 'num']] : []), 'Lý do', 'Người làm', 'Ghi chú'],
           res.items.map((d) => `<tr>
             <td class="nowrap">${esc(dateTime(d.at))}</td>
             <td>${esc(d.productCode)} · ${esc(d.productName)}</td>
             <td>${esc(d.label)}</td>
             <td>${d.expiresOn ? `${esc(d.batchCode || '')} <small class="muted">HSD ${esc(dateOnly(d.expiresOn + 'T00:00:00Z'))}</small>` : '<span class="muted">Chưa gán lô</span>'}</td>
             <td class="num">${d.qty}</td>
-            <td class="num">${vnd(d.value)}${d.atPrice ? '<br><small class="muted">theo giá bán</small>' : ''}</td>
+            ${res.showCost ? `<td class="num">${vnd(d.value)}${d.atPrice ? '<br><small class="muted">theo giá bán</small>' : ''}</td>` : ''}
             <td>${esc(d.reasonLabel)}</td>
             <td>${esc(d.userName)}</td>
             <td>${esc(d.note)}</td>

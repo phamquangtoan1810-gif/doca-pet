@@ -385,8 +385,10 @@ router.post('/batches/:id/dispose', asyncHandler(async (req, res) => {
 
 // Báo cáo hàng hủy ?from=YYYY-MM-DD&to=YYYY-MM-DD (giờ Việt Nam). Giá trị tính theo giá vốn lúc hủy;
 // hàng hủy khi chưa có giá vốn thì tạm tính theo giá bán hiện tại và đánh dấu atPrice.
+// Nhân viên không nhận các số tiền này: chia cho số lượng là ra giá vốn.
 router.get('/disposals', asyncHandler(async (req, res) => {
   const range = reports.parseRange(req.query);
+  const showCost = req.user.role === 'admin';
   const rows = await db.query(
     `SELECT l.id, l.change_qty, l.dispose_reason, l.unit_cost, l.note, l.created_at, v.label, v.price, p.code, p.name AS product_name,
             b.batch_code, DATE_FORMAT(b.expires_on, '%Y-%m-%d') AS expires_on, u.full_name
@@ -399,20 +401,24 @@ router.get('/disposals', asyncHandler(async (req, res) => {
   );
   const items = rows.map((r) => ({
     id: r.id, at: new Date(r.created_at).toISOString(), productCode: r.code, productName: r.product_name, label: r.label,
-    qty: -r.change_qty, value: -r.change_qty * (r.unit_cost != null ? r.unit_cost : r.price), atPrice: r.unit_cost == null,
+    qty: -r.change_qty,
+    ...(showCost ? { value: -r.change_qty * (r.unit_cost != null ? r.unit_cost : r.price), atPrice: r.unit_cost == null } : {}),
     reason: r.dispose_reason,
     reasonLabel: stock.DISPOSE_REASON_LABELS[r.dispose_reason] || 'Lý do khác', batchCode: r.batch_code || '',
     expiresOn: r.expires_on || '', userName: r.full_name || '', note: r.note || ''
   }));
   const byReason = Object.keys(stock.DISPOSE_REASON_LABELS).map((key) => {
     const list = items.filter((it) => (it.reason || 'other') === key);
-    return { reason: key, label: stock.DISPOSE_REASON_LABELS[key], qty: list.reduce((s, it) => s + it.qty, 0), value: list.reduce((s, it) => s + it.value, 0) };
+    return { reason: key, label: stock.DISPOSE_REASON_LABELS[key], qty: list.reduce((s, it) => s + it.qty, 0),
+      ...(showCost ? { value: list.reduce((s, it) => s + it.value, 0) } : {}) };
   }).filter((r) => r.qty > 0);
   res.json({
-    from: range.from, to: range.to, items, byReason,
+    from: range.from, to: range.to, showCost, items, byReason,
     totalQty: items.reduce((s, it) => s + it.qty, 0),
-    totalValue: items.reduce((s, it) => s + it.value, 0),
-    atPriceQty: items.filter((it) => it.atPrice).reduce((s, it) => s + it.qty, 0)
+    ...(showCost ? {
+      totalValue: items.reduce((s, it) => s + it.value, 0),
+      atPriceQty: items.filter((it) => it.atPrice).reduce((s, it) => s + it.qty, 0)
+    } : {})
   });
 }));
 
@@ -687,35 +693,17 @@ router.patch('/orders/:code/status', asyncHandler(async (req, res) => {
   res.json(updated.dto);
 }));
 
-// Đổi tình trạng thanh toán. Ghi "Đã hoàn tiền" cần số tiền hoàn và lý do; việc này và việc bỏ trạng thái
-// đã hoàn tiền chỉ quản trị viên làm được.
+// Đổi tình trạng thanh toán. Ghi "Đã hoàn tiền" cần đơn đã thu tiền, số tiền hoàn và lý do; việc này và việc bỏ
+// trạng thái đã hoàn tiền chỉ quản trị viên làm được.
 router.patch('/orders/:code/payment', asyncHandler(async (req, res) => {
-  const status = v.oneOf(req.body.paymentStatus, 'Trạng thái thanh toán', Object.keys(orders.PAYMENT_STATUS_LABELS));
-  const code = String(req.params.code).toUpperCase();
-  const [order] = await db.query('SELECT id, total, payment_status FROM orders WHERE order_code = ?', [code]);
-  if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
-  const isAdmin = req.user.role === 'admin';
-  if (status === 'refunded') {
-    if (!isAdmin) throw new HttpError(403, 'Chỉ quản trị viên được ghi hoàn tiền.');
-    const amount = Number(req.body.refundAmount);
-    if (!Number.isInteger(amount) || amount < 1 || amount > order.total) {
-      throw new HttpError(400, `Số tiền hoàn phải từ 1đ đến ${order.total.toLocaleString('vi-VN')}đ (tổng tiền đơn).`);
-    }
-    const reason = v.requireText(req.body.refundReason, 'Lý do hoàn tiền', { min: 3, max: 255 });
-    await db.query(
-      `UPDATE orders SET payment_status = 'refunded', refund_amount = ?, refund_reason = ?,
-         refunded_at = UTC_TIMESTAMP(), refunded_by = ? WHERE id = ?`,
-      [amount, reason, req.user.id, order.id]
-    );
-    return res.json({ message: 'Đã ghi hoàn tiền.' });
-  }
-  if (order.payment_status === 'refunded' && !isAdmin) throw new HttpError(403, 'Chỉ quản trị viên được bỏ trạng thái đã hoàn tiền.');
-  await db.query(
-    `UPDATE orders SET payment_status = ?, refund_amount = NULL, refund_reason = NULL, refunded_at = NULL, refunded_by = NULL
-     WHERE id = ?`,
-    [status, order.id]
-  );
-  res.json({ message: 'Đã cập nhật thanh toán.' });
+  const status = req.body.paymentStatus;
+  await orders.changePayment(String(req.params.code).toUpperCase(), status, {
+    userId: req.user.id,
+    isAdmin: req.user.role === 'admin',
+    refundAmount: req.body.refundAmount,
+    refundReason: req.body.refundReason
+  });
+  res.json({ message: status === 'refunded' ? 'Đã ghi hoàn tiền.' : 'Đã cập nhật thanh toán.' });
 }));
 
 // ==================== ĐỐI SOÁT TIỀN (quản trị viên) ====================

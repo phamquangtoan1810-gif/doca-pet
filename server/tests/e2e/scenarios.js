@@ -341,6 +341,45 @@ async function checkoutAndTracking({ b, check, shot, sleep, db }) {
       await db.query('UPDATE product_variants SET price = ? WHERE id = ?', [price, line.variantId]);
     }
   });
+  await check('Thanh toán: mã giảm giá bị sửa sau khi áp thì báo tổng tiền mới, không tạo đơn; bấm lại mới đặt', async () => {
+    await b.go('/product.html?id=dp-144', 'chi tiết - mã đổi');
+    await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
+    await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
+    await b.go('/checkout.html', 'thanh toán - mã đổi');
+    await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length === 1 && document.getElementById("custDistrict").options.length > 100');
+    await b.evaluate('document.getElementById("promoCodeInput").value = "DOCA10"; document.getElementById("applyPromoBtn").click()');
+    await b.waitFor('/DOCA10/.test(document.getElementById("promoMessage").textContent)');
+    const total0 = await b.evaluate('document.getElementById("submitOrderTotal").textContent');
+    const [{ discount_value: percent }] = await db.query("SELECT discount_value FROM vouchers WHERE code = 'DOCA10'");
+    await db.query("UPDATE vouchers SET discount_value = 50 WHERE code = 'DOCA10'");
+    const expected = /\/api\/orders$/;
+    b.expectedFailures.push(expected); // lần gửi đầu được trả 409 có chủ đích
+    try {
+      await b.evaluate(`(() => {
+        document.getElementById("custName").value = "Khách Mã Đổi";
+        document.getElementById("custPhone").value = "0901234570";
+        document.getElementById("custDistrict").value = "Phường Bến Thành";
+        document.getElementById("custAddress").value = "4 Đường Thử";
+        document.querySelector('input[name="payment"][value="cod"]').checked = true;
+        document.getElementById("placeOrderBtn").click();
+      })()`);
+      await b.waitFor('!document.getElementById("checkoutError").hidden && /Tổng tiền đã thay đổi/.test(document.getElementById("checkoutError").textContent)', 10000);
+      const message = await b.evaluate('document.getElementById("checkoutError").textContent');
+      const [{ n }] = await db.query("SELECT COUNT(*) AS n FROM orders WHERE customer_name = 'Khách Mã Đổi'");
+      if (Number(n) !== 0) throw new Error('vẫn tạo đơn khi mã đã đổi');
+      const total1 = await b.evaluate('document.getElementById("submitOrderTotal").textContent');
+      if (total1 === total0 || !message.includes(total0) || !message.includes(total1)) throw new Error(`${total0} → ${total1}: ${message}`);
+      await shot('36-thanh-toan-ma-doi');
+      await b.evaluate('document.getElementById("placeOrderBtn").click()');
+      await b.waitFor('location.pathname.endsWith("tracking.html") && document.getElementById("orderResultCard").style.display === "block"', 10000);
+      const placed = await b.evaluate('document.getElementById("resGrandTotal").textContent');
+      if (placed !== total1) throw new Error(`đơn ${placed}, khách thấy ${total1}`);
+      return `${total0} → ${total1}, đặt lần hai thành công`;
+    } finally {
+      b.expectedFailures.splice(b.expectedFailures.indexOf(expected), 1);
+      await db.query("UPDATE vouchers SET discount_value = ? WHERE code = 'DOCA10'", [percent]);
+    }
+  });
   await check('Thanh toán: lần bấm trước đã tạo đơn nhưng khách đã sửa thông tin thì báo mã đơn cũ, giữ giỏ; bấm lại mới đặt đơn mới', async () => {
     await b.go('/product.html?id=dp-144', 'chi tiết - đơn trước');
     await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
@@ -596,6 +635,27 @@ async function sharedLayout({ b, check, shot, sleep }) {
     const current = await b.evaluate('document.querySelector("#headerNavList [aria-current=page]")?.textContent');
     if (current !== 'Cho mèo') throw new Error('mục đang chọn: ' + current);
     return await b.evaluate('document.querySelectorAll("#headerNavList [data-nav-categories] a").length') + ' danh mục';
+  });
+  await check('Thanh đầu trang giữ ở đầu màn hình khi cuộn, ở máy tính và điện thoại', async () => {
+    const out = [];
+    for (const [w, h, isMobile] of [[1440, 900, false], [1024, 768, false], [390, 844, true]]) {
+      await b.viewport(w, h, isMobile);
+      await b.go('/index.html', 'trang chủ - thanh đầu trang ' + w);
+      await b.waitFor('!!document.querySelector(".doca-header") && document.documentElement.scrollHeight > innerHeight + 1500');
+      await b.evaluate('window.scrollTo({ top: 1500, behavior: "instant" })');
+      await b.waitFor('window.scrollY > 1000');
+      const st = await b.evaluate(`(() => {
+        const r = document.querySelector(".doca-header").getBoundingClientRect();
+        const cart = document.getElementById("openCartBtn").getBoundingClientRect();
+        const hit = document.elementFromPoint(cart.left + cart.width / 2, cart.top + cart.height / 2);
+        return { top: Math.round(r.top), height: Math.round(r.height), cart: !!hit && !!hit.closest("#openCartBtn") };
+      })()`);
+      if (st.top !== 0 || !st.cart) throw new Error(w + 'px: ' + JSON.stringify(st));
+      if (w !== 1024) await shot('37-thanh-dau-trang-' + w);
+      out.push(`${w}px cao ${st.height}px`);
+    }
+    await b.viewport(1440, 900);
+    return out.join(', ');
   });
   await check('Thêm vào giỏ ở trang chi tiết mở ngăn kéo, không còn hộp confirm', async () => {
     await b.evaluate('localStorage.clear()');
@@ -1316,6 +1376,49 @@ async function adminMoney({ b, check, shot }) {
   });
 }
 
+// Cuối phần quản trị: ô chọn thanh toán theo tình trạng đơn; nhân viên không thấy tiền ở mục Hàng hủy
+async function adminMoneyLimits({ b, check, shot, admin }) {
+  const login = (email, password) => b.evaluate(`fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(${JSON.stringify({ email, password })}) }).then((r) => r.status)`);
+  await check('Chi tiết đơn: đơn chưa thu tiền không có lựa chọn hoàn tiền; đơn COD đã hủy không có "Đã thanh toán"', async () => {
+    const code = await b.evaluate(`(async () => {
+      const p = await DocaApi.get("/api/products");
+      const o = await DocaApi.post("/api/orders", { customer: { name: "Khách Chưa Trả", phone: "0907000333", address: "9 Đường Thử", city: "TP. Hồ Chí Minh" }, items: [{ variantId: p.products[0].variants[0].id, quantity: 1 }], paymentMethod: "cod" });
+      return o.orderId;
+    })()`);
+    const optionsNow = async (tag) => {
+      await b.go(`/admin/?${tag}=1#orders`, 'đơn - ' + tag);
+      await b.waitFor(`[...document.querySelectorAll("#admContent tr")].some((tr) => tr.textContent.includes("${code}"))`);
+      await b.evaluate(`[...document.querySelectorAll("#admContent tr")].find((tr) => tr.textContent.includes("${code}")).click()`);
+      await b.waitFor('!!document.getElementById("payStatus")');
+      return b.evaluate('[...document.getElementById("payStatus").options].map((o) => o.value).join(",")');
+    };
+    const open = await optionsNow('chuathu');
+    await b.evaluate(`DocaApi.patch("/api/admin/orders/${code}/status", { status: "cancelled" }).then(() => 1)`);
+    const cancelled = await optionsNow('dahuy');
+    if (open !== 'unpaid,paid' || cancelled !== 'unpaid') throw new Error(JSON.stringify({ open, cancelled }));
+    return `chờ xác nhận: ${open}; đã hủy: ${cancelled}`;
+  });
+  await check('Kho: nhân viên xem Hàng hủy thấy số lượng, không thấy số tiền', async () => {
+    await b.evaluate('DocaApi.post("/api/admin/users", { fullName: "Nhân Viên Kho", email: "nhanvien.e2e@docapet.local", password: "NhanVien123", role: "staff" }).then(() => 1)');
+    const status = await login('nhanvien.e2e@docapet.local', 'NhanVien123');
+    if (status !== 200) throw new Error('đăng nhập nhân viên: ' + status);
+    try {
+      await b.go('/admin/?nv=1#inventory', 'kho - nhân viên');
+      await b.waitFor('!!document.querySelector("#invTabs [data-tab=disposals]")');
+      await b.evaluate('document.querySelector("#invTabs [data-tab=disposals]").click()');
+      await b.waitFor('!!document.getElementById("disposalRange") && document.body.textContent.includes("Móp lon khi xếp kệ")');
+      const text = await b.evaluate('document.getElementById("invBody").textContent.replace(/\\s+/g, " ")');
+      if (/\d\s?đ|Giá trị|giá vốn/i.test(text)) throw new Error(text.slice(0, 300));
+      const cols = await b.evaluate('(() => { const t = document.querySelector("#invBody table"); return [t.querySelectorAll("thead th").length, t.querySelectorAll("tbody tr:first-child td").length].join("/"); })()');
+      if (cols !== '8/8') throw new Error('số cột ' + cols);
+      await shot('38-hang-huy-nhan-vien');
+      return 'bảng 8 cột, không có cột Giá trị';
+    } finally {
+      await login(admin.email, admin.password);
+    }
+  });
+}
+
 async function mobile({ b, check, shot, sleep }) {
   await b.viewport(390, 844, true);
   for (const [url, name, ready] of [
@@ -1371,4 +1474,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, adminMoney, mobile];
+module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, adminMoney, adminMoneyLimits, mobile];

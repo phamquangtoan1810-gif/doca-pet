@@ -62,12 +62,8 @@ router.post('/vouchers/check', rateLimit({ windowMs: 60 * 1000, max: 30, message
     if (!check.ok) return res.status(400).json({ error: check.message });
     const voucher = rows[0];
     res.json({
-      code: voucher.code,
+      ...pricing.voucherRule(voucher),
       message: check.message,
-      discountType: voucher.discount_type,
-      discountValue: voucher.discount_value,
-      minSubtotal: voucher.min_subtotal,
-      maxDiscount: voucher.max_discount,
       discount: pricing.voucherDiscount(voucher, subtotal)
     });
   }));
