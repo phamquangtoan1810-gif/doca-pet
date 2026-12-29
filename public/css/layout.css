@@ -30,6 +30,11 @@ body.has-layer { overflow: hidden; }
 .announce-links a[aria-current="page"] { text-decoration: underline; }
 
 /* ---------- Header ---------- */
+/* #app-header chỉ cao bằng thanh đầu trang nên thanh bên trong không dính được khi cuộn.
+   display: contents để thanh dính theo cả trang; lúc còn trống thì dùng quy tắc giữ chỗ ở cuối file. */
+#app-header { display: contents; }
+/* Nhảy tới link # hoặc Tab tới một ô thì chừa chỗ cho thanh đầu trang (--header-h do components.js đo) */
+html { scroll-padding-top: calc(var(--header-h, 118px) + 14px); }
 .doca-header {
   position: sticky;
   top: 0;

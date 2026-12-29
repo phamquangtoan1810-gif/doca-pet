@@ -2,7 +2,7 @@
 
 Ngày kiểm thử: 29/12/2026, từ sáng đến 11:03 (giờ Việt Nam)
 
-**Cập nhật sau kiểm thử (29/12/2026):** L1, L2, L3 đã sửa trên nhánh `sua-loi-con-lai`. Chạy lại sau khi sửa: đơn vị 56/56, API 73/73, E2E 101/101, audit 0 lỗi. Phần còn lại của báo cáo giữ nguyên kết quả lúc kiểm thử, trước khi sửa.
+**Cập nhật sau kiểm thử (29/12/2026):** L1, L2, L3, L4, L5, L7 đã sửa trên nhánh `sua-loi-con-lai`. Chạy lại sau khi sửa: đơn vị 56/56, API 75/75, E2E 102/102, audit 0 lỗi. Phần còn lại của báo cáo giữ nguyên kết quả lúc kiểm thử, trước khi sửa.
 
 ## 1. Kết luận
 
@@ -245,6 +245,7 @@ Không có.
 - Bằng chứng: log ghi `ER_LOCK_DEADLOCK`. Kho không sai. Bấm lại là được. Có trên cả hai bản.
 - Vị trí: `server/src/services/stock.js:153-155` khóa lô trước rồi mới khóa quy cách, còn `server/src/services/orders.js:202` làm ngược lại.
 - Đề xuất: khóa cùng một thứ tự (quy cách trước, lô sau), và thử lại khi gặp deadlock.
+- **Đã sửa** ngày 29/12/2026: hủy lô khóa quy cách trước, lô sau; 40/40 vòng đều xong cả hai (TC-112). Chưa thêm bước thử lại.
 
 **L5. Món thuộc danh mục đã ẩn vẫn đặt được**
 
@@ -253,6 +254,7 @@ Không có.
 - Thực tế: trang món trả 404 nhưng đặt hàng qua API trả 201. Có trên cả hai bản.
 - Vị trí: `server/src/services/orders.js:219`, chỉ xét trạng thái của quy cách và sản phẩm.
 - Đề xuất: xét thêm trạng thái của danh mục.
+- **Đã sửa** ngày 29/12/2026: trả 409 "đã ngừng bán", kho không đổi (TC-113).
 
 **L6. Tìm kiếm bỏ qua tên vị, quy cách**
 
@@ -269,6 +271,7 @@ Không có.
 - Thực tế: thanh trôi mất, nằm cách mép trên 1464px, ở cả 1440, 1024 và 390. Vì vậy khi bấm Thêm vào giỏ ở giữa trang, ảnh bay lên khỏi màn hình (tọa độ y = −3541). Khách vẫn dùng được nút lên đầu trang.
 - Vị trí: `public/js/components.js:140`, thanh nằm trong `#app-header` chỉ cao 97–198px nên không dính được; `public/css/layout.css:33`.
 - Đề xuất: đặt `display: contents` cho `#app-header`, hoặc chuyển `sticky` sang thẻ này.
+- **Đã sửa** ngày 29/12/2026: thanh ở lại đầu màn hình ở 1440, 1024, 390 px và không che đích của link `#` (một bước E2E).
 
 ### Thấp
 

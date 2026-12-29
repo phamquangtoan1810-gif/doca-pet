@@ -93,10 +93,12 @@ Tổng: 56 / 56 đạt (chạy ngày 26/12/2026).
 | TC-109 | Đơn COD chưa thu tiền: ghi hoàn 10.000đ; chuyển Đã thanh toán, ghi hoàn 10.000đ, sửa thành 12.000đ; giao xong đơn | 409, đối soát và lãi gộp không đổi; 200, tiền hoàn tăng đúng 12.000đ; đơn vẫn Đã hoàn tiền, còn số tiền hoàn | Đạt |
 | TC-110 | Áp mã giảm 10.000đ, quản trị sửa còn 4.000đ, đặt với `expectedTotal` cũ; đặt lại với tổng mới; gửi trùng; đặt không gửi tổng; tổng sai dạng | 409 `TOTAL_CHANGED` kèm tổng cũ và mới, không tạo đơn, kho và lượt dùng mã không đổi; 201 đúng tổng mới; 200 cùng đơn; 201; 400 | Đạt |
 | TC-111 | Đặt giá vốn 12.347đ, ghi hủy 3 sản phẩm, xem Hàng hủy bằng hai vai trò | Quản trị viên thấy theo giá vốn; nhân viên thấy theo giá bán ở mọi dòng và mọi tổng, dữ liệu trả về không có giá vốn | Đạt |
+| TC-112 | Lặp 40 lần: gửi cùng lúc một đơn mua và một lượt hủy lô của cùng món; hủy lô không tồn tại | Mỗi lần đơn 201, hủy lô 200; kho và lô khớp nhau; 404 | Đạt |
+| TC-113 | Ẩn danh mục rồi đặt món thuộc danh mục đó; hiện lại rồi đặt; quy cách không tồn tại | 409 "đã ngừng bán", kho không đổi; 201; 409 | Đạt |
 
-TC-97 đến TC-108 thêm ngày 26/12/2026, sau kỳ thực tập, cùng với các bản sửa lỗi 30–42 ở mục 6. TC-109 đến TC-111 thêm ngày 29/12/2026 cùng bản sửa lỗi 43–45; chạy trên mã trước khi sửa thì cả ba đều không đạt.
+TC-97 đến TC-108 thêm ngày 26/12/2026, sau kỳ thực tập, cùng với các bản sửa lỗi 30–42 ở mục 6. TC-109 đến TC-113 thêm ngày 29/12/2026 cùng bản sửa lỗi 43–47; chạy trên mã trước khi sửa thì cả năm đều không đạt.
 
-Tổng: 73 / 73 đạt (chạy ngày 29/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 129 kiểm thử (56 đơn vị, 73 API), tất cả đạt.
+Tổng: 75 / 75 đạt (chạy ngày 29/12/2026, Node.js 25.1, MariaDB 10.4 của XAMPP). Lệnh `npm test` chạy 131 kiểm thử (56 đơn vị, 75 API), tất cả đạt.
 
 Trước khi đưa bản demo lên TiDB Cloud, toàn bộ `npm test` và `npm run test:e2e` được chạy thêm một lần với chế độ SQL chặt giống TiDB (`ONLY_FULL_GROUP_BY`, `STRICT_TRANS_TABLES`): đều đạt, sau khi sửa câu truy vấn danh sách khách hàng ở trang quản trị (`GROUP BY u.id` lấy thêm cột không nằm trong `GROUP BY`; MariaDB chế độ chặt báo lỗi). Khi thử câu truy vấn cũ trên TiDB thật thì TiDB không báo lỗi, vì nó nhận ra `u.id` là khóa chính; bản sửa chạy đúng ở cả hai.
 
@@ -106,7 +108,7 @@ Một script điều khiển Chrome headless qua DevTools Protocol, bấm và đ
 
 Sau khi sửa lỗi 40–42 (cùng ngày 26/12/2026): **100 / 100 đạt ba lần chạy liên tiếp** trên cùng một bản mã, không có lỗi JavaScript hay request lỗi. Ba bước mới giữ phản hồi API trong trang tới khi bước kiểm thử thả ra (`holdApi` trong `scenarios.js`, giữ ở tầng `fetch`; không dùng chờ theo thời gian): bảng tồn kho về muộn sau khi đã sang tab Lô; lưu nhập kho về muộn sau khi đã đóng hộp thoại và sang tab Lô; lưu sản phẩm A về muộn sau khi đã mở sản phẩm B và đang gõ dở. Chạy với `admin.js` trước khi sửa: bước thứ nhất trượt với mã trước lỗi 40, hai bước sau trượt với mã trước lỗi 41 (tab Lô bị bảng tồn kho vẽ đè; biểu mẫu B bị thay bằng sản phẩm A). `npm run test:audit` chạy hai lần sau khi sửa lỗi 42: 0 lỗi, không có request lỗi. Các bước trang chi tiết, giỏ, thanh toán chuyển sang món thật `dp-144`, `dp-145`; bước lưu ý nhóm Sức khỏe bật tạm món mẫu `dp-116` vì cửa hàng chưa có hàng thật nhóm này; danh mục chưa có món đang bán không hiện ở menu (trang lọc còn 11 ô, menu Đồ dùng 7 mục trong 3 nhóm, trang chủ 7 ô danh mục). Trình duyệt kiểm thử mặc định giả lập máy bật "giảm chuyển động" để ảnh chụp ổn định; 6 bước riêng bật chuyển động để kiểm tra hiệu ứng (hiện dần khi cuộn, ảnh bay vào giỏ, nút dừng dải chữ, menu Đồ dùng bằng bàn phím, lưu ý nhóm Sức khỏe, tắt hiệu ứng khi giảm chuyển động). Các request lỗi ghi nhận được (400 khi thử mã giảm giá sai, 404 khi tra SĐT sai, 404 ở đường dẫn không tồn tại) đều là tình huống cố ý.
 
-Ngày 29/12/2026, sau khi sửa lỗi 43–45: **101 / 101 đạt**, thêm một bước mã giảm giá bị sửa trong lúc khách ở trang thanh toán (255.000đ → 267.000đ, đặt lần hai thành công); `test:audit` 0 lỗi.
+Ngày 29/12/2026, sau khi sửa lỗi 43–48: **102 / 102 đạt**, thêm hai bước: mã giảm giá bị sửa trong lúc khách ở trang thanh toán (255.000đ → 267.000đ, đặt lần hai thành công); thanh đầu trang giữ lại khi cuộn và không che đích của link `#` (1440, 1024, 390 px). `test:audit` 0 lỗi.
 
 Các luồng đã chạy: tải sản phẩm từ API; lọc danh mục dựng từ CSDL; tìm "ca hoi" không dấu; mở chi tiết phụ kiện (không có bảng dinh dưỡng); thêm giỏ và áp mã DOCA10; mã sai báo lỗi; đặt hàng COD ở trang thanh toán rồi sang trang theo dõi; tra cứu với SĐT sai; khách tự hủy đơn; tab Đơn hàng đồng bộ trạng thái; trang thực đơn; trang chi tiết (mã đúng và sai); đăng ký rồi vào trang tài khoản; khách vào /admin/ bị chặn; gửi liên hệ; trang 404; đăng nhập quản trị; xác nhận đơn; sửa giá rồi trả lại; mở từng mục quản trị; nhật ký kho; báo cáo doanh thu tháng này khớp API, chọn ngày đảo ngược bị báo lỗi, hai nút tải CSV tạo đúng tên file và nội dung; đặt đơn xong có email báo đơn cho bếp, mở link trong thư thì trang quản trị lọc đúng đơn đó; quên mật khẩu từ trang đăng nhập, mở link trong thư (mã bị xóa khỏi thanh địa chỉ), nhập hai mật khẩu không khớp bị báo lỗi, đặt mật khẩu mới rồi đăng nhập lại được, mở lại link cũ thì báo link đã dùng; các trang ở khổ điện thoại 390px (kể cả trang báo cáo) không bị tràn ngang.
 
@@ -232,6 +234,9 @@ Làm trên Chrome máy tính và điện thoại (hoặc chế độ giả lập
 | 43 | Ghi hoàn tiền được cho đơn chưa thu tiền: đối soát và lãi gộp bị trừ khoản không có thật; giao xong đơn thành Đã thanh toán mà vẫn còn số tiền hoàn | API không kiểm tra tình trạng thanh toán hiện tại; bước giao xong đơn COD luôn ghi Đã thanh toán | Chỉ ghi hoàn khi đơn Đã thanh toán (hoặc sửa lần hoàn đã ghi), kiểm tra và ghi trong một giao dịch có khóa dòng; giao xong chỉ chuyển đơn đang Chưa thanh toán; trang quản trị ẩn lựa chọn hoàn tiền và ghi rõ lý do | TC-109 |
 | 44 | Quản trị sửa mã giảm giá khi khách đang ở trang thanh toán thì đơn tạo với tổng khác số khách thấy (187.000đ thành 196.000đ), không báo | Máy chủ chỉ so giá từng món, không so tổng | Trình duyệt gửi `expectedTotal`; khác tổng máy chủ tính thì 409 `TOTAL_CHANGED`, trang cập nhật tổng, khách bấm đặt lần nữa; tiền vẫn do máy chủ tính | TC-110, bước trình duyệt |
 | 45 | Nhân viên suy ra được giá vốn từ Kho hàng › Hàng hủy | API trả giá trị hủy theo giá vốn cho mọi vai trò | Nhân viên nhận giá trị theo giá bán, quản trị viên vẫn theo giá vốn | TC-111 |
+| 46 | Hủy lô trả 500 (`ER_LOCK_DEADLOCK`) khi có đơn mua cùng món đúng lúc đó; kho không sai | Hủy lô khóa lô trước, quy cách sau; đặt hàng khóa ngược lại | `disposeBatch` khóa quy cách trước, lô sau | TC-112 |
+| 47 | Món thuộc danh mục đã ẩn vẫn đặt được | Lúc tạo đơn chỉ xét quy cách và sản phẩm | Xét thêm `categories.is_active` | TC-113 |
+| 48 | Thanh đầu trang trôi mất khi cuộn | Thanh `sticky` nằm trong `#app-header` chỉ cao bằng chính nó | `#app-header { display: contents; }`; đo chiều cao thanh vào `--header-h` để đích của link `#`, ảnh sản phẩm và khung khẩu phần không bị thanh che | Bước trình duyệt |
 | [ ] | | | | |
 
 ## 7. Đối chiếu yêu cầu chức năng với kiểm thử
@@ -243,7 +248,7 @@ Bảng dưới đối chiếu từng yêu cầu chức năng (F01–F17, xem bá
 | F01 | TC-01 | Tìm không dấu từ ô tìm kiếm; bộ lọc đọc từ URL; lọc khoảng giá; xem thêm 24 món |
 | F02 | TC-02, TC-70, TC-71; delivery.test.js | Trang chi tiết: ngày nhận dự kiến, chọn quy cách, mã sai báo không tìm thấy |
 | F03 | TC-30, TC-31; pricing.test.js | Thêm vào giỏ, áp mã DOCA10, mã không tồn tại; ngăn kéo giỏ hàng |
-| F04 | TC-20, TC-21, TC-21b, TC-22, TC-97, TC-99, TC-103 đến TC-108, TC-110; pricing.test.js, validate.test.js | Đặt hàng COD; cách giao, VietQR, hỏa tốc chỉ trong TP.HCM; báo lỗi số điện thoại, email; giá hoặc mã giảm giá đổi sau khi mở trang thì báo số tiền mới; lần bấm trước đã tạo đơn mà khách đã sửa thông tin thì báo mã đơn cũ, giữ giỏ |
+| F04 | TC-20, TC-21, TC-21b, TC-22, TC-97, TC-99, TC-103 đến TC-108, TC-110, TC-113; pricing.test.js, validate.test.js | Đặt hàng COD; cách giao, VietQR, hỏa tốc chỉ trong TP.HCM; báo lỗi số điện thoại, email; giá hoặc mã giảm giá đổi sau khi mở trang thì báo số tiền mới; lần bấm trước đã tạo đơn mà khách đã sửa thông tin thì báo mã đơn cũ, giữ giỏ |
 | F05 | TC-40, TC-41, TC-98, TC-100 | Tra cứu với số điện thoại sai; khách tự hủy đơn |
 | F06 | TC-96; customer-mail.test.js | Chưa có |
 | F07 | TC-10, TC-11, TC-12, TC-82, TC-83, TC-84, TC-101; validate.test.js | Đăng ký; quên mật khẩu, đặt mật khẩu mới, link đã dùng |
@@ -251,7 +256,7 @@ Bảng dưới đối chiếu từng yêu cầu chức năng (F01–F17, xem bá
 | F09 | TC-61, TC-85 | Gửi liên hệ; đăng ký đại lý |
 | F10 | TC-51, TC-60, TC-81, TC-87, TC-88, TC-89, TC-102; notify.test.js | Xác nhận đơn; báo đơn mới; xác nhận hàng loạt; in phiếu giao; hỏi lại khi chuyển đơn chuyển khoản chưa nhận tiền sang Đang giao |
 | F11 | TC-53, TC-54, TC-58 | Sửa giá một quy cách; nhập giá gốc; lưu sản phẩm về muộn không thay biểu mẫu sản phẩm khác đang mở |
-| F12 | TC-52, TC-90, TC-91, TC-92; stock.test.js | Nhập lô có hạn dùng; ghi hủy theo lô; nhật ký kho; tải hoặc lưu về muộn không vẽ đè tab đang mở |
+| F12 | TC-52, TC-90, TC-91, TC-92, TC-112; stock.test.js | Nhập lô có hạn dùng; ghi hủy theo lô; nhật ký kho; tải hoặc lưu về muộn không vẽ đè tab đang mở |
 | F13 | TC-86. Chưa có kiểm thử API cho mục Khách hàng và Liên hệ | Mở mục Khách hàng, Liên hệ, Đăng ký đại lý có dữ liệu; cập nhật trạng thái đơn đại lý |
 | F14 | TC-57, TC-75, TC-76, TC-77, TC-78; reports.test.js | Báo cáo doanh thu khớp API; chọn sai khoảng ngày; tải CSV |
 | F15 | TC-93, TC-94, TC-95, TC-109, TC-111; stock.test.js | Đặt giá vốn; đối soát tiền COD; ghi hoàn tiền; báo cáo lãi gộp |

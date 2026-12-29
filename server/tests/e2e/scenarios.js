@@ -636,6 +636,34 @@ async function sharedLayout({ b, check, shot, sleep }) {
     if (current !== 'Cho mèo') throw new Error('mục đang chọn: ' + current);
     return await b.evaluate('document.querySelectorAll("#headerNavList [data-nav-categories] a").length') + ' danh mục';
   });
+  await check('Thanh đầu trang giữ ở đầu màn hình khi cuộn, không che đích của link #, ở máy tính và điện thoại', async () => {
+    const out = [];
+    for (const [w, h, isMobile] of [[1440, 900, false], [1024, 768, false], [390, 844, true]]) {
+      await b.viewport(w, h, isMobile);
+      await b.go('/index.html', 'trang chủ - thanh đầu trang ' + w);
+      await b.waitFor('!!document.querySelector(".doca-header") && document.documentElement.scrollHeight > innerHeight + 1500');
+      await b.evaluate('window.scrollTo({ top: 1500, behavior: "instant" })');
+      await b.waitFor('window.scrollY > 1000');
+      const st = await b.evaluate(`(() => {
+        const r = document.querySelector(".doca-header").getBoundingClientRect();
+        const cart = document.getElementById("openCartBtn").getBoundingClientRect();
+        const hit = document.elementFromPoint(cart.left + cart.width / 2, cart.top + cart.height / 2);
+        return { top: Math.round(r.top), height: Math.round(r.height), cart: !!hit && !!hit.closest("#openCartBtn") };
+      })()`);
+      if (st.top !== 0 || !st.cart) throw new Error(w + 'px: ' + JSON.stringify(st));
+      if (w !== 1024) await shot('37-thanh-dau-trang-' + w);
+      out.push(`${w}px cao ${st.height}px`);
+      // Link # nhảy tới đúng chỗ, tiêu đề không nằm dưới thanh đầu trang
+      for (const [page, id] of [['/about.html', 'policy'], ['/dai-ly.html', 'dang-ky'], ['/huong-dan.html', 'bao-quan']]) {
+        await b.go(page, 'link # - ' + id);
+        await b.evaluate(`document.getElementById("${id}").scrollIntoView({ behavior: "instant" })`);
+        const gap = await b.evaluate(`Math.round(document.getElementById("${id}").getBoundingClientRect().top - document.querySelector(".doca-header").getBoundingClientRect().bottom)`);
+        if (gap < 0) throw new Error(`${w}px: #${id} bị thanh đầu trang che ${-gap}px`);
+      }
+    }
+    await b.viewport(1440, 900);
+    return out.join(', ');
+  });
   await check('Thêm vào giỏ ở trang chi tiết mở ngăn kéo, không còn hộp confirm', async () => {
     await b.evaluate('localStorage.clear()');
     await b.go('/product.html?id=dp-144', 'chi tiết');

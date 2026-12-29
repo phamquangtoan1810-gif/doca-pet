@@ -1582,3 +1582,39 @@ test('TC-111 hàng hủy: nhân viên thấy giá trị theo giá bán, không s
   assert.equal(forStaff.byReason.reduce((s, r) => s + r.value, 0), forStaff.totalValue);
   assert.ok(!JSON.stringify(forStaff).includes('12347') && !JSON.stringify(forStaff).includes(String(3 * 12347)));
 });
+
+test('TC-112 hủy lô cùng lúc với đơn mua cùng món: cả hai đều xong, kho và lô khớp nhau', async () => {
+  const admin = await loginAdmin();
+  const rounds = 40;
+  const v = await freshVariant(45, 0);
+  const today = stockLib.todayVN();
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 4 * rounds, reason: 'import', expiresOn: stockLib.addDays(today, 30), batchCode: 'TC-112' }).expect(200);
+  const batch = (await batchesOf(admin, v.id))[0];
+  for (let i = 0; i < rounds; i += 1) {
+    const [order, disposed] = await Promise.all([
+      request(app).post('/api/orders').send({ customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod' }),
+      admin.post(`/api/admin/batches/${batch.id}/dispose`).send({ qty: 1, reason: 'damaged' })
+    ]);
+    assert.deepEqual([order.status, disposed.status], [201, 200], `lần ${i + 1}: ${order.body.error || ''} / ${disposed.body.error || ''}`);
+  }
+  assert.equal(await stockOf(v.id), 2 * rounds);
+  assert.equal((await batchesOf(admin, v.id))[0].qtyLeft, 2 * rounds);
+  await admin.post('/api/admin/batches/99999999/dispose').send({ qty: 1, reason: 'damaged' }).expect(404);
+});
+
+test('TC-113 món thuộc danh mục đã ẩn không đặt được, kho không đổi; hiện lại danh mục thì đặt được', async () => {
+  const v = await freshVariant(46, 5);
+  const [{ category_id: categoryId }] = await db.query('SELECT p.category_id FROM products p JOIN product_variants v ON v.product_id = p.id WHERE v.id = ?', [v.id]);
+  const body = { customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod' };
+  await db.query('UPDATE categories SET is_active = 0 WHERE id = ?', [categoryId]);
+  try {
+    const res = await request(app).post('/api/orders').send(body).expect(409);
+    assert.match(res.body.error, /ngừng bán/);
+    assert.equal(await stockOf(v.id), 5);
+  } finally {
+    await db.query('UPDATE categories SET is_active = 1 WHERE id = ?', [categoryId]);
+  }
+  await request(app).post('/api/orders').send(body).expect(201);
+  // Quy cách không tồn tại vẫn báo ngừng bán, không lỗi 500
+  await request(app).post('/api/orders').send({ ...body, items: [{ variantId: 99999999, quantity: 1 }] }).expect(409);
+});

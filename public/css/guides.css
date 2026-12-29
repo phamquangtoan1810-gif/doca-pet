@@ -63,11 +63,10 @@
 
 .portion-result {
   position: sticky;
-  top: 132px;
+  top: calc(var(--header-h, 118px) + 14px);
   padding: var(--sp-5);
   border-radius: var(--radius);
   background: var(--c-brand-soft);
-  scroll-margin-top: 140px;
 }
 .portion-for { font-size: var(--fs-small); color: var(--c-ink-muted); }
 .portion-result h2 { font-size: var(--fs-h3); margin: 4px 0 var(--sp-4); }
@@ -99,7 +98,7 @@
 .portion-recs .field-hint { margin: 4px 0 var(--sp-4); }
 
 /* ---------- Đổi bữa và bảo quản ---------- */
-.guide-block { margin-bottom: var(--sp-8); scroll-margin-top: 140px; }
+.guide-block { margin-bottom: var(--sp-8); }
 .guide-block h2 { font-size: var(--fs-h2); margin-bottom: var(--sp-3); }
 .guide-block > p { max-width: 72ch; color: var(--c-ink-muted); margin-bottom: var(--sp-4); }
 

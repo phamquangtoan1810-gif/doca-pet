@@ -210,6 +210,12 @@ async function insertOrder(input, user) {
     );
     const variants = new Map(variantRows.map((r) => [r.id, r]));
 
+    // Danh mục của các món: đọc bằng câu riêng, không khóa, để các đơn cùng danh mục không phải chờ nhau
+    const categoryIds = [...new Set(variantRows.map((r) => r.category_id))];
+    const categories = new Map((categoryIds.length
+      ? await tx.query('SELECT id, is_food, is_active FROM categories WHERE id IN (?)', [categoryIds])
+      : []).map((c) => [c.id, c]));
+
     // Tổng số lượng cần cho mỗi biến thể (mua lẻ + định kỳ cộng lại)
     const needed = new Map();
     for (const line of input.lines) needed.set(line.variantId, (needed.get(line.variantId) || 0) + line.quantity);
@@ -219,7 +225,8 @@ async function insertOrder(input, user) {
     const expired = await stock.expiredQtyByVariant(tx, variantIds, { today, forUpdate: true });
     for (const [variantId, qty] of needed) {
       const row = variants.get(variantId);
-      if (!row || !row.is_active || !row.product_active) {
+      // Ẩn quy cách, sản phẩm hay cả danh mục đều là ngừng bán, giống điều kiện hiện món ở catalog.js
+      if (!row || !row.is_active || !row.product_active || !categories.get(row.category_id).is_active) {
         throw new HttpError(409, 'Có sản phẩm trong giỏ đã ngừng bán. Vui lòng xóa khỏi giỏ và thử lại.');
       }
       const sellable = Math.max(0, row.stock - (expired.get(variantId) || 0));
@@ -229,13 +236,9 @@ async function insertOrder(input, user) {
     }
 
     // Giao định kỳ chỉ có cho đồ ăn (giao diện cũng chỉ hiện lựa chọn này ở món thuộc nhóm đồ ăn).
-    // Đọc nhóm hàng bằng câu riêng, không khóa, để các đơn cùng danh mục không phải chờ nhau
-    const categoryIds = [...new Set(variantRows.map((r) => r.category_id))];
-    const foodCategories = new Set((await tx.query('SELECT id FROM categories WHERE id IN (?) AND is_food = 1', [categoryIds]))
-      .map((r) => r.id));
     for (const line of input.lines) {
       const row = variants.get(line.variantId);
-      if (line.subscription && !foodCategories.has(row.category_id)) {
+      if (line.subscription && !categories.get(row.category_id).is_food) {
         throw new HttpError(400, `"${row.name}" không có lựa chọn giao định kỳ. Vui lòng xóa món khỏi giỏ rồi thêm lại.`);
       }
     }
