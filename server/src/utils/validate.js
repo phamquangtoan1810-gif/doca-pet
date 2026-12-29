@@ -10,8 +10,13 @@ const { HttpError } = require('./http-error');
 const PHONE_RE = /^(\+84|0)\d{9,10}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/**
+ * Bỏ dấu cách, chấm, gạch, ngoặc; đổi đầu số +84 thành 0 để một số điện thoại chỉ có một cách lưu
+ * (đặt bằng +84908... rồi tra bằng 0908... vẫn khớp). Dữ liệu cũ còn lưu +84 thì so sánh qua hàm này cả hai phía.
+ */
 function normalizePhone(value) {
-  return String(value || '').replace(/[\s.\-()]/g, '');
+  const compact = String(value || '').replace(/[\s.\-()]/g, '');
+  return compact.startsWith('+84') ? '0' + compact.slice(3) : compact;
 }
 
 function isValidPhone(value) {

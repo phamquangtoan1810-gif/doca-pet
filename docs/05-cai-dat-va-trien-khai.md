@@ -17,7 +17,7 @@ Quy tắc:
 
 ## 2. Cài đặt trên máy cá nhân
 
-Cần có: Node.js 18 trở lên, MySQL 8 trở lên (hoặc MariaDB 10.6+, ví dụ bản đi kèm XAMPP).
+Cần có: Node.js 20 trở lên, MySQL 8 trở lên (hoặc MariaDB 10.4 trở lên, ví dụ bản đi kèm XAMPP).
 
 **Bước 1. Tạo tài khoản MySQL riêng cho ứng dụng** (không dùng `root`). Mở MySQL Workbench hoặc `mysql -u root -p` rồi chạy:
 
@@ -60,7 +60,12 @@ Lưu ý: từ khi có máy chủ, **không mở file HTML trực tiếp** hay d�
 | `npm run db:init` | Tạo bảng nếu chưa có (không xóa dữ liệu) |
 | `npm run db:seed` | Nạp / cập nhật dữ liệu mẫu (chạy lại nhiều lần được, không nhân đôi) |
 | `npm run db:reset` | Xóa sạch CSDL phát triển rồi tạo lại |
-| `npm test` | Chạy toàn bộ kiểm thử |
+| `npm test` | Chạy kiểm thử đơn vị và kiểm thử API |
+| `npm run test:e2e` | Kiểm thử trên trình duyệt Chrome (cần MySQL và Chrome) |
+| `npm run test:audit` | Rà soát giao diện, truy cập, hiệu năng |
+| `npm run demo:prepare` | Tạo lại CSDL demo riêng, có sẵn 5 đơn mẫu; chỉ chạy với CSDL trên máy cá nhân |
+| `npm run demo:start` | Mở website trên CSDL demo |
+| `npm run demo:wake` | Đánh thức bản chạy thử trên Render |
 | `npm run admin:password` | Đặt lại mật khẩu quản trị theo `ADMIN_EMAIL` / `ADMIN_PASSWORD` trong `.env` |
 | `npm run mail:test` | Gửi một thư thử tới `ORDER_NOTIFY_EMAILS` để kiểm tra cấu hình email |
 

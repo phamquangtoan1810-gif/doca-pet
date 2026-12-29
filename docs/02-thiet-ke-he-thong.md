@@ -30,7 +30,7 @@ flowchart LR
 **Vì sao chọn như vậy**
 - Node.js + Express: cùng ngôn ngữ JavaScript với phần giao diện, ít thứ phải học thêm; Express nhỏ, dễ đọc luồng xử lý.
 - MySQL: dữ liệu bán hàng có quan hệ rõ (đơn – dòng đơn – sản phẩm), cần giao dịch để trừ kho chính xác.
-- Giao diện viết bằng HTML/CSS/JS thuần: dự án đã có sẵn phần giao diện tĩnh, giữ nguyên để tập trung thời gian vào máy chủ.
+- Giao diện viết bằng HTML/CSS/JS thuần: em đã tự làm phần giao diện tĩnh trước đó, giữ nguyên để tập trung thời gian vào máy chủ.
 - Giỏ hàng để ở trình duyệt để khách chưa đăng nhập vẫn chọn món được; giá trong giỏ chỉ để hiển thị.
 
 ## 2. Luồng một yêu cầu đặt hàng

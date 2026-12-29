@@ -1208,3 +1208,413 @@ test('TC-96 thư báo khách: nhận đơn, xác nhận, đang giao, đã giao; 
     console.error = realError;
   }
 });
+
+// ==================== Sửa lỗi ngày 26/12/2026 (sau kỳ thực tập) ====================
+const pricingLib = require('../../src/services/pricing');
+const configLib = require('../../src/config');
+
+test('TC-97 nhiều người đặt cùng lúc: kho 5, 12 đơn gửi đồng thời thì đúng 5 đơn thành công, kho còn 0', async () => {
+  const v = await freshVariant(30, 5);
+  const results = await Promise.all(Array.from({ length: 12 }, () =>
+    request(app).post('/api/orders').send({ customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod' })));
+  const codes = results.map((r) => r.status).sort();
+  assert.equal(codes.filter((s) => s === 201).length, 5, JSON.stringify(codes));
+  assert.equal(codes.filter((s) => s === 409).length, 7, JSON.stringify(codes));
+  assert.equal(await stockOf(v.id), 0);
+  const [sold] = await db.query('SELECT COALESCE(SUM(quantity), 0) AS q FROM order_items WHERE variant_id = ?', [v.id]);
+  assert.equal(Number(sold.q), 5);
+});
+
+test('TC-98 khách hủy đúng lúc nhân viên xác nhận: chỉ một bên thành công; nhân viên vẫn hủy được đơn đã xác nhận', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(31, 50);
+  let confirmedWins = 0;
+  let cancelWins = 0;
+  for (let i = 0; i < 15; i += 1) {
+    const code = await placeOrder(v.id, 1);
+    const [confirm, cancel] = await Promise.all([
+      admin.patch(`/api/admin/orders/${code}/status`).send({ status: 'confirmed' }),
+      request(app).post(`/api/orders/${code}/cancel`).send({ phone: customer.phone })
+    ]);
+    assert.equal([confirm.status, cancel.status].filter((s) => s === 200).length, 1, `${code}: ${confirm.status}/${cancel.status}`);
+    const [row] = await db.query('SELECT status FROM orders WHERE order_code = ?', [code]);
+    if (confirm.status === 200) {
+      confirmedWins += 1;
+      assert.equal(row.status, 'confirmed');
+      assert.equal(cancel.status, 409);
+      assert.match(cancel.body.error, /đã được cửa hàng xác nhận/);
+    } else {
+      cancelWins += 1;
+      assert.equal(row.status, 'cancelled');
+      assert.equal(confirm.status, 409);
+    }
+  }
+  assert.equal(confirmedWins + cancelWins, 15);
+  // Nhân viên hủy đơn đã xác nhận như trước
+  const code = await placeOrder(v.id, 1);
+  await admin.patch(`/api/admin/orders/${code}/status`).send({ status: 'confirmed' }).expect(200);
+  await request(app).post(`/api/orders/${code}/cancel`).send({ phone: customer.phone }).expect(409);
+  await admin.patch(`/api/admin/orders/${code}/status`).send({ status: 'cancelled' }).expect(200);
+});
+
+test('TC-99 giao định kỳ chỉ áp dụng cho đồ ăn: phụ kiện gửi subscription bị từ chối, đồ ăn được giảm 10%', async () => {
+  const [acc] = await db.query(
+    `SELECT v.id, v.price FROM product_variants v JOIN products p ON p.id = v.product_id JOIN categories c ON c.id = p.category_id
+     WHERE c.is_food = 0 AND v.is_active = 1 AND p.is_active = 1 ORDER BY v.id LIMIT 1`);
+  assert.ok(acc, 'có ít nhất một phụ kiện đang bán');
+  await db.query('UPDATE product_variants SET stock = 10 WHERE id = ?', [acc.id]);
+  const res = await request(app).post('/api/orders').send({ customer, items: [{ variantId: acc.id, quantity: 1, subscription: true }] }).expect(400);
+  assert.match(res.body.error, /không có lựa chọn giao định kỳ/);
+  assert.equal(await stockOf(acc.id), 10);
+  // Phụ kiện mua lẻ vẫn đặt được, đúng giá gốc
+  const plain = await request(app).post('/api/orders').send({ customer, items: [{ variantId: acc.id, quantity: 1 }] }).expect(201);
+  assert.equal(plain.body.items[0].unitPrice, acc.price);
+  // Đồ ăn giao định kỳ: giảm 10% (đọc giá hiện tại, TC-53 đã đổi giá món này)
+  const [{ price: foodPrice }] = await db.query('SELECT price FROM product_variants WHERE id = ?', [variant.id]);
+  const food = await request(app).post('/api/orders').send({ customer, items: [{ variantId: variant.id, quantity: 1, subscription: true }] }).expect(201);
+  assert.equal(food.body.items[0].unitPrice, pricingLib.unitPriceFor(foodPrice, true));
+  assert.ok(food.body.items[0].unitPrice < foodPrice);
+});
+
+test('TC-100 số điện thoại +84 và 0 là một: đặt bằng +84 tra bằng 0, đơn cũ lưu +84 vẫn tra và hủy được', async () => {
+  const v = await freshVariant(32, 10);
+  const created = await request(app).post('/api/orders')
+    .send({ customer: { ...customer, phone: '+84 908 765 432' }, items: [{ variantId: v.id, quantity: 1 }] }).expect(201);
+  const code = created.body.orderId;
+  assert.equal(created.body.customer.phone, '0908765432');
+  await request(app).get('/api/orders/lookup').query({ code, phone: '0908765432' }).expect(200);
+  await request(app).get('/api/orders/lookup').query({ code, phone: '+84908765432' }).expect(200);
+  await request(app).get('/api/orders/lookup').query({ code, phone: '0908765433' }).expect(404);
+  // Đơn tạo trước khi sửa lỗi còn lưu dạng +84
+  await db.query('UPDATE orders SET phone = ? WHERE order_code = ?', ['+84908765432', code]);
+  await request(app).get('/api/orders/lookup').query({ code, phone: '0908 765 432' }).expect(200);
+  await request(app).post(`/api/orders/${code}/cancel`).send({ phone: '0908765432' }).expect(200);
+  // Tài khoản: số +84 được lưu về dạng 0
+  const b = browser();
+  await b.post('/api/auth/register').send({ fullName: 'Số Quốc Tế', email: 'so84@example.com', password: 'matkhau123', phone: '+84 912 345 678' }).expect(201);
+  const me = (await b.get('/api/auth/me').expect(200)).body.user;
+  assert.equal(me.phone, '0912345678');
+});
+
+test('TC-101 lỗi CSDL khi đọc phiên không xóa cookie đăng nhập; token sai mới xóa', async () => {
+  const b = browser();
+  await b.post('/api/auth/register').send({ fullName: 'Phiên Bền', email: 'phienben@example.com', password: 'matkhau123' }).expect(201);
+  const realQuery = db.query;
+  db.query = async (sql, params) => {
+    if (/FROM users WHERE id = \?/.test(sql)) throw new Error('Mất kết nối CSDL (giả lập)');
+    return realQuery(sql, params);
+  };
+  let res;
+  try {
+    res = await b.get('/api/auth/me');
+  } finally {
+    db.query = realQuery;
+  }
+  assert.equal(res.status, 500);
+  assert.ok(!(res.headers['set-cookie'] || []).some((c) => c.startsWith(configLib.jwt.cookieName + '=')), 'không xóa cookie');
+  // CSDL hoạt động lại: vẫn đăng nhập, không phải đăng nhập lại
+  assert.equal((await b.get('/api/auth/me').expect(200)).body.user.email, 'phienben@example.com');
+  // Token sai chữ ký: xóa cookie như cũ
+  const bad = await request(app).get('/api/auth/me').set('Cookie', `${configLib.jwt.cookieName}=abc.def.ghi`).expect(200);
+  assert.equal(bad.body.user, null);
+  assert.ok((bad.headers['set-cookie'] || []).some((c) => c.startsWith(configLib.jwt.cookieName + '=;')));
+});
+
+test('TC-102 đơn chuyển khoản chưa nhận tiền chuyển sang "Đang giao": hỏi lại, xác nhận thì cho qua (cả đổi hàng loạt)', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(33, 20);
+  const toPreparing = async (code) => {
+    for (const status of ['confirmed', 'preparing']) await admin.patch(`/api/admin/orders/${code}/status`).send({ status }).expect(200);
+  };
+  const bank = await placeOrder(v.id, 1, 'bank');
+  await toPreparing(bank);
+  const warn = await admin.patch(`/api/admin/orders/${bank}/status`).send({ status: 'shipping' }).expect(409);
+  assert.equal(warn.body.code, 'UNPAID_TRANSFER');
+  assert.deepEqual(warn.body.orders, [bank]);
+  assert.match(warn.body.error, /chưa ghi nhận đã nhận tiền/);
+  assert.equal((await admin.get(`/api/admin/orders/${bank}`).expect(200)).body.statusCode, 'preparing');
+  await admin.patch(`/api/admin/orders/${bank}/status`).send({ status: 'shipping', confirmUnpaid: true }).expect(200);
+
+  // Đã ghi nhận tiền thì không hỏi; COD không hỏi
+  const paid = await placeOrder(v.id, 1, 'vietqr');
+  await toPreparing(paid);
+  await admin.patch(`/api/admin/orders/${paid}/payment`).send({ paymentStatus: 'paid' }).expect(200);
+  await admin.patch(`/api/admin/orders/${paid}/status`).send({ status: 'shipping' }).expect(200);
+
+  // Hàng loạt: có một đơn chuyển khoản chưa trả thì hỏi lại, chưa đổi đơn nào
+  const qr = await placeOrder(v.id, 1, 'vietqr');
+  const cod = await placeOrder(v.id, 1, 'cod');
+  await toPreparing(qr);
+  await toPreparing(cod);
+  const bulkWarn = await admin.post('/api/admin/orders/bulk-status').send({ codes: [cod, qr], status: 'shipping' }).expect(409);
+  assert.equal(bulkWarn.body.code, 'UNPAID_TRANSFER');
+  assert.deepEqual(bulkWarn.body.orders, [qr]);
+  assert.equal((await admin.get(`/api/admin/orders/${cod}`).expect(200)).body.statusCode, 'preparing');
+  const bulk = await admin.post('/api/admin/orders/bulk-status').send({ codes: [cod, qr], status: 'shipping', confirmUnpaid: true }).expect(200);
+  assert.deepEqual(bulk.body.updated.sort(), [cod, qr].sort());
+});
+
+test('TC-103 gửi trùng cùng khóa chỉ tạo một đơn, trừ kho một lần, báo cửa hàng một lần', async () => {
+  const v = await freshVariant(34, 10);
+  const requestKey = require('crypto').randomUUID();
+  const body = { customer, items: [{ variantId: v.id, quantity: 2 }], paymentMethod: 'cod', requestKey };
+  const [a, b] = await Promise.all([request(app).post('/api/orders').send(body), request(app).post('/api/orders').send(body)]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 201]);
+  assert.equal(a.body.orderId, b.body.orderId);
+  const again = await request(app).post('/api/orders').send(body).expect(200);
+  assert.equal(again.body.orderId, a.body.orderId);
+  assert.equal(await stockOf(v.id), 8);
+  const [count] = await db.query('SELECT COUNT(*) AS n FROM orders WHERE request_key = ?', [requestKey]);
+  assert.equal(Number(count.n), 1);
+  await wait(80);
+  assert.equal(mailer.outbox.filter((m) => m.subject.includes(a.body.orderId)).length, 1);
+  // Khóa khác là đơn khác; khóa sai dạng bị từ chối
+  await request(app).post('/api/orders').send({ ...body, requestKey: require('crypto').randomUUID() }).expect(201);
+  await request(app).post('/api/orders').send({ ...body, requestKey: 'ngan' }).expect(400);
+});
+
+test('TC-104 địa chỉ quá dài trả 400, dữ liệu gửi lên quá lớn trả 413 (không còn lỗi 500)', async () => {
+  const v = await freshVariant(35, 10);
+  const longAddress = { ...customer, address: 'Số 12 ' + 'đường rất dài '.repeat(13), district: 'Phường ' + 'Tân '.repeat(18) };
+  assert.ok(longAddress.address.length <= 200 && longAddress.district.length <= 80);
+  const res = await request(app).post('/api/orders').send({ customer: longAddress, items: [{ variantId: v.id, quantity: 1 }] }).expect(400);
+  assert.match(res.body.error, /Địa chỉ giao hàng quá dài/);
+  assert.equal(await stockOf(v.id), 10);
+  const big = await request(app).post('/api/orders').set('Content-Type', 'application/json')
+    .send(JSON.stringify({ customer, deliveryNote: 'x'.repeat(150 * 1024), items: [{ variantId: v.id, quantity: 1 }] })).expect(413);
+  assert.equal(big.body.error, 'Dữ liệu gửi lên quá lớn.');
+});
+
+test('TC-105 giá đổi sau khi khách mở trang: báo giá mới, không tạo đơn; khách xác nhận giá mới thì đặt được', async () => {
+  const v = await freshVariant(36, 10);
+  const oldPrice = v.price;
+  const newPrice = oldPrice + 5000;
+  await db.query('UPDATE product_variants SET price = ? WHERE id = ?', [newPrice, v.id]);
+  try {
+    const [{ n: before }] = await db.query('SELECT COUNT(*) AS n FROM orders');
+    const res = await request(app).post('/api/orders')
+      .send({ customer, items: [{ variantId: v.id, quantity: 2, expectedUnitPrice: oldPrice }] }).expect(409);
+    assert.equal(res.body.code, 'PRICE_CHANGED');
+    assert.deepEqual(res.body.priceChanges.map((c) => [c.variantId, c.oldPrice, c.newPrice]), [[v.id, oldPrice, newPrice]]);
+    const [{ n: after }] = await db.query('SELECT COUNT(*) AS n FROM orders');
+    assert.equal(Number(after), Number(before), 'không tạo đơn');
+    assert.equal(await stockOf(v.id), 10);
+    const ok = await request(app).post('/api/orders')
+      .send({ customer, items: [{ variantId: v.id, quantity: 2, expectedUnitPrice: newPrice }] }).expect(201);
+    assert.equal(ok.body.subtotal, newPrice * 2);
+    // Không gửi đơn giá (gọi API trực tiếp): máy chủ tự tính như trước
+    await request(app).post('/api/orders').send({ customer, items: [{ variantId: v.id, quantity: 1 }] }).expect(201);
+  } finally {
+    await db.query('UPDATE product_variants SET price = ? WHERE id = ?', [oldPrice, v.id]);
+  }
+});
+
+test('TC-106 cùng khóa nhưng nội dung đã đổi: không báo thành công, chỉ trả mã đơn trước, không tạo thêm đơn', async () => {
+  const v = await freshVariant(37, 10);
+  const v2 = await freshVariant(38, 10);
+  const requestKey = require('crypto').randomUUID();
+  const body = { customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod', requestKey };
+  const first = await request(app).post('/api/orders').send(body).expect(201);
+  // Phản hồi bị mất, khách sửa địa chỉ và thêm món rồi bấm lại với khóa cũ
+  const changed = {
+    ...body,
+    customer: { ...customer, address: '45 Nguyễn Huệ, Phường Bến Nghé' },
+    items: [{ variantId: v.id, quantity: 1 }, { variantId: v2.id, quantity: 2 }]
+  };
+  const res = await request(app).post('/api/orders').send(changed).expect(409);
+  assert.equal(res.body.code, 'ORDER_ALREADY_PLACED');
+  assert.equal(res.body.orderCode, first.body.orderId);
+  assert.deepEqual(Object.keys(res.body).sort(), ['code', 'error', 'orderCode'], 'không trả thông tin đơn');
+  // Từng trường trong nội dung đều tính: đổi một trường cũng không bị coi là gửi trùng
+  const variants = [
+    { ...body, customer: { ...customer, name: 'Người Nhận Khác' } },
+    { ...body, customer: { ...customer, phone: '0912345678' } },
+    { ...body, customer: { ...customer, email: 'khac@example.com' } },
+    { ...body, deliveryNote: 'Giao giờ hành chính' },
+    { ...body, shippingMethod: 'express' },
+    { ...body, paymentMethod: 'bank' },
+    { ...body, voucherCode: 'DOCA10' },
+    { ...body, items: [{ variantId: v.id, quantity: 2 }] },
+    { ...body, items: [{ variantId: v.id, quantity: 1, subscription: true }] }
+  ];
+  for (const b of variants) {
+    const r = await request(app).post('/api/orders').send(b);
+    assert.equal(r.status, 409, JSON.stringify(b).slice(0, 120));
+    assert.equal(r.body.code, 'ORDER_ALREADY_PLACED');
+  }
+  const [{ n }] = await db.query('SELECT COUNT(*) AS n FROM orders WHERE request_key = ?', [requestKey]);
+  assert.equal(Number(n), 1);
+  const [order] = await db.query('SELECT id, address FROM orders WHERE order_code = ?', [first.body.orderId]);
+  assert.match(order.address, /^12 Lê Lợi/);
+  const [{ n: itemCount }] = await db.query('SELECT COUNT(*) AS n FROM order_items WHERE order_id = ?', [order.id]);
+  assert.equal(Number(itemCount), 1);
+  assert.equal(await stockOf(v.id), 9);
+  assert.equal(await stockOf(v2.id), 10);
+  // Cùng nội dung (kể cả gộp dòng, đổi thứ tự trường) vẫn là gửi trùng: trả lại đơn cũ
+  const same = await request(app).post('/api/orders')
+    .send({ ...body, items: [{ variantId: v.id, quantity: 1, expectedUnitPrice: v.price }] }).expect(200);
+  assert.equal(same.body.orderId, first.body.orderId);
+  // Khóa mới (khách chủ động đặt lại) thì tạo đơn mới với thông tin mới
+  const fresh = await request(app).post('/api/orders').send({ ...changed, requestKey: require('crypto').randomUUID() }).expect(201);
+  assert.notEqual(fresh.body.orderId, first.body.orderId);
+});
+
+test('TC-107 hai lần gửi giống hệt cùng khóa, cùng lúc, kho chỉ còn 1: một 201, một 200, cùng một đơn', async () => {
+  for (let i = 0; i < 15; i += 1) {
+    const v = await freshVariant(39, 1);
+    const body = { customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod', requestKey: require('crypto').randomUUID() };
+    const [a, b] = await Promise.all([request(app).post('/api/orders').send(body), request(app).post('/api/orders').send(body)]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 201], `lần ${i + 1}: ${a.status} ${a.body.error || ''} / ${b.status} ${b.body.error || ''}`);
+    assert.equal(a.body.orderId, b.body.orderId);
+    assert.equal(await stockOf(v.id), 0);
+  }
+});
+
+test('TC-108 hai lần gửi giống hệt cùng khóa, cùng lúc, mã giảm giá còn đúng 1 lượt: cùng một đơn, dùng 1 lượt', async () => {
+  const v = await freshVariant(40, 100);
+  await db.query(
+    "INSERT INTO vouchers (code, description, discount_type, discount_value, usage_limit, used_count) VALUES ('MOTLUOT', 'Kiểm thử TC-108', 'fixed', 10000, 1, 0)"
+  );
+  try {
+    for (let i = 0; i < 10; i += 1) {
+      await db.query("UPDATE vouchers SET used_count = 0 WHERE code = 'MOTLUOT'");
+      const body = {
+        customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod', voucherCode: 'MOTLUOT',
+        requestKey: require('crypto').randomUUID()
+      };
+      const [a, b] = await Promise.all([request(app).post('/api/orders').send(body), request(app).post('/api/orders').send(body)]);
+      assert.deepEqual([a.status, b.status].sort(), [200, 201], `lần ${i + 1}: ${a.status} ${a.body.error || ''} / ${b.status} ${b.body.error || ''}`);
+      assert.equal(a.body.orderId, b.body.orderId);
+      assert.equal(a.body.discount, 10000);
+      const [voucher] = await db.query("SELECT used_count FROM vouchers WHERE code = 'MOTLUOT'");
+      assert.equal(Number(voucher.used_count), 1);
+    }
+  } finally {
+    await db.query("DELETE FROM vouchers WHERE code = 'MOTLUOT'");
+  }
+});
+
+test('TC-109 đơn chưa thu tiền thì không ghi hoàn tiền được, đối soát và lãi gộp không đổi; đã thu rồi mới ghi được', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(41, 10);
+  const code = await placeOrder(v.id, 1);
+  const today = stockLib.todayVN();
+  const pay = (body) => admin.patch(`/api/admin/orders/${code}/payment`).send(body);
+  const refund = { paymentStatus: 'refunded', refundAmount: 10000, refundReason: 'Hộp bị móp' };
+  const totals = async () => [
+    (await admin.get(`/api/admin/reconcile?from=${today}&to=${today}`).expect(200)).body.refundTotal,
+    (await admin.get(`/api/admin/reports/profit?from=${today}&to=${today}`).expect(200)).body.summary.refunds
+  ];
+  const before = await totals();
+  const res = await pay(refund).expect(409);
+  assert.match(res.body.error, /chưa thanh toán/);
+  let detail = (await admin.get(`/api/admin/orders/${code}`).expect(200)).body;
+  assert.equal(detail.paymentStatus, 'unpaid');
+  assert.equal(detail.money.refundAmount, null);
+  assert.deepEqual(await totals(), before, 'đối soát và lãi gộp không đổi');
+
+  await pay({ paymentStatus: 'paid' }).expect(200);
+  await pay(refund).expect(200);
+  await pay({ ...refund, refundAmount: 12000 }).expect(200); // sửa lại số tiền của lần hoàn đã ghi
+  assert.deepEqual(await totals(), before.map((n) => n + 12000));
+  // Giao xong đơn COD đã ghi hoàn tiền: không chuyển ngược về "Đã thanh toán" làm mất lần hoàn
+  await completeOrder(admin, code);
+  detail = (await admin.get(`/api/admin/orders/${code}`).expect(200)).body;
+  assert.equal(detail.paymentStatus, 'refunded');
+  assert.equal(detail.money.refundAmount, 12000);
+  assert.deepEqual(await totals(), before.map((n) => n + 12000));
+});
+
+test('TC-110 mã giảm giá bị sửa sau khi khách áp dụng: báo tổng mới, không tạo đơn; khách xác nhận thì đặt được', async () => {
+  const v = await freshVariant(42, 10);
+  await db.query(
+    "INSERT INTO vouchers (code, description, discount_type, discount_value, usage_limit, used_count) VALUES ('DOIMUC', 'Kiểm thử TC-110', 'fixed', 10000, 5, 0)"
+  );
+  const count = async () => Number((await db.query('SELECT COUNT(*) AS n FROM orders'))[0].n);
+  const body = {
+    customer, items: [{ variantId: v.id, quantity: 1, expectedUnitPrice: v.price }], paymentMethod: 'cod', voucherCode: 'DOIMUC',
+    requestKey: require('crypto').randomUUID()
+  };
+  const send = (extra) => request(app).post('/api/orders').send({ ...body, ...extra });
+  try {
+    const seen = pricingLib.computeTotals([{ unitPrice: v.price, quantity: 1 }], { discount_type: 'fixed', discount_value: 10000 }, 'standard').total;
+    await db.query("UPDATE vouchers SET discount_value = 4000 WHERE code = 'DOIMUC'");
+    const now = pricingLib.computeTotals([{ unitPrice: v.price, quantity: 1 }], { discount_type: 'fixed', discount_value: 4000 }, 'standard').total;
+    assert.notEqual(seen, now);
+    const before = await count();
+    const res = await send({ expectedTotal: seen }).expect(409);
+    assert.equal(res.body.code, 'TOTAL_CHANGED');
+    assert.deepEqual([res.body.oldTotal, res.body.newTotal, res.body.discount], [seen, now, 4000]);
+    assert.deepEqual([res.body.voucher.code, res.body.voucher.discountValue], ['DOIMUC', 4000]);
+    assert.equal(await count(), before, 'không tạo đơn');
+    assert.equal(await stockOf(v.id), 10);
+    assert.equal(Number((await db.query("SELECT used_count FROM vouchers WHERE code = 'DOIMUC'"))[0].used_count), 0);
+    // Khách bấm lại với tổng mới, cùng requestKey
+    const ok = await send({ expectedTotal: now }).expect(201);
+    assert.equal(ok.body.finalTotal, now);
+    // Gửi trùng (phản hồi bị mất) vẫn trả lại đơn đã tạo, kể cả khi mã đổi tiếp
+    await db.query("UPDATE vouchers SET discount_value = 1000 WHERE code = 'DOIMUC'");
+    assert.equal((await send({ expectedTotal: now }).expect(200)).body.orderId, ok.body.orderId);
+    // Không gửi tổng (gọi API trực tiếp): máy chủ tự tính như trước; tổng sai dạng: 400
+    await send({ requestKey: undefined }).expect(201);
+    await send({ requestKey: undefined, expectedTotal: 'abc' }).expect(400);
+  } finally {
+    await db.query("DELETE FROM vouchers WHERE code = 'DOIMUC'");
+  }
+});
+
+test('TC-111 hàng hủy: nhân viên thấy giá trị theo giá bán, không suy ra được giá vốn; quản trị viên thấy theo giá vốn', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(43, 10);
+  await admin.patch(`/api/admin/variants/${v.id}/cost`).send({ costPrice: 12347 }).expect(200);
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: -3, reason: 'dispose', disposeReason: 'quality', note: 'TC-111' }).expect(200);
+  const today = stockLib.todayVN();
+  const read = async (who) => (await who.get(`/api/admin/disposals?from=${today}&to=${today}`).expect(200)).body;
+  const forAdmin = await read(admin);
+  const forStaff = await read(await staffLogin());
+  const line = (r) => r.items.find((it) => it.note === 'TC-111');
+  assert.deepEqual([line(forAdmin).value, line(forAdmin).atPrice], [3 * 12347, false]);
+  assert.deepEqual([line(forStaff).value, line(forStaff).atPrice], [3 * v.price, true]);
+  // Mọi dòng và mọi tổng của nhân viên đều theo giá bán
+  assert.ok(forStaff.items.every((it) => it.atPrice));
+  assert.equal(forStaff.atPriceQty, forStaff.totalQty);
+  assert.equal(forStaff.totalValue, forStaff.items.reduce((s, it) => s + it.value, 0));
+  assert.equal(forStaff.byReason.reduce((s, r) => s + r.value, 0), forStaff.totalValue);
+  assert.ok(!JSON.stringify(forStaff).includes('12347') && !JSON.stringify(forStaff).includes(String(3 * 12347)));
+});
+
+test('TC-112 hủy lô cùng lúc với đơn mua cùng món: cả hai đều xong, kho và lô khớp nhau', async () => {
+  const admin = await loginAdmin();
+  const rounds = 40;
+  const v = await freshVariant(45, 0);
+  const today = stockLib.todayVN();
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: 4 * rounds, reason: 'import', expiresOn: stockLib.addDays(today, 30), batchCode: 'TC-112' }).expect(200);
+  const batch = (await batchesOf(admin, v.id))[0];
+  for (let i = 0; i < rounds; i += 1) {
+    const [order, disposed] = await Promise.all([
+      request(app).post('/api/orders').send({ customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod' }),
+      admin.post(`/api/admin/batches/${batch.id}/dispose`).send({ qty: 1, reason: 'damaged' })
+    ]);
+    assert.deepEqual([order.status, disposed.status], [201, 200], `lần ${i + 1}: ${order.body.error || ''} / ${disposed.body.error || ''}`);
+  }
+  assert.equal(await stockOf(v.id), 2 * rounds);
+  assert.equal((await batchesOf(admin, v.id))[0].qtyLeft, 2 * rounds);
+  await admin.post('/api/admin/batches/99999999/dispose').send({ qty: 1, reason: 'damaged' }).expect(404);
+});
+
+test('TC-113 món thuộc danh mục đã ẩn không đặt được, kho không đổi; hiện lại danh mục thì đặt được', async () => {
+  const v = await freshVariant(46, 5);
+  const [{ category_id: categoryId }] = await db.query('SELECT p.category_id FROM products p JOIN product_variants v ON v.product_id = p.id WHERE v.id = ?', [v.id]);
+  const body = { customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod' };
+  await db.query('UPDATE categories SET is_active = 0 WHERE id = ?', [categoryId]);
+  try {
+    const res = await request(app).post('/api/orders').send(body).expect(409);
+    assert.match(res.body.error, /ngừng bán/);
+    assert.equal(await stockOf(v.id), 5);
+  } finally {
+    await db.query('UPDATE categories SET is_active = 1 WHERE id = ?', [categoryId]);
+  }
+  await request(app).post('/api/orders').send(body).expect(201);
+  // Quy cách không tồn tại vẫn báo ngừng bán, không lỗi 500
+  await request(app).post('/api/orders').send({ ...body, items: [{ variantId: 99999999, quantity: 1 }] }).expect(409);
+});

@@ -12,7 +12,7 @@
 }
 
 /* ---------- Ảnh ---------- */
-.pd-media { position: sticky; top: 132px; }
+.pd-media { position: sticky; top: calc(var(--header-h, 118px) + 14px); }
 .pd-image {
   position: relative;
   aspect-ratio: 1 / 1;

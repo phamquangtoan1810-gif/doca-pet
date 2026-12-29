@@ -147,7 +147,7 @@
 .tracking-form button { white-space: nowrap; padding: 12px 22px; }
 
 /* Đơn đã đặt trên máy này (trang tra cứu) */
-.local-orders { margin-top: var(--sp-7); scroll-margin-top: 140px; }
+.local-orders { margin-top: var(--sp-7); }
 .local-orders-head {
   display: flex;
   flex-wrap: wrap;

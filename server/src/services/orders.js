@@ -42,6 +42,11 @@ const PAYMENT_STATUS_LABELS = { unpaid: 'Chưa thanh toán', paid: 'Đã thanh t
 
 const MAX_LINES = 50;
 const MAX_QTY_PER_LINE = 99;
+const MAX_ADDRESS = 255; // độ dài cột orders.address
+// Khóa chống gửi trùng do trình duyệt sinh cho mỗi lần đặt (UUID hoặc chuỗi ngẫu nhiên)
+const REQUEST_KEY_RE = /^[A-Za-z0-9_-]{16,64}$/;
+// Cách thanh toán phải chờ cửa hàng nhận được tiền
+const TRANSFER_METHODS = ['vietqr', 'bank'];
 
 /** Mã đơn dạng DC241215-4821 (ngày đặt + 4 số ngẫu nhiên) */
 function generateOrderCode(now = new Date()) {
@@ -64,6 +69,12 @@ function parseOrderInput(body) {
     v.optionalText(customer.district, 'Quận/huyện', { max: 80 }),
     v.optionalText(customer.city, 'Tỉnh/thành phố', { max: 80 })
   ].filter(Boolean).join(', ');
+  if (address.length > MAX_ADDRESS) {
+    throw new HttpError(400, `Địa chỉ giao hàng quá dài (tối đa ${MAX_ADDRESS} ký tự tính cả phường/xã và tỉnh/thành).`);
+  }
+
+  const requestKey = body.requestKey == null || body.requestKey === '' ? null : String(body.requestKey);
+  if (requestKey && !REQUEST_KEY_RE.test(requestKey)) throw new HttpError(400, 'Mã lần đặt hàng không hợp lệ.');
 
   if (!Array.isArray(body.items) || body.items.length === 0) throw new HttpError(400, 'Giỏ hàng đang trống.');
   if (body.items.length > MAX_LINES) throw new HttpError(400, `Mỗi đơn tối đa ${MAX_LINES} dòng sản phẩm.`);
@@ -74,9 +85,17 @@ function parseOrderInput(body) {
     const variantId = v.requireInt(item.variantId, 'Mã biến thể', { min: 1 });
     const quantity = v.requireInt(item.quantity, 'Số lượng', { min: 1, max: MAX_QTY_PER_LINE });
     const subscription = Boolean(item.subscription);
+    // Đơn giá khách đang thấy (không bắt buộc): chỉ dùng để phát hiện giá đã đổi, tiền vẫn tính theo CSDL
+    const expectedUnitPrice = item.expectedUnitPrice == null || item.expectedUnitPrice === ''
+      ? null : v.requireInt(item.expectedUnitPrice, 'Đơn giá', { min: 0 });
     const key = `${variantId}|${subscription}`;
     const prev = lineMap.get(key);
-    lineMap.set(key, { variantId, subscription, quantity: (prev ? prev.quantity : 0) + quantity });
+    lineMap.set(key, {
+      variantId,
+      subscription,
+      expectedUnitPrice: prev ? prev.expectedUnitPrice : expectedUnitPrice,
+      quantity: (prev ? prev.quantity : 0) + quantity
+    });
   }
 
   const shippingMethod = v.oneOf(body.shippingMethod || 'standard', 'Phương thức giao hàng', Object.keys(pricing.SHOP_RULES.shippingMethods));
@@ -94,29 +113,108 @@ function parseOrderInput(body) {
     shippingMethod,
     paymentMethod: v.oneOf(body.paymentMethod || 'cod', 'Phương thức thanh toán', Object.keys(PAYMENT_LABELS)),
     voucherCode: body.voucherCode ? String(body.voucherCode).trim().toUpperCase().slice(0, 30) : null,
+    requestKey,
+    // Tổng tiền khách đang thấy (không bắt buộc): chỉ để phát hiện tổng đã đổi, tiền vẫn tính theo CSDL
+    expectedTotal: body.expectedTotal == null || body.expectedTotal === ''
+      ? null : v.requireInt(body.expectedTotal, 'Tổng tiền', { min: 0 }),
     lines: [...lineMap.values()]
   };
 }
 
 /**
+ * Dấu vân tay nội dung một lần đặt: người nhận, SĐT, email, địa chỉ, ghi chú, cách giao, cách thanh toán,
+ * mã giảm giá và các dòng hàng (không tính đơn giá và tổng tiền khách thấy, vì tiền do máy chủ tính).
+ */
+function requestHash(input) {
+  const lines = input.lines
+    .map((l) => [l.variantId, l.subscription ? 1 : 0, l.quantity])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const data = [input.name, input.phone, input.email, input.address, input.deliveryNote,
+    input.shippingMethod, input.paymentMethod, input.voucherCode, lines];
+  return crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex');
+}
+
+/**
  * Tạo đơn trong MỘT transaction:
- *  1. Khóa các dòng biến thể (SELECT ... FOR UPDATE) để hai người đặt cùng lúc không trừ kho âm.
- *  2. Kiểm tra còn bán, còn đủ hàng.
- *  3. Tính tiền bằng giá trong CSDL (không dùng giá trình duyệt gửi).
- *  4. Kiểm tra voucher, tạo đơn, chi tiết đơn, trừ kho, ghi nhật ký kho và lịch sử trạng thái.
+ *  1. Ghi dòng đơn (kèm requestKey) trước tiên: lần gửi trùng khóa tới cùng lúc phải chờ ở khóa duy nhất
+ *     cho tới khi lần đầu xong, nên không đụng tới kho hay mã giảm giá.
+ *  2. Khóa các dòng biến thể (SELECT ... FOR UPDATE) để hai người đặt cùng lúc không trừ kho âm.
+ *  3. Kiểm tra còn bán, còn đủ hàng.
+ *  4. Tính tiền bằng giá trong CSDL (không dùng giá trình duyệt gửi).
+ *  5. Kiểm tra voucher, ghi tiền vào đơn, chi tiết đơn, trừ kho, ghi nhật ký kho và lịch sử trạng thái.
+ * Gửi lại cùng requestKey (bấm hai lần, mạng chập chờn) với cùng nội dung thì trả về đơn đã tạo, kèm duplicate = true.
+ * Cùng khóa nhưng nội dung đã đổi thì báo 409 ORDER_ALREADY_PLACED kèm mã đơn trước, không tạo đơn mới.
  */
 async function createOrder(body, user) {
   const input = parseOrderInput(body);
+  input.requestHash = input.requestKey ? requestHash(input) : null;
 
+  const findByKey = async () => {
+    const rows = await db.query('SELECT order_code, request_hash FROM orders WHERE request_key = ?', [input.requestKey]);
+    if (!rows.length) return null;
+    if (rows[0].request_hash !== input.requestHash) {
+      // Chỉ trả mã đơn: người gửi đúng khóa này là người đã đặt đơn trước, xem chi tiết vẫn phải tra bằng mã + SĐT
+      throw new HttpError(409,
+        `Lần bấm đặt hàng trước đã tạo đơn ${rows[0].order_code} với thông tin cũ. Đơn với thông tin mới chưa được tạo.`,
+        { code: 'ORDER_ALREADY_PLACED', orderCode: rows[0].order_code });
+    }
+    return { ...(await getOrderByCode(rows[0].order_code)), duplicate: true };
+  };
+  if (input.requestKey) {
+    const existing = await findByKey();
+    if (existing) return existing;
+  }
+
+  try {
+    return await insertOrder(input, user);
+  } catch (err) {
+    // Hai lần gửi cùng khóa tới gần như cùng lúc: lần sau chờ ở khóa duy nhất của orders.request_key, lần đầu
+    // commit thì nó nhận ER_DUP_ENTRY (giao dịch của nó đã hoàn tác, chưa đụng kho hay mã giảm giá)
+    if (input.requestKey && err.code === 'ER_DUP_ENTRY' && /request_key/.test(err.message)) {
+      const existing = await findByKey();
+      if (existing) return existing;
+    }
+    throw err;
+  }
+}
+
+async function insertOrder(input, user) {
   return db.withTransaction(async (tx) => {
+    // Mã đơn ngẫu nhiên, thử lại nếu trùng (rất hiếm)
+    let orderCode = null;
+    for (let attempt = 0; attempt < 5 && !orderCode; attempt += 1) {
+      const candidate = generateOrderCode();
+      const exists = await tx.query('SELECT id FROM orders WHERE order_code = ?', [candidate]);
+      if (!exists.length) orderCode = candidate;
+    }
+    if (!orderCode) throw new HttpError(500, 'Không tạo được mã đơn, vui lòng thử lại.');
+
+    // Ghi dòng đơn trước (tiền ghi sau khi tính xong, cùng giao dịch nên nơi khác không thấy số 0).
+    // Lần gửi trùng requestKey tới cùng lúc sẽ chờ ở đây rồi nhận ER_DUP_ENTRY khi lần đầu commit.
+    const result = await tx.query(
+      `INSERT INTO orders (order_code, request_key, request_hash, user_id, customer_name, phone, customer_email, address,
+         delivery_note, shipping_method, payment_method, subtotal, total)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)`,
+      [orderCode, input.requestKey, input.requestHash, user ? user.id : null, input.name, input.phone, input.email,
+        input.address, input.deliveryNote, input.shippingMethod, input.paymentMethod]
+    );
+    const orderId = result.insertId;
+
     const variantIds = [...new Set(input.lines.map((l) => l.variantId))];
     const variantRows = await tx.query(
-      `SELECT v.id, v.label, v.price, v.cost_price, v.stock, v.is_active, p.id AS product_id, p.code, p.name, p.is_active AS product_active
+      `SELECT v.id, v.label, v.price, v.cost_price, v.stock, v.is_active, p.id AS product_id, p.code, p.name,
+         p.is_active AS product_active, p.category_id
        FROM product_variants v JOIN products p ON p.id = v.product_id
        WHERE v.id IN (?) FOR UPDATE`,
       [variantIds]
     );
     const variants = new Map(variantRows.map((r) => [r.id, r]));
+
+    // Danh mục của các món: đọc bằng câu riêng, không khóa, để các đơn cùng danh mục không phải chờ nhau
+    const categoryIds = [...new Set(variantRows.map((r) => r.category_id))];
+    const categories = new Map((categoryIds.length
+      ? await tx.query('SELECT id, is_food, is_active FROM categories WHERE id IN (?)', [categoryIds])
+      : []).map((c) => [c.id, c]));
 
     // Tổng số lượng cần cho mỗi biến thể (mua lẻ + định kỳ cộng lại)
     const needed = new Map();
@@ -127,7 +225,8 @@ async function createOrder(body, user) {
     const expired = await stock.expiredQtyByVariant(tx, variantIds, { today, forUpdate: true });
     for (const [variantId, qty] of needed) {
       const row = variants.get(variantId);
-      if (!row || !row.is_active || !row.product_active) {
+      // Ẩn quy cách, sản phẩm hay cả danh mục đều là ngừng bán, giống điều kiện hiện món ở catalog.js
+      if (!row || !row.is_active || !row.product_active || !categories.get(row.category_id).is_active) {
         throw new HttpError(409, 'Có sản phẩm trong giỏ đã ngừng bán. Vui lòng xóa khỏi giỏ và thử lại.');
       }
       const sellable = Math.max(0, row.stock - (expired.get(variantId) || 0));
@@ -136,10 +235,34 @@ async function createOrder(body, user) {
       }
     }
 
+    // Giao định kỳ chỉ có cho đồ ăn (giao diện cũng chỉ hiện lựa chọn này ở món thuộc nhóm đồ ăn).
+    for (const line of input.lines) {
+      const row = variants.get(line.variantId);
+      if (line.subscription && !categories.get(row.category_id).is_food) {
+        throw new HttpError(400, `"${row.name}" không có lựa chọn giao định kỳ. Vui lòng xóa món khỏi giỏ rồi thêm lại.`);
+      }
+    }
+
     const pricedLines = input.lines.map((line) => {
       const row = variants.get(line.variantId);
       return { ...line, row, unitPrice: pricing.unitPriceFor(row.price, line.subscription) };
     });
+
+    // Giá đã đổi so với lúc khách xem: không tạo đơn, trả giá mới để khách xem lại rồi đặt lần nữa
+    const priceChanges = pricedLines
+      .filter((l) => l.expectedUnitPrice != null && l.expectedUnitPrice !== l.unitPrice)
+      .map((l) => ({
+        variantId: l.variantId,
+        subscription: l.subscription,
+        name: l.row.name,
+        label: l.row.label,
+        oldPrice: l.expectedUnitPrice,
+        newPrice: l.unitPrice
+      }));
+    if (priceChanges.length) {
+      throw new HttpError(409, 'Giá một số sản phẩm đã thay đổi. Vui lòng xem lại tổng tiền rồi bấm đặt hàng lần nữa.',
+        { code: 'PRICE_CHANGED', priceChanges });
+    }
     const subtotal = pricedLines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
 
     let voucher = null;
@@ -151,25 +274,30 @@ async function createOrder(body, user) {
     }
 
     const totals = pricing.computeTotals(pricedLines, voucher, input.shippingMethod);
-
-    // Mã đơn ngẫu nhiên, thử lại nếu trùng (rất hiếm)
-    let orderCode = null;
-    for (let attempt = 0; attempt < 5 && !orderCode; attempt += 1) {
-      const candidate = generateOrderCode();
-      const exists = await tx.query('SELECT id FROM orders WHERE order_code = ?', [candidate]);
-      if (!exists.length) orderCode = candidate;
+    // Tổng khác số khách đang thấy (mã giảm giá vừa bị sửa, phí giao đổi...): không tạo đơn, báo tổng mới
+    // để khách xem lại rồi đặt lần nữa
+    if (input.expectedTotal != null && input.expectedTotal !== totals.total) {
+      throw new HttpError(409, 'Tổng tiền đã thay đổi. Vui lòng xem lại rồi bấm đặt hàng lần nữa.', {
+        code: 'TOTAL_CHANGED',
+        oldTotal: input.expectedTotal,
+        newTotal: totals.total,
+        discount: totals.discount,
+        shippingFee: totals.shippingFee,
+        voucher: voucher ? {
+          code: voucher.code,
+          discountType: voucher.discount_type,
+          discountValue: voucher.discount_value,
+          minSubtotal: voucher.min_subtotal,
+          maxDiscount: voucher.max_discount
+        } : null
+      });
     }
-    if (!orderCode) throw new HttpError(500, 'Không tạo được mã đơn, vui lòng thử lại.');
-
-    const result = await tx.query(
-      `INSERT INTO orders (order_code, user_id, customer_name, phone, customer_email, address, delivery_note,
-         shipping_method, payment_method, voucher_code, subtotal, discount, shipping_fee, total)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [orderCode, user ? user.id : null, input.name, input.phone, input.email, input.address, input.deliveryNote,
-        totals.shippingMethod, input.paymentMethod, voucher ? voucher.code : null,
-        totals.subtotal, totals.discount, totals.shippingFee, totals.total]
+    await tx.query(
+      `UPDATE orders SET shipping_method = ?, voucher_code = ?, subtotal = ?, discount = ?, shipping_fee = ?, total = ?
+       WHERE id = ?`,
+      [totals.shippingMethod, voucher ? voucher.code : null, totals.subtotal, totals.discount, totals.shippingFee,
+        totals.total, orderId]
     );
-    const orderId = result.insertId;
 
     for (const line of pricedLines) {
       await tx.query(
@@ -265,14 +393,19 @@ async function listOrdersForUser(userId) {
  * Đổi trạng thái đơn theo đúng quy trình. Hủy đơn thì hoàn lại tồn kho và lượt dùng voucher.
  * @param {string} code mã đơn
  * @param {string} toStatus trạng thái mới
- * @param {{ userId?: number, note?: string }} opts
+ * @param {{ userId?: number, note?: string, onlyFrom?: string[], onlyFromMessage?: string }} opts
+ *   onlyFrom: chỉ đổi khi đơn đang ở một trong các trạng thái này. Kiểm tra SAU khi đã khóa dòng đơn,
+ *   nên khách hủy đúng lúc nhân viên xác nhận thì chỉ một bên thành công.
  */
-async function changeStatus(code, toStatus, { userId = null, note = null } = {}) {
+async function changeStatus(code, toStatus, { userId = null, note = null, onlyFrom = null, onlyFromMessage = null } = {}) {
   v.oneOf(toStatus, 'Trạng thái', Object.keys(STATUS_LABELS));
   const updated = await db.withTransaction(async (tx) => {
     const rows = await tx.query('SELECT * FROM orders WHERE order_code = ? FOR UPDATE', [code]);
     if (!rows.length) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
     const order = rows[0];
+    if (onlyFrom && !onlyFrom.includes(order.status)) {
+      throw new HttpError(409, onlyFromMessage || `Đơn đang ở trạng thái "${STATUS_LABELS[order.status]}".`);
+    }
     if (!NEXT_STATUSES[order.status].includes(toStatus)) {
       throw new HttpError(409, `Không thể chuyển đơn từ "${STATUS_LABELS[order.status]}" sang "${STATUS_LABELS[toStatus]}".`);
     }
@@ -281,7 +414,8 @@ async function changeStatus(code, toStatus, { userId = null, note = null } = {})
 
     if (toStatus === 'completed' && order.payment_method === 'cod') {
       // Giao COD thành công nghĩa là shipper đã thu tiền
-      await tx.query("UPDATE orders SET payment_status = 'paid' WHERE id = ?", [order.id]);
+      // (đơn đã ghi hoàn tiền thì giữ nguyên, không xóa dấu lần hoàn đó)
+      await tx.query("UPDATE orders SET payment_status = 'paid' WHERE id = ? AND payment_status = 'unpaid'", [order.id]);
     }
 
     if (toStatus === 'cancelled') {
@@ -315,6 +449,16 @@ async function changeStatus(code, toStatus, { userId = null, note = null } = {})
   return updated;
 }
 
+/** Trong các mã đơn đưa vào, những đơn thanh toán chuyển khoản mà cửa hàng chưa ghi nhận đã nhận tiền */
+async function unpaidTransferCodes(codes) {
+  if (!codes.length) return [];
+  const rows = await db.query(
+    `SELECT order_code FROM orders WHERE order_code IN (?) AND payment_method IN (?) AND payment_status = 'unpaid' ORDER BY id`,
+    [codes, TRANSFER_METHODS]
+  );
+  return rows.map((r) => r.order_code);
+}
+
 module.exports = {
   STATUS_LABELS,
   NEXT_STATUSES,
@@ -326,5 +470,6 @@ module.exports = {
   getOrderByCode,
   listOrdersForUser,
   changeStatus,
+  unpaidTransferCodes,
   toOrderDto
 };

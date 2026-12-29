@@ -27,6 +27,7 @@
           if (!res.ok) {
             var err = new Error((data && data.error) || 'Có lỗi xảy ra (mã ' + res.status + '). Vui lòng thử lại.');
             err.status = res.status;
+            err.data = data; // trường thêm của máy chủ, vd { code: 'PRICE_CHANGED', priceChanges: [...] }
             throw err;
           }
           return data;

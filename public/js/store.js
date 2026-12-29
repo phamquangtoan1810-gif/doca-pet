@@ -98,7 +98,9 @@
     return {
       promoCode: meta.promoCode ? String(meta.promoCode) : '',
       promo: meta.promo || null, // quy tắc voucher máy chủ trả về: { discountType, discountValue, minSubtotal, maxDiscount }
-      deliveryNote: meta.deliveryNote ? String(meta.deliveryNote) : ''
+      deliveryNote: meta.deliveryNote ? String(meta.deliveryNote) : '',
+      // Khóa của lần đặt đang dở: gửi lại (bấm hai lần, mạng chập chờn) vẫn dùng khóa cũ để máy chủ không tạo đơn thứ hai
+      orderKey: meta.orderKey ? String(meta.orderKey) : ''
     };
   }
 
@@ -331,15 +333,37 @@
     saveOrders(orders);
   }
 
+  function newOrderKey() {
+    if (global.crypto && typeof global.crypto.randomUUID === 'function') return global.crypto.randomUUID();
+    var s = '';
+    for (var i = 0; i < 4; i++) s += Math.random().toString(36).slice(2, 10);
+    return (Date.now().toString(36) + s).slice(0, 40);
+  }
+
+  /** Cập nhật đơn giá trong giỏ theo giá mới máy chủ báo (khách xem lại tổng tiền rồi đặt lần nữa) */
+  function applyPriceChanges(changes) {
+    var cart = getCart();
+    (changes || []).forEach(function (c) {
+      cart.forEach(function (it) {
+        if (String(it.variantId) === String(c.variantId) && Boolean(it.subscription) === Boolean(c.subscription)) {
+          it.unitPrice = c.newPrice;
+        }
+      });
+    });
+    saveCart(cart);
+  }
+
   /**
    * Gửi đơn lên máy chủ.
-   * @param {{ name, phone, email?, address, district?, city?, deliveryNote?, paymentMethod, shippingMethod? }} info
-   * @returns {Promise<{ ok: boolean, order?: object, message?: string }>}
+   * @param {{ name, phone, email?, address, district?, city?, deliveryNote?, paymentMethod, shippingMethod?, expectedTotal? }} info
+   *   expectedTotal: tổng tiền khách đang thấy; khác tổng máy chủ tính thì máy chủ báo lại, không tạo đơn
+   * @returns {Promise<{ ok: boolean, order?: object, message?: string, priceChanges?: object[], totalChange?: object, placedOrderCode?: string }>}
    */
   function placeOrder(info) {
     var cart = getCart();
     if (!cart.length) return Promise.resolve({ ok: false, message: 'Giỏ hàng đang trống.' });
     var meta = getMeta();
+    var orderKey = meta.orderKey || saveMeta({ orderKey: newOrderKey() }).orderKey;
 
     var body = {
       customer: {
@@ -354,9 +378,17 @@
       paymentMethod: info.paymentMethod,
       shippingMethod: info.shippingMethod || defaultShipping(),
       voucherCode: meta.promoCode || undefined,
-      // Chỉ gửi mã biến thể và số lượng; giá do máy chủ tự lấy từ CSDL
+      requestKey: orderKey,
+      expectedTotal: info.expectedTotal,
+      // Tiền do máy chủ tự tính từ CSDL. expectedUnitPrice là đơn giá khách đang thấy, chỉ để máy chủ
+      // báo lại khi giá đã đổi thay vì âm thầm tạo đơn theo giá mới
       items: cart.map(function (it) {
-        return { variantId: it.variantId, quantity: it.quantity, subscription: Boolean(it.subscription) };
+        return {
+          variantId: it.variantId,
+          quantity: it.quantity,
+          subscription: Boolean(it.subscription),
+          expectedUnitPrice: typeof it.unitPrice === 'number' ? it.unitPrice : undefined
+        };
       })
     };
 
@@ -364,10 +396,30 @@
       function (order) {
         rememberOrder(order);
         clearCart();
-        saveMeta({ deliveryNote: '', promoCode: '', promo: null });
+        saveMeta({ deliveryNote: '', promoCode: '', promo: null, orderKey: '' });
         return { ok: true, order: order };
       },
       function (err) {
+        var data = err.data || {};
+        if (data.code === 'PRICE_CHANGED') {
+          applyPriceChanges(data.priceChanges);
+          return { ok: false, message: err.message, priceChanges: data.priceChanges };
+        }
+        if (data.code === 'TOTAL_CHANGED') {
+          // Lấy lại mã giảm giá và phí giao đang áp dụng để tổng trên màn hình khớp với máy chủ
+          if (data.voucher) saveMeta({ promoCode: data.voucher.code, promo: data.voucher });
+          var changed = { ok: false, message: err.message, totalChange: data };
+          return Api.get('/api/config').then(
+            function (config) { CONFIG = config; return changed; },
+            function () { return changed; }
+          );
+        }
+        if (data.code === 'ORDER_ALREADY_PLACED') {
+          // Lần bấm trước đã tạo đơn (phản hồi bị mất) nhưng khách đã sửa giỏ hoặc thông tin: giữ giỏ,
+          // bỏ khóa cũ để lần bấm sau là một đơn mới do khách chủ động đặt
+          saveMeta({ orderKey: '' });
+          return { ok: false, message: err.message, placedOrderCode: data.orderCode };
+        }
         return { ok: false, message: err.message };
       }
     );

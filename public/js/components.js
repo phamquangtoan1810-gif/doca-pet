@@ -136,6 +136,14 @@ const DocaComponents = {
   },
 
   // ==================== HEADER ====================
+  /** Ghi chiều cao thanh đầu trang vào --header-h: CSS dùng để các phần dính và đích của link # không bị thanh che */
+  _trackHeaderHeight() {
+    const header = document.querySelector('.doca-header');
+    const update = () => document.documentElement.style.setProperty('--header-h', Math.round(header.getBoundingClientRect().height) + 'px');
+    update();
+    if (window.ResizeObserver) new ResizeObserver(update).observe(header);
+  },
+
   renderHeader(activePage = '') {
     const target = document.getElementById('app-header');
     if (!target) return;
@@ -149,6 +157,7 @@ const DocaComponents = {
             <a href="/collections.html" class="header-back">${this.icon('arrow-left', 'icon-sm')}<span>Tiếp tục mua</span></a>
           </div>
         </header>`;
+      this._trackHeaderHeight();
       return;
     }
 
@@ -232,6 +241,7 @@ const DocaComponents = {
         </nav>
       </div>`;
 
+    this._trackHeaderHeight();
     this._bindHeader();
     this._loadNavCategories();
     this.ensureCartDrawer();

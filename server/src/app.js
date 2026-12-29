@@ -70,8 +70,11 @@ function createApp() {
     if (err.type === 'entity.parse.failed') {
       return res.status(400).json({ error: 'Dữ liệu gửi lên không đúng định dạng JSON.' });
     }
+    if (err.type === 'entity.too.large') {
+      return res.status(413).json({ error: 'Dữ liệu gửi lên quá lớn.' });
+    }
     if (err instanceof HttpError) {
-      return res.status(err.status).json({ error: err.message });
+      return res.status(err.status).json({ ...(err.extra || {}), error: err.message });
     }
     // Lỗi không lường trước: ghi log đầy đủ ở server, chỉ báo chung chung cho người dùng
     if (!config.isTest) console.error(err);
