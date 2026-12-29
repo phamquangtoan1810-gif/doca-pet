@@ -150,9 +150,13 @@ function parseBatchInput(body, today = todayVN()) {
 
 /** Hủy một phần hoặc toàn bộ lô. Trả tồn kho mới của quy cách. */
 async function disposeBatch(tx, batchId, { qty, reason, note, userId }) {
+  // Khóa quy cách trước rồi mới khóa lô, cùng thứ tự với lúc đặt hàng, để hai bên không khóa chéo nhau (deadlock).
+  // Đọc trước không khóa để biết lô thuộc quy cách nào (quy cách của lô không bao giờ đổi).
+  const [found] = await tx.query('SELECT variant_id FROM stock_batches WHERE id = ?', [batchId]);
+  if (!found) throw new HttpError(404, 'Không tìm thấy lô hàng.');
+  const [variant] = await tx.query('SELECT stock, cost_price FROM product_variants WHERE id = ? FOR UPDATE', [found.variant_id]);
   const [batch] = await tx.query('SELECT * FROM stock_batches WHERE id = ? FOR UPDATE', [batchId]);
-  if (!batch) throw new HttpError(404, 'Không tìm thấy lô hàng.');
-  const [variant] = await tx.query('SELECT stock, cost_price FROM product_variants WHERE id = ? FOR UPDATE', [batch.variant_id]);
+  if (!variant || !batch) throw new HttpError(404, 'Không tìm thấy lô hàng.');
   if (qty > batch.qty_left) throw new HttpError(400, `Lô này chỉ còn ${batch.qty_left}, không hủy ${qty} được.`);
   const next = variant.stock - qty;
   await tx.query('UPDATE stock_batches SET qty_left = qty_left - ? WHERE id = ?', [qty, batchId]);

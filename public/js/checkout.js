@@ -260,6 +260,8 @@ document.addEventListener('DOMContentLoaded', () => {
           link.textContent = `Xem đơn ${code}`;
           errorBox.appendChild(link);
         } else {
+          // Câu "Đã áp dụng mã..." cũ có thể ghi mức giảm không còn đúng
+          if (result.totalChanged && Store.getMeta().promoCode) setPromoMessage(true, `Mã ${Store.getMeta().promoCode} đã được cập nhật mức giảm mới.`);
           showError(result.message || 'Chưa gửi được đơn. Vui lòng thử lại.');
         }
         errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });

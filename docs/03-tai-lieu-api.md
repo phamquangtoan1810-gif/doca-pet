@@ -71,7 +71,7 @@ Cần đăng nhập. Mọi lệnh trả về cả danh sách sau khi thay đổi
 
 | Phương thức | Đường dẫn | Ghi chú |
 |---|---|---|
-| POST | `/orders` | Đặt hàng. Không bắt buộc đăng nhập; nếu đã đăng nhập thì đơn gắn với tài khoản. Trả 201 khi tạo đơn mới, 200 khi gửi lại cùng `requestKey` với cùng nội dung (trả đơn đã tạo, không gửi thư lần nữa). Tạo xong, nếu đã cấu hình email thì máy chủ gửi thư báo đơn mới tới `ORDER_NOTIFY_EMAILS` (chạy nền, gửi lỗi không ảnh hưởng kết quả trả về) |
+| POST | `/orders` | Đặt hàng. Không bắt buộc đăng nhập; nếu đã đăng nhập thì đơn gắn với tài khoản. Trả 201 khi tạo đơn mới, 200 khi gửi lại cùng `requestKey` với cùng nội dung (trả đơn đã tạo, không gửi thư lần nữa). Có gửi `expectedTotal` (tổng tiền khách đang thấy) mà khác tổng máy chủ tính, ví dụ mã giảm giá vừa bị sửa, thì trả 409 `{ code: "TOTAL_CHANGED", oldTotal, newTotal, voucher }`, không tạo đơn (TC-111). Tạo xong, nếu đã cấu hình email thì máy chủ gửi thư báo đơn mới tới `ORDER_NOTIFY_EMAILS` (chạy nền, gửi lỗi không ảnh hưởng kết quả trả về) |
 | GET | `/orders/me` | Đơn của tài khoản đang đăng nhập |
 | GET | `/orders/lookup?code=&phone=` | Tra cứu, phải đúng cả mã đơn và SĐT |
 | POST | `/orders/:code/cancel` | Body `{ phone }`. Chỉ hủy được khi đơn đang "Chờ xác nhận"; điều kiện này được kiểm tra sau khi khóa dòng đơn, nên hủy đúng lúc nhân viên xác nhận thì một bên nhận 409 |
@@ -140,7 +140,7 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | GET | `/admin/orders/:code` | staff | Chi tiết + `nextStatuses` (các trạng thái được phép chuyển) |
 | PATCH | `/admin/orders/:code/status` | staff | `{ status, note, confirmUnpaid? }`. Chuyển đơn chuyển khoản (`vietqr`, `bank`) chưa ghi nhận đã nhận tiền sang `shipping` thì trả 409 `{ code: "UNPAID_TRANSFER", orders: [...] }`; gửi lại với `confirmUnpaid: true` để vẫn chuyển (TC-102) |
 | POST | `/admin/orders/bulk-status` | staff | `{ codes, status, note?, confirmUnpaid? }`. Đổi trạng thái nhiều đơn, trả `{ updated, failed }`; không cho hủy hàng loạt. Có đơn chuyển khoản chưa nhận tiền mà chuyển sang `shipping` thì trả 409 `UNPAID_TRANSFER` như trên, chưa đổi đơn nào |
-| PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded }` |
+| PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded, refundAmount?, refundReason? }`. `refunded` chỉ quản trị viên, cần `refundAmount` và `refundReason`, và đơn phải đã thu tiền (chưa thu thì 409). Đơn COD đã hủy không chuyển sang `paid` được (409); đơn chuyển khoản đã hủy thì được (TC-109, TC-110) |
 | GET | `/admin/customers` | staff | `{ members, guests }` — khách có tài khoản và khách vãng lai (gộp theo SĐT) |
 | GET | `/admin/customers/:id` | staff | Thông tin + các đơn |
 | GET, POST, PUT | `/admin/vouchers[/:id]` | admin | |
