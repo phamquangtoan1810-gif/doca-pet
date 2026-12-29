@@ -35,23 +35,31 @@ async function loadUser(req, res, next) {
   req.user = null;
   const token = req.cookies && req.cookies[config.jwt.cookieName];
   if (!token) return next();
+  let payload;
   try {
-    const payload = jwt.verify(token, config.jwt.secret);
-    const rows = await db.query(
+    payload = jwt.verify(token, config.jwt.secret);
+  } catch (err) {
+    // Token sai chữ ký hoặc hết hạn: coi như chưa đăng nhập
+    clearSession(res);
+    return next();
+  }
+  let rows;
+  try {
+    rows = await db.query(
       'SELECT id, full_name, email, phone, address, role, is_active, password_changed_at FROM users WHERE id = ?',
       [payload.sub]
     );
-    const u = rows[0];
-    // Phiên tạo trước lần đổi mật khẩu gần nhất thì hết hiệu lực (đổi mật khẩu = đăng xuất máy khác)
-    const changed = u && u.password_changed_at ? Math.floor(new Date(u.password_changed_at).getTime() / 1000) : 0;
-    if (u && u.is_active && !(payload.iat < changed)) {
-      delete u.password_changed_at;
-      req.user = u;
-    } else {
-      clearSession(res);
-    }
   } catch (err) {
-    // Token sai chữ ký hoặc hết hạn: coi như chưa đăng nhập
+    // Lỗi CSDL (mất kết nối...) không có nghĩa phiên sai: giữ cookie, báo lỗi máy chủ để khách thử lại
+    return next(err);
+  }
+  const u = rows[0];
+  // Phiên tạo trước lần đổi mật khẩu gần nhất thì hết hiệu lực (đổi mật khẩu = đăng xuất máy khác)
+  const changed = u && u.password_changed_at ? Math.floor(new Date(u.password_changed_at).getTime() / 1000) : 0;
+  if (u && u.is_active && !(payload.iat < changed)) {
+    delete u.password_changed_at;
+    req.user = u;
+  } else {
     clearSession(res);
   }
   next();

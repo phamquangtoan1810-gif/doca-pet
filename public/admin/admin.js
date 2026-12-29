@@ -18,6 +18,16 @@
       );
     }
   });
+  // Trong cùng một mục còn có tab, bộ lọc, hộp thoại: mỗi vùng hiển thị (slot) chỉ nhận kết quả của lần tải
+  // gần nhất. Ví dụ đang tải bảng tồn kho thì bấm sang tab Lô: bảng tồn kho về sau không được vẽ đè lên tab Lô.
+  const slotGen = {};
+  function latest(slot, promise) {
+    const gen = (slotGen[slot] = (slotGen[slot] || 0) + 1);
+    return promise.then(
+      (res) => (gen === slotGen[slot] ? res : never()),
+      (err) => { if (gen !== slotGen[slot]) return never(); throw err; }
+    );
+  }
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
@@ -80,13 +90,40 @@
     flashTimer = setTimeout(() => { el.hidden = true; }, ok ? 3000 : 7000);
   }
 
+  // Mỗi lần mở hộp thoại từ trạng thái đóng là một "phiên" mới; đóng hộp thoại cũng kết thúc phiên
+  let dialogSession = 0;
   function openDialog(title, html) {
     $('#admDialogTitle').textContent = title;
     dialogBody.innerHTML = html;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) { dialogSession += 1; dialog.showModal(); }
     return dialogBody;
   }
   function closeDialog() { if (dialog.open) dialog.close(); }
+  // Đóng hộp thoại (nút X, Esc, hay đóng bằng mã) thì nội dung đang tải cho nó về muộn không mở lại hộp thoại
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    dialogSession += 1;
+    slotGen.dialog = (slotGen.dialog || 0) + 1;
+  });
+
+  /**
+   * Ghi lại chỗ người dùng đứng lúc bấm lưu (mục và phiên hộp thoại). Yêu cầu lưu về muộn thì vẫn báo kết quả,
+   * nhưng chỉ đóng hộp thoại / vẽ lại khi người dùng còn ở đúng chỗ đó, không đè lên chỗ họ đã chuyển sang.
+   */
+  function here() {
+    const route = routeGen;
+    const session = dialogSession;
+    const inSection = () => route === routeGen;
+    return {
+      inSection,
+      inDialog: () => inSection() && session === dialogSession && dialog.open
+    };
+  }
+  /** Sau khi lưu: đóng hộp thoại đã bấm lưu (nếu còn mở) và vẽ lại mục (nếu còn ở mục đó) */
+  function afterSave(spot, { close = false, refresh = null } = {}) {
+    if (close && spot.inDialog()) closeDialog();
+    if (refresh && spot.inSection()) refresh();
+  }
   $('#admDialogClose').addEventListener('click', closeDialog);
 
   /** Đọc form theo thuộc tính name; checkbox thành true/false */
@@ -114,6 +151,7 @@
       (res) => { if (button) button.disabled = false; return res; },
       (err) => {
         if (button) button.disabled = false;
+        if (err.cancelled) throw err; // người dùng đã bấm Hủy ở câu hỏi xác nhận
         if (err.status === 401) { DocaAuth.redirectToLogin(); }
         if (errorTarget) {
           errorTarget.textContent = err.message;
@@ -126,6 +164,20 @@
     );
   }
   const swallow = () => {};
+
+  /**
+   * Gửi đổi trạng thái; nếu máy chủ hỏi lại vì đơn chuyển khoản chưa ghi nhận đã nhận tiền (UNPAID_TRANSFER)
+   * thì hiện câu hỏi, nhân viên đồng ý mới gửi lại với confirmUnpaid. Không đồng ý thì dừng, không báo lỗi.
+   */
+  function sendWithUnpaidCheck(send) {
+    return send(false).catch((err) => {
+      if (!(err.data && err.data.code === 'UNPAID_TRANSFER')) throw err;
+      if (confirm(err.message)) return send(true);
+      const stop = new Error('');
+      stop.cancelled = true;
+      throw stop;
+    });
+  }
 
   function loadingBox() {
     content.innerHTML = '<div class="adm-empty">Đang tải...</div>';
@@ -153,7 +205,7 @@
     $('#statDays').addEventListener('change', (e) => { dashboardState.days = Number(e.target.value); renderDashboard(); });
 
     loadingBox();
-    api.get('/api/admin/stats', { days: dashboardState.days }).then((s) => {
+    latest('main', api.get('/api/admin/stats', { days: dashboardState.days })).then((s) => {
       updateNavCounts(s);
       // Điền đủ từng ngày (ngày không có đơn = 0) để biểu đồ không bị dồn cột
       const byDay = {};
@@ -336,7 +388,7 @@
     };
 
     if (isAdmin()) loadProfit();
-    api.get('/api/admin/reports/revenue', { from: reportState.from, to: reportState.to }).then((r) => {
+    latest('main', api.get('/api/admin/reports/revenue', { from: reportState.from, to: reportState.to })).then((r) => {
       const s = r.summary;
       const activeDays = r.daily.filter((d) => d.orders > 0);
       const period = r.from === r.to ? dayLabel(r.from) : `${dayLabel(r.from)} – ${dayLabel(r.to)} (${r.days} ngày)`;
@@ -388,7 +440,7 @@
   }
 
   function loadProfit() {
-    api.get('/api/admin/reports/profit', { from: reportState.from, to: reportState.to }).then((r) => {
+    latest('profit', api.get('/api/admin/reports/profit', { from: reportState.from, to: reportState.to })).then((r) => {
       const s = r.summary;
       const box = $('#profitBody');
       if (!box) return;
@@ -442,7 +494,7 @@
     actions.innerHTML = '';
     if (!moneyState.from) { moneyState.from = vnDay(-29); moneyState.to = vnDay(); }
     loadingBox();
-    api.get('/api/admin/reconcile', { from: moneyState.from, to: moneyState.to }).then((r) => {
+    latest('main', api.get('/api/admin/reconcile', { from: moneyState.from, to: moneyState.to })).then((r) => {
       const valid = new Set(r.codPending.map((o) => o.orderId));
       moneyState.selected.forEach((c) => { if (!valid.has(c)) moneyState.selected.delete(c); });
       const overdue = r.transfers.filter((t) => t.overdue);
@@ -525,11 +577,12 @@
         e.preventDefault();
         const codes = [...moneyState.selected];
         if (codes.length > 50) { flash(false, 'Mỗi lần ghi nhận tối đa 50 đơn.'); return; }
+        const spot = here();
         busy(form.querySelector('[type=submit]'), api.post('/api/admin/reconcile/cod', { codes, note: form.elements.note.value.trim() })).then((res) => {
           moneyState.selected.clear();
           flash(res.failed.length === 0, `Đã ghi nhận ${res.updated.length} đơn, ${vnd(res.amount)}.` +
             (res.failed.length ? ' Không ghi được: ' + res.failed.map((f) => f.orderId + ' (' + f.error + ')').join(', ') : ''));
-          renderMoney();
+          afterSave(spot, { refresh: renderMoney });
         }, swallow);
       });
       $('#moneyRange').addEventListener('submit', (e) => {
@@ -544,8 +597,9 @@
         if (open) { e.preventDefault(); openOrder(open.dataset.openOrder); return; }
         const un = e.target.closest('[data-unsettle]');
         if (un && confirm(`Bỏ ghi nhận tiền COD của đơn ${un.dataset.unsettle}? Đơn sẽ quay lại danh sách chờ nhận tiền.`)) {
+          const spot = here();
           busy(un, api.del('/api/admin/reconcile/cod/' + encodeURIComponent(un.dataset.unsettle)))
-            .then((res) => { flash(true, res.message); renderMoney(); }, swallow);
+            .then((res) => { flash(true, res.message); afterSave(spot, { refresh: renderMoney }); }, swallow);
         }
       };
     }, errorBox);
@@ -604,7 +658,7 @@
     const box = $('#orderList');
     if (!box) return;
     const seq = ++orderListSeq;
-    api.get('/api/admin/orders', { status: ordersState.status, q: ordersState.q, page: ordersState.page, pageSize: 20 }).then((res) => {
+    latest('orderList', api.get('/api/admin/orders', { status: ordersState.status, q: ordersState.q, page: ordersState.page, pageSize: 20 })).then((res) => {
       if (seq !== orderListSeq) return; // đã có lần tìm mới hơn
       const pages = Math.max(1, Math.ceil(res.total / res.pageSize));
       box.innerHTML = table(
@@ -678,7 +732,7 @@
     const codes = [...ordersState.selected];
     const label = ORDER_STATUSES.find((x) => x[0] === status)[1];
     if (!codes.length || !confirm(`Chuyển ${codes.length} đơn sang "${label}"?`)) return;
-    busy(button, window.DocaApi.post('/api/admin/orders/bulk-status', { codes, status })).then((res) => {
+    busy(button, sendWithUnpaidCheck((ok) => window.DocaApi.post('/api/admin/orders/bulk-status', { codes, status, confirmUnpaid: ok || undefined }))).then((res) => {
       let msg = `Đã chuyển ${res.updated.length} đơn sang "${res.statusLabel}".`;
       if (res.failed.length) msg += ` ${res.failed.length} đơn không chuyển được (vẫn đang chọn): ` + res.failed.map((f) => `${f.orderId}: ${f.error}`).join(' ');
       flash(!res.failed.length, msg);
@@ -690,7 +744,7 @@
 
   function openOrder(code) {
     openDialog('Đơn ' + code, '<div class="adm-empty">Đang tải...</div>');
-    api.get('/api/admin/orders/' + encodeURIComponent(code)).then(renderOrderDetail, (err) => {
+    latest('dialog', api.get('/api/admin/orders/' + encodeURIComponent(code))).then(renderOrderDetail, (err) => {
       dialogBody.innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`;
     });
   }
@@ -764,8 +818,14 @@
     $$('[data-next]', dialogBody).forEach((btn) => btn.addEventListener('click', () => {
       const next = btn.dataset.next;
       if (next === 'cancelled' && !confirm('Hủy đơn này? Hàng sẽ được cộng lại vào kho.')) return;
-      busy(btn, api.patch(`/api/admin/orders/${encodeURIComponent(o.orderId)}/status`, { status: next, note: $('#statusNote').value }))
-        .then(() => { flash(true, 'Đã cập nhật trạng thái đơn ' + o.orderId); openOrder(o.orderId); loadOrderList(); checkNewOrders(); }, swallow);
+      const spot = here();
+      busy(btn, sendWithUnpaidCheck((ok) => api.patch(`/api/admin/orders/${encodeURIComponent(o.orderId)}/status`, { status: next, note: $('#statusNote').value, confirmUnpaid: ok || undefined })))
+        .then(() => {
+          flash(true, 'Đã cập nhật trạng thái đơn ' + o.orderId);
+          if (spot.inDialog()) openOrder(o.orderId);
+          afterSave(spot, { refresh: loadOrderList });
+          checkNewOrders();
+        }, swallow);
     }));
     $('#printOne').addEventListener('click', () => openPrint([o.orderId]));
     const syncRefund = () => { $('#refundFields').hidden = $('#payStatus').value !== 'refunded'; };
@@ -779,8 +839,13 @@
         if (!Number.isInteger(body.refundAmount) || body.refundAmount < 1 || body.refundAmount > o.finalTotal) { flash(false, `Số tiền hoàn phải từ 1đ đến ${vnd(o.finalTotal)}.`); return; }
         if (body.refundReason.length < 3) { flash(false, 'Ghi lý do hoàn tiền (ít nhất 3 ký tự).'); return; }
       }
+      const spot = here();
       busy(e.target, api.patch(`/api/admin/orders/${encodeURIComponent(o.orderId)}/payment`, body))
-        .then((res) => { flash(true, res.message); openOrder(o.orderId); loadOrderList(); }, swallow);
+        .then((res) => {
+          flash(true, res.message);
+          if (spot.inDialog()) openOrder(o.orderId);
+          afterSave(spot, { refresh: loadOrderList });
+        }, swallow);
     });
   }
 
@@ -907,7 +972,7 @@
     actions.innerHTML = '<button type="button" class="btn primary" id="newProduct">+ Thêm sản phẩm</button>';
     $('#newProduct').addEventListener('click', () => productForm(null));
     loadingBox();
-    Promise.all([api.get('/api/admin/products'), api.get('/api/admin/categories')]).then(([list, cats]) => {
+    latest('main', Promise.all([api.get('/api/admin/products'), api.get('/api/admin/categories')])).then(([list, cats]) => {
       productsState.list = list;
       productsState.categories = cats;
       content.innerHTML = `
@@ -957,8 +1022,9 @@
       const tg = e.target.closest('[data-toggle]');
       if (tg) {
         const activate = tg.dataset.active !== '1';
+        const spot = here();
         busy(tg, api.patch(`/api/admin/products/${tg.dataset.toggle}/active`, { isActive: activate }))
-          .then((res) => { flash(true, res.message); renderProducts(); }, swallow);
+          .then((res) => { flash(true, res.message); afterSave(spot, { refresh: renderProducts }); }, swallow);
       }
     };
   }
@@ -1014,8 +1080,9 @@
       errEl.hidden = true;
       const btn = e.submitter || $('button[type="submit"]', e.target);
       if (p) {
+        const spot = here();
         busy(btn, api.put('/api/admin/products/' + p.dbId, data), errEl)
-          .then((res) => { flash(true, res.message); refreshProductsKeepDialog(p.dbId); }, swallow);
+          .then((res) => { flash(true, res.message); refreshProductsKeepDialog(p.dbId, spot); }, swallow);
       } else {
         data.variants = $$('#newVariants tbody tr').map((tr) => ({
           label: $('[data-f="label"]', tr).value.trim(),
@@ -1024,8 +1091,9 @@
           compareAtPrice: $('[data-f="compareAtPrice"]', tr).value,
           stock: $('[data-f="stock"]', tr).value
         })).filter((v) => v.label || v.price);
+        const spot = here();
         busy(btn, api.post('/api/admin/products', data), errEl)
-          .then((res) => { closeDialog(); flash(true, 'Đã tạo sản phẩm ' + res.code); renderProducts(); }, swallow);
+          .then((res) => { flash(true, 'Đã tạo sản phẩm ' + res.code); afterSave(spot, { close: true, refresh: renderProducts }); }, swallow);
       }
     });
 
@@ -1078,8 +1146,9 @@
         compareAtPrice: $('[data-f="compareAtPrice"]', tr).value,
         isActive: $('[data-f="isActive"]', tr).checked
       };
+      const spot = here();
       busy(btn, api.put('/api/admin/variants/' + tr.dataset.variant, body))
-        .then((res) => { flash(true, res.message); refreshProductsKeepDialog(p.dbId); }, swallow);
+        .then((res) => { flash(true, res.message); refreshProductsKeepDialog(p.dbId, spot); }, swallow);
     }));
     const addBtn = $('[data-add-variant]', dialogBody);
     addBtn.addEventListener('click', () => {
@@ -1091,18 +1160,21 @@
         compareAtPrice: $('[data-f="compareAtPrice"]', tr).value,
         stock: $('[data-f="stock"]', tr).value
       };
+      const spot = here();
       busy(addBtn, api.post(`/api/admin/products/${p.dbId}/variants`, body))
-        .then(() => { flash(true, 'Đã thêm quy cách ' + body.label); refreshProductsKeepDialog(p.dbId); }, swallow);
+        .then(() => { flash(true, 'Đã thêm quy cách ' + body.label); refreshProductsKeepDialog(p.dbId, spot); }, swallow);
     });
   }
 
-  // Tải lại danh sách rồi mở lại đúng sản phẩm đang sửa (để thấy giá mới)
-  function refreshProductsKeepDialog(dbId) {
+  // Tải lại danh sách rồi mở lại đúng sản phẩm đang sửa (để thấy giá mới). Chỉ mở lại khi hộp thoại của sản phẩm
+  // đó vẫn đang mở: người dùng đã đóng và mở sản phẩm khác thì không thay mất biểu mẫu họ đang nhập.
+  function refreshProductsKeepDialog(dbId, spot) {
     api.get('/api/admin/products').then((list) => {
+      if (!spot.inSection()) return;
       productsState.list = list;
       if ($('#prodTable')) drawProductTable();
       const p = list.find((x) => x.dbId === dbId);
-      if (p && dialog.open) productForm(p);
+      if (p && spot.inDialog()) productForm(p);
     }, (err) => flash(false, err.message));
   }
 
@@ -1125,6 +1197,12 @@
       inventoryState.tab = b.dataset.tab;
       renderInventory();
     });
+    loadInventoryTab();
+  }
+
+  /** Tải lại tab Kho đang mở */
+  function loadInventoryTab() {
+    if (!$('#invBody')) return;
     ({ stock: loadStock, batches: loadBatches, disposals: loadDisposals, logs: loadLogs })[inventoryState.tab]();
   }
 
@@ -1134,7 +1212,7 @@
   }
 
   function loadStock() {
-    api.get('/api/admin/inventory').then((data) => {
+    latest('main', api.get('/api/admin/inventory')).then((data) => {
       inventoryState.data = data;
       $('#invBody').innerHTML = `
         <div class="adm-filters">
@@ -1249,10 +1327,11 @@
       const body = { change: kind === 'dispose' ? -n : n, reason: kind, note: form.elements.note.value.trim() };
       if (kind === 'import') Object.assign(body, { expiresOn: form.elements.expiresOn.value, producedOn: form.elements.producedOn.value, batchCode: form.elements.batchCode.value.trim(), unitCost: form.elements.unitCost.value });
       if (kind === 'dispose') body.disposeReason = form.elements.disposeReason.value;
+      const spot = here();
       busy(form.querySelector('[type=submit]'), api.post(`/api/admin/variants/${item.variantId}/stock`, body), err).then((res) => {
-        closeDialog();
         flash(true, 'Đã cập nhật. Tồn kho mới: ' + res.stock);
-        loadStock();
+        // Tải lại tab đang mở (người dùng có thể đã sang tab Lô trong lúc chờ), không mặc định bảng tồn kho
+        afterSave(spot, { close: true, refresh: loadInventoryTab });
         checkNewOrders();
       }, swallow);
     });
@@ -1261,14 +1340,23 @@
     if (costForm) {
       costForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        const spot = here();
         busy(costForm.querySelector('[type=submit]'), api.patch(`/api/admin/variants/${item.variantId}/cost`, { costPrice: costForm.elements.costPrice.value }))
-          .then((res) => { flash(true, res.message); item.costPrice = res.costPrice; drawStock(); }, swallow);
+          .then((res) => {
+            flash(true, res.message);
+            item.costPrice = res.costPrice;
+            if (spot.inSection() && $('#invTable')) drawStock();
+          }, swallow);
       });
     }
 
-    api.get('/api/admin/batches', { variantId: item.variantId }).then((res) => {
-      $('#variantBatches').innerHTML = batchTable(res.items, { compact: true });
-    }, (err) => { $('#variantBatches').innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`; });
+    latest('dialog', api.get('/api/admin/batches', { variantId: item.variantId })).then((res) => {
+      const box = $('#variantBatches');
+      if (box) box.innerHTML = batchTable(res.items, { compact: true });
+    }, (err) => {
+      const box = $('#variantBatches');
+      if (box) box.innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`;
+    });
     $('#variantBatches').onclick = batchTableClick;
   }
 
@@ -1302,7 +1390,7 @@
 
   function openBatch(id, focusDispose) {
     openDialog('Lô hàng', '<div class="adm-empty">Đang tải...</div>');
-    api.get('/api/admin/batches/' + id).then((b) => {
+    latest('dialog', api.get('/api/admin/batches/' + id)).then((b) => {
       const reasons = b.reasons;
       const [cls, label] = EXPIRY_BADGE[b.state];
       openDialog(`Lô ${b.batchCode || '#' + b.id} · ${b.productName} – ${b.label}`, `
@@ -1335,12 +1423,12 @@
         const qty = Number(form.elements.qty.value);
         if (!Number.isInteger(qty) || qty < 1 || qty > b.qtyLeft) { flash(false, `Nhập số lượng từ 1 đến ${b.qtyLeft}.`); return; }
         if (!confirm(`Ghi hủy ${qty} sản phẩm của lô này? Tồn kho sẽ giảm ${qty}.`)) return;
+        const spot = here();
         busy(form.querySelector('[type=submit]'), api.post(`/api/admin/batches/${b.id}/dispose`, {
           qty, reason: form.elements.reason.value, note: form.elements.note.value.trim()
         })).then((res) => {
           flash(true, res.message + ' Tồn kho mới: ' + res.stock);
-          closeDialog();
-          renderInventory();
+          afterSave(spot, { close: true, refresh: loadInventoryTab });
           checkNewOrders();
         }, swallow);
       });
@@ -1348,7 +1436,7 @@
   }
 
   function loadBatches() {
-    api.get('/api/admin/batches', { state: inventoryState.batchState }).then((res) => {
+    latest('main', api.get('/api/admin/batches', { state: inventoryState.batchState })).then((res) => {
       const filters = [['all', 'Tất cả lô còn hàng'], ['expired', 'Quá hạn'], ['soon', `Hết hạn trong ${res.warnDays} ngày`]];
       $('#invBody').innerHTML = `
         <div class="adm-tabs adm-tabs-sub" id="batchFilter">
@@ -1371,7 +1459,7 @@
       inventoryState.disposalTo = vnDay(0);
       inventoryState.disposalFrom = vnDay(-29);
     }
-    api.get('/api/admin/disposals', { from: inventoryState.disposalFrom, to: inventoryState.disposalTo }).then((res) => {
+    latest('main', api.get('/api/admin/disposals', { from: inventoryState.disposalFrom, to: inventoryState.disposalTo })).then((res) => {
       $('#invBody').innerHTML = `
         <form class="adm-filters adm-report-range" id="disposalRange">
           <label>Từ ngày <input type="date" name="from" value="${esc(res.from)}" required></label>
@@ -1406,7 +1494,7 @@
   }
 
   function loadLogs() {
-    api.get('/api/admin/inventory/logs').then((logs) => {
+    latest('main', api.get('/api/admin/inventory/logs')).then((logs) => {
       $('#invBody').innerHTML = `<p class="muted">200 thay đổi gần nhất</p>` + table(
         ['Thời gian', 'Sản phẩm', 'Quy cách', ['Thay đổi', 'num'], ['Tồn sau', 'num'], 'Lý do', 'Lô', 'Đơn', 'Người làm', 'Ghi chú'],
         logs.map((l) => `
@@ -1432,7 +1520,7 @@
     actions.innerHTML = '<button type="button" class="btn primary" id="newCat">+ Thêm danh mục</button>';
     $('#newCat').addEventListener('click', () => categoryForm(null));
     loadingBox();
-    api.get('/api/admin/categories').then((cats) => {
+    latest('main', api.get('/api/admin/categories')).then((cats) => {
       content.innerHTML = `<p class="muted">Danh mục bị ẩn thì toàn bộ sản phẩm trong đó cũng ẩn khỏi trang bán hàng.</p>` + table(
         [['Thứ tự', 'num'], 'Tên', 'Slug', 'Loại', 'Nhóm', ['Số SP đang bán', 'num'], 'Trạng thái', ''],
         cats.map((c) => `
@@ -1478,8 +1566,9 @@
       e.preventDefault();
       const data = readForm(e.target);
       const req = c ? api.put('/api/admin/categories/' + c.id, data) : api.post('/api/admin/categories', data);
+      const spot = here();
       busy($('button[type="submit"]', e.target), req, $('#catError'))
-        .then(() => { closeDialog(); flash(true, 'Đã lưu danh mục.'); renderCategories(); }, swallow);
+        .then(() => { flash(true, 'Đã lưu danh mục.'); afterSave(spot, { close: true, refresh: renderCategories }); }, swallow);
     });
   }
 
@@ -1489,7 +1578,7 @@
   function renderCustomers() {
     actions.innerHTML = '';
     loadingBox();
-    api.get('/api/admin/customers').then((data) => {
+    latest('main', api.get('/api/admin/customers')).then((data) => {
       content.innerHTML = `
         <div class="adm-tabs" id="custTabs">
           <button type="button" data-tab="members" class="${customersState.tab === 'members' ? 'is-active' : ''}">Có tài khoản (${data.members.length})</button>
@@ -1540,7 +1629,7 @@
 
   function openCustomer(id) {
     openDialog('Khách hàng', '<div class="adm-empty">Đang tải...</div>');
-    api.get('/api/admin/customers/' + id).then((c) => {
+    latest('dialog', api.get('/api/admin/customers/' + id)).then((c) => {
       openDialog(c.fullName, `
         <dl class="adm-kv">
           <dt>Email</dt><dd>${esc(c.email)}</dd>
@@ -1564,7 +1653,7 @@
     actions.innerHTML = '<button type="button" class="btn primary" id="newVoucher">+ Tạo mã</button>';
     $('#newVoucher').addEventListener('click', () => voucherForm(null));
     loadingBox();
-    api.get('/api/admin/vouchers').then((list) => {
+    latest('main', api.get('/api/admin/vouchers')).then((list) => {
       const now = Date.now();
       content.innerHTML = table(
         ['Mã', 'Mô tả', 'Mức giảm', ['Đơn tối thiểu', 'num'], ['Đã dùng', 'num'], 'Thời hạn', 'Trạng thái', ''],
@@ -1624,8 +1713,9 @@
       data.startsAt = fromLocalInput(data.startsAt);
       data.endsAt = fromLocalInput(data.endsAt);
       const req = x ? api.put('/api/admin/vouchers/' + x.id, data) : api.post('/api/admin/vouchers', data);
+      const spot = here();
       busy($('button[type="submit"]', e.target), req, $('#voucherError'))
-        .then(() => { closeDialog(); flash(true, 'Đã lưu mã giảm giá.'); renderVouchers(); }, swallow);
+        .then(() => { flash(true, 'Đã lưu mã giảm giá.'); afterSave(spot, { close: true, refresh: renderVouchers }); }, swallow);
     });
   }
 
@@ -1634,7 +1724,7 @@
     actions.innerHTML = '<button type="button" class="btn primary" id="newStaff">+ Tạo tài khoản nhân viên</button>';
     $('#newStaff').addEventListener('click', staffForm);
     loadingBox();
-    api.get('/api/admin/users').then((users) => {
+    latest('main', api.get('/api/admin/users')).then((users) => {
       content.innerHTML = `<p class="muted">Nhân viên: xử lý đơn, sản phẩm, kho, khách hàng, liên hệ. Quản trị viên: thêm danh mục, mã giảm giá và phân quyền.</p>` + table(
         ['Họ tên', 'Email', 'Vai trò', 'Hoạt động', 'Ngày tạo', ''],
         users.map((u) => {
@@ -1654,10 +1744,11 @@
         const btn = e.target.closest('[data-save-user]');
         if (!btn) return;
         const tr = btn.closest('tr');
+        const spot = here();
         busy(btn, api.patch('/api/admin/users/' + tr.dataset.user, {
           role: $('[data-f="role"]', tr).value,
           isActive: $('[data-f="isActive"]', tr).checked
-        })).then((res) => { flash(true, res.message); renderUsers(); }, swallow);
+        })).then((res) => { flash(true, res.message); afterSave(spot, { refresh: renderUsers }); }, swallow);
       };
     }, errorBox);
   }
@@ -1680,8 +1771,9 @@
     $('[data-close]', dialogBody).addEventListener('click', closeDialog);
     $('#staffForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const spot = here();
       busy($('button[type="submit"]', e.target), api.post('/api/admin/users', readForm(e.target)), $('#staffError'))
-        .then(() => { closeDialog(); flash(true, 'Đã tạo tài khoản.'); renderUsers(); }, swallow);
+        .then(() => { flash(true, 'Đã tạo tài khoản.'); afterSave(spot, { close: true, refresh: renderUsers }); }, swallow);
     });
   }
 
@@ -1689,7 +1781,7 @@
   function renderContacts() {
     actions.innerHTML = '';
     loadingBox();
-    api.get('/api/admin/contacts').then((list) => {
+    latest('main', api.get('/api/admin/contacts')).then((list) => {
       content.innerHTML = table(
         ['Thời gian', 'Người gửi', 'Liên hệ', 'Nội dung', 'Trạng thái', ''],
         list.map((m) => `
@@ -1706,8 +1798,9 @@
       content.onclick = (e) => {
         const b = e.target.closest('[data-msg]');
         if (!b) return;
+        const spot = here();
         busy(b, api.patch('/api/admin/contacts/' + b.dataset.msg, { isHandled: b.dataset.handled !== '1' }))
-          .then(() => renderContacts(), swallow);
+          .then(() => afterSave(spot, { refresh: renderContacts }), swallow);
       };
     }, errorBox);
   }
@@ -1724,7 +1817,7 @@
       </select>`;
     $('#dealerStatus').addEventListener('change', (e) => { dealersState.status = e.target.value; renderDealers(); });
     loadingBox();
-    api.get('/api/admin/dealers' + (dealersState.status ? '?status=' + dealersState.status : '')).then((list) => {
+    latest('main', api.get('/api/admin/dealers' + (dealersState.status ? '?status=' + dealersState.status : ''))).then((list) => {
       content.innerHTML = `<p class="muted">Đơn gửi từ trang Đăng ký đại lý. Gọi lại cho khách rồi cập nhật trạng thái và ghi chú để người khác trong nhóm biết.</p>` + table(
         ['Thời gian', 'Cửa hàng', 'Liên hệ', 'Khu vực, loại hình', 'Muốn nhập', 'Trạng thái', ''],
         list.map((d) => `
@@ -1762,8 +1855,13 @@
     $('[data-close]', dialogBody).addEventListener('click', closeDialog);
     $('#dealerForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const spot = here();
       busy($('button[type="submit"]', e.target), api.patch('/api/admin/dealers/' + d.id, readForm(e.target)), $('#dealerError'))
-        .then(() => { closeDialog(); flash(true, 'Đã cập nhật đơn đăng ký.'); renderDealers(); api.get('/api/admin/stats', { days: 1 }).then(updateNavCounts, swallow); }, swallow);
+        .then(() => {
+          flash(true, 'Đã cập nhật đơn đăng ký.');
+          afterSave(spot, { close: true, refresh: renderDealers });
+          window.DocaApi.get('/api/admin/stats', { days: 1 }).then(updateNavCounts, swallow);
+        }, swallow);
     });
   }
 

@@ -6,9 +6,15 @@
 'use strict';
 
 class HttpError extends Error {
-  constructor(status, message) {
+  /**
+   * @param {number} status mã HTTP
+   * @param {string} message thông báo cho người dùng
+   * @param {object} [extra] trường thêm vào JSON trả về, vd { code: 'PRICE_CHANGED', priceChanges: [...] }
+   */
+  constructor(status, message, extra = null) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 

@@ -7,6 +7,39 @@
 
 const state = {};
 
+/**
+ * Giữ phản hồi API trong trang cho tới khi bước kiểm thử thả ra, để tái hiện "phản hồi về muộn" một cách chắc chắn
+ * (không chờ theo thời gian). Giữ ở tầng fetch vì trang quản trị đã chép sẵn các hàm của DocaApi lúc tải.
+ * Bộ đếm pending chỉ giảm sau khi các xử lý nối tiếp (vẽ lại, gọi API tiếp) đã chạy xong.
+ */
+async function holdApi(b, method, pattern) {
+  await b.evaluate(`(() => {
+    const origFetch = window.fetch;
+    const re = new RegExp(${JSON.stringify(pattern)});
+    const net = window.__net = { pending: 0, held: [], restore: () => { window.fetch = origFetch; } };
+    const settle = () => setTimeout(() => { net.pending -= 1; }, 0);
+    window.fetch = function (url, opts) {
+      const u = String(url);
+      if (!u.includes('/api/')) return origFetch.apply(this, arguments);
+      net.pending += 1;
+      const run = () => origFetch(url, opts).then(
+        (res) => res.text().then((text) => ({ ok: res.ok, status: res.status, text: () => { settle(); return Promise.resolve(text); } })),
+        (err) => { settle(); throw err; });
+      const m = ((opts && opts.method) || 'GET').toUpperCase();
+      if (m === ${JSON.stringify(method)} && re.test(u)) return new Promise((resolve, reject) => net.held.push(() => run().then(resolve, reject)));
+      return run();
+    };
+  })()`);
+}
+/** Thả mọi phản hồi đang giữ rồi chờ tới khi trang không còn yêu cầu API nào đang xử lý */
+async function releaseApi(b) {
+  await b.evaluate('window.__net.held.splice(0).forEach((go) => go())');
+  await b.waitFor('window.__net.pending === 0 && window.__net.held.length === 0');
+}
+async function restoreApi(b) {
+  await b.evaluate('window.__net && window.__net.restore()');
+}
+
 async function homepage({ b, check, shot }) {
   await b.go('/index.html', 'trang chủ');
   await check('Trang chủ: danh mục lấy từ CSDL, gợi ý của cửa hàng, một thẻ h1', async () => {
@@ -159,7 +192,7 @@ async function cartAndVoucher({ b, check, shot }) {
   });
 }
 
-async function checkoutAndTracking({ b, check, shot, sleep }) {
+async function checkoutAndTracking({ b, check, shot, sleep, db }) {
   b.expectedFailures.push(/\/api\/orders\/lookup/);
   await check('Thanh toán: cách giao theo cấu hình máy chủ, VietQR chỉ hiện khi có tài khoản ngân hàng', async () => {
     await b.go('/checkout.html', 'thanh toán - cấu hình');
@@ -269,6 +302,91 @@ async function checkoutAndTracking({ b, check, shot, sleep }) {
     if (sent.length !== 1 || !/đã nhận đơn/.test(sent[0].subject)) throw new Error('thư cho khách: ' + JSON.stringify(sent.map((m) => m.subject)));
     await shot('05-theo-doi-don');
     return state.orderCode + ' · ' + await b.evaluate('document.getElementById("resGrandTotal").textContent');
+  });
+  await check('Thanh toán: giá đổi sau khi mở trang thì báo giá mới, không tạo đơn; bấm lại mới đặt', async () => {
+    await b.go('/product.html?id=dp-144', 'chi tiết - giá đổi');
+    await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
+    await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
+    await b.go('/checkout.html', 'thanh toán - giá đổi');
+    await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length === 1 && document.getElementById("custDistrict").options.length > 100');
+    const line = JSON.parse(await b.evaluate('JSON.stringify(DocaStore.getCart()[0])'));
+    const [{ price }] = await db.query('SELECT price FROM product_variants WHERE id = ?', [line.variantId]);
+    const total0 = await b.evaluate('document.getElementById("submitOrderTotal").textContent');
+    await db.query('UPDATE product_variants SET price = ? WHERE id = ?', [price + 7000, line.variantId]);
+    const expected = /\/api\/orders$/;
+    b.expectedFailures.push(expected); // lần gửi đầu được trả 409 có chủ đích
+    try {
+      await b.evaluate(`(() => {
+        document.getElementById("custName").value = "Khách Giá Đổi";
+        document.getElementById("custPhone").value = "0901234568";
+        document.getElementById("custDistrict").value = "Phường Bến Thành";
+        document.getElementById("custAddress").value = "2 Đường Thử";
+        document.querySelector('input[name="payment"][value="cod"]').checked = true;
+        document.getElementById("placeOrderBtn").click();
+      })()`);
+      await b.waitFor('!document.getElementById("checkoutError").hidden && /Giá đã thay đổi/.test(document.getElementById("checkoutError").textContent)', 10000);
+      if (!await b.evaluate('location.pathname.endsWith("checkout.html")')) throw new Error('đã rời trang thanh toán');
+      const [{ n }] = await db.query("SELECT COUNT(*) AS n FROM orders WHERE customer_name = 'Khách Giá Đổi'");
+      if (Number(n) !== 0) throw new Error('vẫn tạo đơn khi giá đổi');
+      const total1 = await b.evaluate('document.getElementById("submitOrderTotal").textContent');
+      if (total1 === total0) throw new Error('tổng tiền chưa cập nhật: ' + total1);
+      await shot('34-thanh-toan-gia-doi');
+      await b.evaluate('document.getElementById("placeOrderBtn").click()');
+      await b.waitFor('location.pathname.endsWith("tracking.html") && document.getElementById("orderResultCard").style.display === "block"', 10000);
+      const [{ subtotal }] = await db.query("SELECT subtotal FROM orders WHERE customer_name = 'Khách Giá Đổi'");
+      if (subtotal !== price + 7000) throw new Error('tạm tính ' + subtotal);
+      return `${total0} → ${total1}, đặt lần hai thành công`;
+    } finally {
+      b.expectedFailures.splice(b.expectedFailures.indexOf(expected), 1);
+      await db.query('UPDATE product_variants SET price = ? WHERE id = ?', [price, line.variantId]);
+    }
+  });
+  await check('Thanh toán: lần bấm trước đã tạo đơn nhưng khách đã sửa thông tin thì báo mã đơn cũ, giữ giỏ; bấm lại mới đặt đơn mới', async () => {
+    await b.go('/product.html?id=dp-144', 'chi tiết - đơn trước');
+    await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
+    await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
+    await b.go('/checkout.html', 'thanh toán - đơn trước');
+    await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length === 1 && document.getElementById("custDistrict").options.length > 100');
+    // Giả lập lần bấm trước: đơn đã tạo với địa chỉ cũ nhưng phản hồi bị mất, khóa vẫn còn trong trình duyệt
+    const key = 'e2e-' + Date.now() + '-truoc-da-tao';
+    const prevCode = await b.evaluate(`(async () => {
+      DocaStore.saveMeta({ orderKey: "${key}" });
+      const line = DocaStore.getCart()[0];
+      const res = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        customer: { name: "Khách Đơn Trước", phone: "0901234569", address: "1 Đường Cũ", district: "Phường Bến Thành", city: "TP. Hồ Chí Minh" },
+        items: [{ variantId: line.variantId, quantity: line.quantity, subscription: Boolean(line.subscription) }],
+        paymentMethod: "cod", requestKey: "${key}" }) });
+      return (await res.json()).orderId;
+    })()`);
+    if (!/^DC/.test(prevCode || '')) throw new Error('không tạo được đơn trước: ' + prevCode);
+    const expected = /\/api\/orders$/;
+    b.expectedFailures.push(expected); // lần gửi lại với khóa cũ được trả 409 có chủ đích
+    try {
+      await b.evaluate(`(() => {
+        document.getElementById("custName").value = "Khách Đơn Trước";
+        document.getElementById("custPhone").value = "0901234569";
+        document.getElementById("custDistrict").value = "Phường Bến Thành";
+        document.getElementById("custAddress").value = "9 Đường Mới Sửa";
+        document.querySelector('input[name="payment"][value="cod"]').checked = true;
+        document.getElementById("placeOrderBtn").click();
+      })()`);
+      await b.waitFor('!document.getElementById("checkoutError").hidden && /đã tạo đơn/.test(document.getElementById("checkoutError").textContent)', 10000);
+      const box = JSON.parse(await b.evaluate('JSON.stringify({ text: document.getElementById("checkoutError").textContent, href: (document.querySelector("#checkoutError a") || {}).href || "", cart: DocaStore.getCart().length, key: DocaStore.getMeta().orderKey, page: location.pathname })'));
+      if (!box.page.endsWith('checkout.html')) throw new Error('đã rời trang thanh toán');
+      if (!box.text.includes(prevCode) || !box.href.includes('tracking.html?code=' + prevCode)) throw new Error('thiếu mã hoặc liên kết đơn trước: ' + box.text);
+      if (box.cart !== 1) throw new Error('giỏ hàng bị xóa');
+      if (box.key) throw new Error('khóa cũ chưa được bỏ');
+      const [{ n }] = await db.query("SELECT COUNT(*) AS n FROM orders WHERE customer_name = 'Khách Đơn Trước'");
+      if (Number(n) !== 1) throw new Error('số đơn: ' + n);
+      await shot('35-thanh-toan-don-truoc-da-tao');
+      await b.evaluate('document.getElementById("placeOrderBtn").click()');
+      await b.waitFor('location.pathname.endsWith("tracking.html") && document.getElementById("orderResultCard").style.display === "block"', 10000);
+      const rows = await db.query("SELECT order_code, address FROM orders WHERE customer_name = 'Khách Đơn Trước' ORDER BY id");
+      if (rows.length !== 2 || !/^9 Đường Mới Sửa/.test(rows[1].address)) throw new Error('đơn mới chưa đúng: ' + JSON.stringify(rows));
+      return `báo đơn ${prevCode}, giỏ giữ nguyên; bấm lại tạo đơn ${rows[1].order_code}`;
+    } finally {
+      b.expectedFailures.splice(b.expectedFailures.indexOf(expected), 1);
+    }
   });
   await check('Tra cứu với SĐT sai báo không tìm thấy', async () => {
     await b.go('/tracking.html', 'tra cứu');
@@ -891,7 +1009,7 @@ async function adminPanel({ b, check, shot, sleep, admin }) {
 }
 
 // In phiếu giao, chọn nhiều đơn đổi trạng thái, báo đơn mới (tiếp nối phiên quản trị của adminPanel)
-async function adminOrderTools({ b, check, shot, sleep }) {
+async function adminOrderTools({ b, check, shot, sleep, db }) {
   const newOrder = (name) => b.evaluate(`(async () => {
     const prods = await DocaApi.get("/api/products");
     const v = prods.products[0].variants[0];
@@ -953,11 +1071,138 @@ async function adminOrderTools({ b, check, shot, sleep }) {
     await shot('18-phieu-giao-hang', { fullPage: true });
     return r.codes.join(', ') + ' · thu hộ ' + r.cod.join(', ');
   });
+  await check('Đơn chuyển khoản chưa nhận tiền: chuyển sang "Đang giao" thì hỏi lại, đồng ý mới chuyển', async () => {
+    await b.go('/admin/?tai-lai=2#orders', 'quản trị - chuyển khoản');
+    await b.waitFor('!document.getElementById("admShell").hidden');
+    const code = await b.evaluate(`(async () => {
+      const prods = await DocaApi.get("/api/products");
+      const v = prods.products[0].variants[0];
+      const o = await DocaApi.post("/api/orders", { customer: { name: "Khách Chuyển Khoản", phone: "0907000222", address: "6 Đường Thử", district: "Phường Bến Thành", city: "TP. Hồ Chí Minh" }, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: "bank" });
+      for (const status of ["confirmed", "preparing"]) await DocaApi.patch("/api/admin/orders/" + o.orderId + "/status", { status });
+      return o.orderId;
+    })()`);
+    const expected = /\/api\/admin\/orders\/[^/]+\/status$/;
+    b.expectedFailures.push(expected);
+    try {
+      // Lần đầu bấm Hủy ở câu hỏi: đơn giữ nguyên; lần hai đồng ý: đơn chuyển sang Đang giao
+      await b.evaluate(`window.__asked = []; window.__answer = false; window.confirm = (m) => { window.__asked.push(m); return window.__answer; }`);
+      await b.evaluate(`location.hash = "#dashboard"`);
+      await sleep(200);
+      await b.evaluate(`location.hash = "#orders"`);
+      await b.waitFor(`!!document.querySelector('#orderList [data-order="${code}"]')`);
+      await b.evaluate(`document.querySelector('#orderList [data-order="${code}"] td:nth-child(2)').click()`);
+      await b.waitFor('!!document.querySelector("#admDialog [data-next=shipping]")');
+      await b.evaluate('document.querySelector("#admDialog [data-next=shipping]").click()');
+      await b.waitFor('window.__asked.length === 1');
+      await sleep(300);
+      const [{ status: s1 }] = await db.query('SELECT status FROM orders WHERE order_code = ?', [code]);
+      if (s1 !== 'preparing') throw new Error('bấm Hủy mà đơn vẫn đổi: ' + s1);
+      if (!/chưa ghi nhận đã nhận tiền/.test(await b.evaluate('window.__asked[0]'))) throw new Error('câu hỏi: ' + await b.evaluate('window.__asked[0]'));
+      await b.evaluate('window.__answer = true; document.querySelector("#admDialog [data-next=shipping]").click()');
+      await b.waitFor('/Đã cập nhật trạng thái đơn/.test(document.getElementById("admFlash").textContent)');
+      const [{ status: s2 }] = await db.query('SELECT status FROM orders WHERE order_code = ?', [code]);
+      if (s2 !== 'shipping') throw new Error('sau khi đồng ý: ' + s2);
+      return code + ': hỏi lại, Hủy thì giữ nguyên, đồng ý thì chuyển Đang giao';
+    } finally {
+      b.expectedFailures.splice(b.expectedFailures.indexOf(expected), 1);
+    }
+  });
 }
 
 // Kho: nhập lô có hạn dùng, xem lô sắp hết hạn, ghi hủy hàng, báo cáo hàng hủy
 async function adminInventoryBatches({ b, check, shot }) {
   const soon = new Date(Date.now() + 7 * 3600000 + 3 * 86400000).toISOString().slice(0, 10);
+  await check('Sản phẩm: lưu sản phẩm A về muộn sau khi đã mở sản phẩm B thì không thay mất biểu mẫu B đang nhập', async () => {
+    await b.go('/admin/#products', 'sản phẩm - lưu muộn');
+    await b.waitFor('document.querySelectorAll("#prodTable [data-edit]").length >= 2');
+    await holdApi(b, 'PUT', '/api/admin/products/\\d+$');
+    try {
+      const a = await b.evaluate('document.querySelectorAll("#prodTable [data-edit]")[0].dataset.edit');
+      await b.evaluate('document.querySelectorAll("#prodTable [data-edit]")[0].click()');
+      await b.waitFor('!!document.getElementById("productForm")');
+      await b.evaluate('document.querySelector("#productForm [type=submit]").click()');
+      await b.waitFor('window.__net.held.length === 1');
+      await b.evaluate('document.getElementById("admDialogClose").click()');
+      const bId = await b.evaluate('document.querySelectorAll("#prodTable [data-edit]")[1].dataset.edit');
+      await b.evaluate('document.querySelectorAll("#prodTable [data-edit]")[1].click()');
+      await b.waitFor('!!document.getElementById("productForm") && document.getElementById("admDialog").open');
+      const titleB = await b.evaluate('document.getElementById("admDialogTitle").textContent');
+      await b.evaluate('document.querySelector("#productForm [name=name]").value = "Tên đang gõ dở E2E"');
+      await releaseApi(b);
+      const st = JSON.parse(await b.evaluate(`JSON.stringify({
+        open: document.getElementById("admDialog").open,
+        title: document.getElementById("admDialogTitle").textContent,
+        name: (document.querySelector("#productForm [name=name]") || {}).value,
+        flashOk: document.getElementById("admFlash").classList.contains("ok"),
+        flash: document.getElementById("admFlash").textContent
+      })`));
+      if (!st.flashOk) throw new Error('lưu sản phẩm A không thành công: ' + st.flash);
+      if (!st.open || st.title !== titleB || st.name !== 'Tên đang gõ dở E2E') {
+        throw new Error(`biểu mẫu B bị thay (A=${a}, B=${bId}): ` + JSON.stringify(st));
+      }
+      await b.evaluate('document.getElementById("admDialogClose").click()');
+      return `lưu ${a} xong, biểu mẫu ${bId} còn nguyên; báo: ${st.flash}`;
+    } finally {
+      await restoreApi(b);
+    }
+  });
+  await check('Kho: bảng tồn kho về muộn sau khi đã chuyển sang tab Lô thì không vẽ đè lên tab Lô', async () => {
+    await b.go('/admin/#inventory', 'kho - tải muộn');
+    await b.waitFor('!!document.querySelector("#invTable [data-stock]")');
+    await holdApi(b, 'GET', '/api/admin/inventory$');
+    try {
+      // Bấm lại tab Tồn kho (bắt đầu tải, bị giữ), rồi chuyển ngay sang tab Lô
+      await b.evaluate('document.querySelector("#invTabs [data-tab=stock]").click()');
+      await b.waitFor('window.__net.held.length === 1');
+      await b.evaluate('document.querySelector("#invTabs [data-tab=batches]").click()');
+      await b.waitFor('!!document.getElementById("batchTable")');
+      await releaseApi(b);
+      const state = JSON.parse(await b.evaluate(`JSON.stringify({
+        tab: document.querySelector("#invTabs .is-active").dataset.tab,
+        batchTable: !!document.getElementById("batchTable"),
+        invTable: !!document.getElementById("invTable")
+      })`));
+      if (state.tab !== 'batches' || !state.batchTable || state.invTable) {
+        throw new Error('tab Lô bị bảng tồn kho vẽ đè: ' + JSON.stringify(state));
+      }
+      return 'tab Lô giữ nguyên sau khi bảng tồn kho về muộn';
+    } finally {
+      await restoreApi(b);
+    }
+  });
+  await check('Kho: lưu nhập kho về muộn sau khi đã đóng hộp thoại và sang tab Lô thì vẫn báo kết quả, không vẽ đè tab Lô', async () => {
+    await b.go('/admin/?e2e=luu-muon#inventory', 'kho - lưu muộn');
+    await b.waitFor('!!document.querySelector("#invTable [data-stock]")');
+    await holdApi(b, 'POST', '/api/admin/variants/\\d+/stock$');
+    try {
+      await b.evaluate('document.querySelector("#invTable [data-stock]").click()');
+      await b.waitFor('!!document.getElementById("stockForm")');
+      await b.evaluate(`(() => {
+        const f = document.getElementById("stockForm");
+        f.querySelector('input[name="kind"][value="adjust"]').click();
+        f.elements.qty.value = "1";
+        f.elements.note.value = "E2E lưu về muộn";
+        f.querySelector("[type=submit]").click();
+      })()`);
+      await b.waitFor('window.__net.held.length === 1');
+      await b.evaluate('document.getElementById("admDialogClose").click()');
+      await b.evaluate('document.querySelector("#invTabs [data-tab=batches]").click()');
+      await b.waitFor('!!document.getElementById("batchTable")');
+      await releaseApi(b);
+      const st = JSON.parse(await b.evaluate(`JSON.stringify({
+        tab: document.querySelector("#invTabs .is-active").dataset.tab,
+        batchTable: !!document.getElementById("batchTable"),
+        invTable: !!document.getElementById("invTable"),
+        dialogOpen: document.getElementById("admDialog").open,
+        flash: document.getElementById("admFlash").textContent
+      })`));
+      if (st.tab !== 'batches' || !st.batchTable || st.invTable || st.dialogOpen) throw new Error('vẽ đè sau khi lưu: ' + JSON.stringify(st));
+      if (!/Tồn kho mới/.test(st.flash)) throw new Error('không báo kết quả lưu: ' + st.flash);
+      return 'tab Lô giữ nguyên; báo: ' + st.flash;
+    } finally {
+      await restoreApi(b);
+    }
+  });
   await check('Kho: nhập lô có hạn dùng từ hộp thoại, lô hiện ở tab Lô & hạn dùng là "Sắp hết hạn"', async () => {
     await b.go('/admin/?kho=1#inventory', 'kho - nhập lô');
     await b.waitFor('!!document.querySelector("#invTable [data-stock]")');

@@ -296,6 +296,9 @@ const PERF_INIT = `
   })()`);
 
   async function loginAs(kind) {
+    // Đăng xuất phiên cũ TRƯỚC khi mở trang đăng nhập: còn phiên thì trang đăng nhập tự chuyển sang trang tài khoản,
+    // và các yêu cầu của trang đó nhận 401 khi bị đăng xuất giữa chừng (lỗi giả, tùy thời điểm)
+    await b.evaluate('fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).then(() => true, () => false)');
     await b.go('/login.html', 'đăng nhập ' + kind);
     const cred = kind === 'admin'
       ? { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD }

@@ -3,7 +3,7 @@
 - Địa chỉ gốc khi chạy trên máy: `http://localhost:3000/api`
 - Dữ liệu gửi và nhận ở dạng JSON. Tiền tính bằng đồng (số nguyên).
 - Đăng nhập xong, máy chủ đặt cookie `doca_token` (httpOnly). Trình duyệt tự gửi kèm cookie, không cần thêm header.
-- Lỗi luôn có dạng `{ "error": "Thông báo tiếng Việt" }` kèm mã HTTP:
+- Lỗi luôn có dạng `{ "error": "Thông báo tiếng Việt" }` kèm mã HTTP. Một số lỗi có thêm trường `code` và dữ liệu đi kèm (`PRICE_CHANGED`, `ORDER_ALREADY_PLACED`, `UNPAID_TRANSFER`, xem mục 3 và 5):
 
 | Mã | Ý nghĩa |
 |---|---|
@@ -11,7 +11,8 @@
 | 401 | Chưa đăng nhập hoặc phiên hết hạn |
 | 403 | Đã đăng nhập nhưng không đủ quyền |
 | 404 | Không tìm thấy |
-| 409 | Xung đột: email đã đăng ký, hết hàng, chuyển trạng thái sai quy trình |
+| 409 | Xung đột: email đã đăng ký, hết hàng, chuyển trạng thái sai quy trình, giá đã đổi, lần đặt trước đã tạo đơn với nội dung khác, cần xác nhận đơn chuyển khoản chưa nhận tiền |
+| 413 | Dữ liệu gửi lên quá lớn (quá 100 KB) |
 | 429 | Thử quá nhiều lần, chờ rồi thử lại |
 
 Kiểm thử bằng Postman: tạo request `POST /api/auth/login` trước, Postman sẽ tự lưu cookie cho các request sau cùng địa chỉ.
@@ -70,10 +71,10 @@ Cần đăng nhập. Mọi lệnh trả về cả danh sách sau khi thay đổi
 
 | Phương thức | Đường dẫn | Ghi chú |
 |---|---|---|
-| POST | `/orders` | Đặt hàng. Không bắt buộc đăng nhập; nếu đã đăng nhập thì đơn gắn với tài khoản. Tạo xong, nếu đã cấu hình email thì máy chủ gửi thư báo đơn mới tới `ORDER_NOTIFY_EMAILS` (chạy nền, gửi lỗi không ảnh hưởng kết quả trả về) |
+| POST | `/orders` | Đặt hàng. Không bắt buộc đăng nhập; nếu đã đăng nhập thì đơn gắn với tài khoản. Trả 201 khi tạo đơn mới, 200 khi gửi lại cùng `requestKey` với cùng nội dung (trả đơn đã tạo, không gửi thư lần nữa). Tạo xong, nếu đã cấu hình email thì máy chủ gửi thư báo đơn mới tới `ORDER_NOTIFY_EMAILS` (chạy nền, gửi lỗi không ảnh hưởng kết quả trả về) |
 | GET | `/orders/me` | Đơn của tài khoản đang đăng nhập |
 | GET | `/orders/lookup?code=&phone=` | Tra cứu, phải đúng cả mã đơn và SĐT |
-| POST | `/orders/:code/cancel` | Body `{ phone }`. Chỉ hủy được khi đơn đang "Chờ xác nhận" |
+| POST | `/orders/:code/cancel` | Body `{ phone }`. Chỉ hủy được khi đơn đang "Chờ xác nhận"; điều kiện này được kiểm tra sau khi khóa dòng đơn, nên hủy đúng lúc nhân viên xác nhận thì một bên nhận 409 |
 
 Body đặt hàng:
 
@@ -81,7 +82,8 @@ Body đặt hàng:
 {
   "customer": { "name": "Nguyễn Văn A", "phone": "0908123456", "email": "a@example.com",
                 "address": "12 Lê Lợi", "district": "Phường Bến Thành", "city": "TP. Hồ Chí Minh" },
-  "items": [ { "variantId": 1, "quantity": 2, "subscription": false } ],
+  "items": [ { "variantId": 1, "quantity": 2, "subscription": false, "expectedUnitPrice": 120000 } ],
+  "requestKey": "3f2b6c1e-8d4a-4f7b-9c2e-1a5d7e9b0c34",
   "voucherCode": "DOCA10",
   "shippingMethod": "standard",
   "paymentMethod": "cod",
@@ -89,7 +91,14 @@ Body đặt hàng:
 }
 ```
 
-Trình duyệt **không gửi giá**. Nếu có gửi trường `price` thì máy chủ cũng bỏ qua (kiểm thử TC-20).
+Tiền luôn do máy chủ tính từ CSDL. Nếu có gửi trường `price` thì máy chủ bỏ qua (kiểm thử TC-20).
+
+Các trường thêm ngày 26/12/2026 (đều không bắt buộc, gọi API trực tiếp không gửi thì máy chủ xử lý như trước):
+
+- `items[].expectedUnitPrice`: đơn giá khách đang thấy. Khác đơn giá hiện tại (đã tính giảm giao định kỳ) thì trả 409, không tạo đơn: `{ "error": "...", "code": "PRICE_CHANGED", "priceChanges": [ { "variantId", "subscription", "name", "label", "oldPrice", "newPrice" } ] }`. Trang thanh toán cập nhật giá trong giỏ, khách xem lại rồi bấm đặt lần nữa (TC-105).
+- `requestKey`: khóa ngẫu nhiên 16–64 ký tự (chữ, số, `-`, `_`) cho mỗi lần đặt; gửi lại cùng khóa chỉ tạo một đơn (cột `orders.request_key` duy nhất, TC-103). Khóa sai dạng trả 400. Hai lần gửi cùng khóa tới cùng lúc: lần sau chờ lần đầu xong rồi nhận 200 cùng đơn, kể cả khi kho chỉ còn 1 hoặc mã giảm giá còn 1 lượt (TC-107, TC-108). Cùng khóa nhưng nội dung khác (người nhận, SĐT, email, địa chỉ, ghi chú, cách giao, cách thanh toán, mã giảm giá, các dòng hàng; không tính `expectedUnitPrice`) thì không tạo đơn, trả 409 `{ "error": "...", "code": "ORDER_ALREADY_PLACED", "orderCode": "DC..." }`, chỉ có mã đơn trước, xem chi tiết vẫn phải tra bằng mã đơn và SĐT. Trang thanh toán giữ giỏ, bỏ khóa cũ; khách bấm đặt lần nữa thì là đơn mới (TC-106).
+
+`subscription: true` chỉ nhận với món thuộc nhóm đồ ăn (`categories.is_food`); món khác trả 400 (TC-99). Số điện thoại `+84...` được lưu thành `0...`; tra cứu và hủy đơn so sánh sau khi chuẩn hóa cả hai phía, nên đơn cũ còn lưu `+84` vẫn tra được (TC-100). Địa chỉ ghép (địa chỉ, phường/xã, tỉnh/thành) dài quá 255 ký tự trả 400 (TC-104).
 
 Giới hạn: tối đa 50 dòng, mỗi dòng tối đa 99 sản phẩm. `paymentMethod`: `cod` | `vietqr` | `bank`. `shippingMethod`: `standard` | `express`.
 
@@ -129,7 +138,8 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | POST, PUT | `/admin/categories[/:id]` | admin | `{ slug, name, description, isFood, sortOrder, isActive }` |
 | GET | `/admin/orders?status=&q=&page=&pageSize=` | staff | `q` tìm theo mã đơn, SĐT, tên |
 | GET | `/admin/orders/:code` | staff | Chi tiết + `nextStatuses` (các trạng thái được phép chuyển) |
-| PATCH | `/admin/orders/:code/status` | staff | `{ status, note }` |
+| PATCH | `/admin/orders/:code/status` | staff | `{ status, note, confirmUnpaid? }`. Chuyển đơn chuyển khoản (`vietqr`, `bank`) chưa ghi nhận đã nhận tiền sang `shipping` thì trả 409 `{ code: "UNPAID_TRANSFER", orders: [...] }`; gửi lại với `confirmUnpaid: true` để vẫn chuyển (TC-102) |
+| POST | `/admin/orders/bulk-status` | staff | `{ codes, status, note?, confirmUnpaid? }`. Đổi trạng thái nhiều đơn, trả `{ updated, failed }`; không cho hủy hàng loạt. Có đơn chuyển khoản chưa nhận tiền mà chuyển sang `shipping` thì trả 409 `UNPAID_TRANSFER` như trên, chưa đổi đơn nào |
 | PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded }` |
 | GET | `/admin/customers` | staff | `{ members, guests }` — khách có tài khoản và khách vãng lai (gộp theo SĐT) |
 | GET | `/admin/customers/:id` | staff | Thông tin + các đơn |

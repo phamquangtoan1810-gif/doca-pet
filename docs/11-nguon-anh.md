@@ -4,6 +4,17 @@
 
 Ảnh gốc do chủ cửa hàng gửi ngày 25/12/2026, lấy từ trang Facebook DOCA PET PLUS, lưu ở `docs/anh-san-pham-goc/` (73 ảnh). 50 ảnh được cắt quanh món hàng, đưa về khung vuông 800×800 (phần thừa lấp bằng nền mờ của chính ảnh), nén JPEG, lưu ở `public/assets/products/` (khoảng 3,9 MB). Với ảnh quảng cáo "12.12 Siêu Sale", chỉ giữ phần ảnh chụp món hàng, bỏ dòng chữ khuyến mãi bên dưới. Danh sách ảnh nào ứng với món nào nằm trong `server/database/seed/shop-products.js` (hàm `IMG`). Các ảnh chưa dùng và lý do: xem docs/09 mục 2a.
 
+## Ảnh cửa hàng trong báo cáo thực tập
+
+Hai ảnh dưới đây chỉ dùng trong báo cáo thực tập (Hình 1.1, Hình 1.2), không đưa lên website.
+
+| Ảnh trong báo cáo | Tệp | Ảnh gốc | Xử lý |
+|---|---|---|---|
+| Hình 1.1. Mặt tiền cửa hàng tại 281 Lê Văn Khương, Quận 12 | `docs/images/70-cua-hang-mat-tien.jpg` | `docs/anh-san-pham-goc/ảnh_cửa_hàng.jpg`, ảnh quảng bá của DOCA PET PLUS | Cắt vùng (360, 270)–(1690, 1115) quanh biển hiệu, thu về 1200×762; bỏ băng chữ quảng cáo phía dưới, logo hãng khác và chữ nhỏ trên kính. Ảnh gốc giữ nguyên |
+| Hình 1.2. Quầy kệ bên trong cửa hàng | `docs/images/71-cua-hang-ke-hang.jpg` | `docs/anh-san-pham-goc/475116399_618826030656544_1736270189959133318_n.jpg`, ảnh trên trang Facebook DOCA PET PLUS do cửa hàng gửi ngày 25/12/2026 | Không cắt, chỉ thu về 700×936 |
+
+Biển quảng cáo phía trên mặt tiền trong Hình 1.1 có logo các hãng nhưng ảnh mờ, không đọc rõ tên.
+
 ## Ảnh minh họa của sản phẩm mẫu
 
 Ảnh của 26 sản phẩm mẫu (mã `MAU-...`) là **ảnh minh họa**, không phải ảnh chụp hàng thật. Trang sản phẩm ghi "Ảnh minh họa" trên ảnh và ghi chú "Sản phẩm mẫu". Trước khi bán thật, thay bằng ảnh chụp hàng thật của cửa hàng.

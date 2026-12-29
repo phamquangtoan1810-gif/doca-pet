@@ -247,7 +247,21 @@ document.addEventListener('DOMContentLoaded', () => {
         submitBtn.disabled = false;
         submitBtn.classList.remove('is-loading');
         submitBtn.textContent = 'Đặt hàng';
-        showError(result.message || 'Chưa gửi được đơn. Vui lòng thử lại.');
+        if (result.priceChanges && result.priceChanges.length) {
+          // Giỏ đã được cập nhật theo giá mới (tổng tiền vẽ lại qua sự kiện doca:cart-change); khách xem rồi bấm đặt lần nữa
+          const lines = result.priceChanges.map((c) => `${c.name} (${c.label}): ${fmt(c.oldPrice)} → ${fmt(c.newPrice)}`);
+          showError(`Giá đã thay đổi từ lúc bạn thêm vào giỏ: ${lines.join('; ')}. Tổng tiền bên cạnh đã được cập nhật, vui lòng xem lại rồi bấm "Đặt hàng" để xác nhận.`);
+        } else if (result.placedOrderCode) {
+          // Đơn trước đã tạo với thông tin cũ; giỏ hiện tại giữ nguyên, khách tự quyết có đặt thêm đơn mới hay không
+          const code = result.placedOrderCode;
+          showError(`Lần bấm "Đặt hàng" trước đã tạo đơn ${code} với thông tin trước khi bạn sửa. Đơn với thông tin mới chưa được tạo, giỏ hàng vẫn giữ nguyên. Bạn có thể xem hoặc hủy đơn ${code} ở trang theo dõi đơn (nhập mã đơn và số điện thoại đã dùng); nếu vẫn muốn đặt thêm đơn này, bấm "Đặt hàng" lần nữa. `);
+          const link = document.createElement('a');
+          link.href = `tracking.html?code=${encodeURIComponent(code)}`;
+          link.textContent = `Xem đơn ${code}`;
+          errorBox.appendChild(link);
+        } else {
+          showError(result.message || 'Chưa gửi được đơn. Vui lòng thử lại.');
+        }
         errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }

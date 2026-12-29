@@ -17,6 +17,10 @@ test('số điện thoại Việt Nam', () => {
   assert.equal(v.isValidPhone('12345'), false);
   assert.equal(v.isValidPhone('09081234ab'), false);
   assert.equal(v.isValidPhone(''), false);
+  // +84 và 0 là một số: lưu về dạng 0 để tra cứu bằng cách nào cũng khớp
+  assert.equal(v.normalizePhone('+84 908 123 456'), '0908123456');
+  assert.equal(v.normalizePhone('0908.123.456'), '0908123456');
+  assert.equal(v.normalizePhone('+84908123456'), v.normalizePhone('0908123456'));
 });
 
 test('email', () => {

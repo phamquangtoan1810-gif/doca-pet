@@ -183,6 +183,27 @@ const COLUMNS = [
     table: 'orders',
     column: 'refunded_by',
     ddl: 'ALTER TABLE orders ADD COLUMN refunded_by INT UNSIGNED NULL AFTER refunded_at'
+  },
+  {
+    table: 'orders',
+    column: 'request_key',
+    // Khóa chống gửi trùng do trình duyệt sinh cho mỗi lần đặt (khóa duy nhất ở INDEXES)
+    ddl: 'ALTER TABLE orders ADD COLUMN request_key VARCHAR(64) NULL AFTER order_code'
+  },
+  {
+    table: 'orders',
+    column: 'request_hash',
+    // Dấu vân tay nội dung lần đặt, để phân biệt gửi trùng với đặt lại sau khi sửa giỏ
+    ddl: 'ALTER TABLE orders ADD COLUMN request_hash CHAR(64) NULL AFTER request_key'
+  }
+];
+
+// Chỉ mục thêm sau phiên bản đầu (tách khỏi ADD COLUMN để chạy được trên cả MySQL lẫn TiDB)
+const INDEXES = [
+  {
+    table: 'orders',
+    index: 'uq_orders_request_key',
+    ddl: 'ALTER TABLE orders ADD UNIQUE KEY uq_orders_request_key (request_key)'
   }
 ];
 
@@ -198,7 +219,7 @@ const ENUM_VALUES = [
 
 /**
  * @param {(sql: string, params?: any[]) => Promise<any[]>} query  hàm chạy SQL trả về mảng dòng
- * @returns {Promise<string[]>} các bảng / cột vừa thêm
+ * @returns {Promise<string[]>} các bảng / cột / chỉ mục vừa thêm
  */
 async function migrate(query) {
   const added = [];
@@ -220,6 +241,16 @@ async function migrate(query) {
     if (rows.length) continue;
     await query(m.ddl);
     added.push(`${m.table}.${m.column}`);
+  }
+  for (const m of INDEXES) {
+    const rows = await query(
+      `SELECT 1 FROM information_schema.STATISTICS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?`,
+      [m.table, m.index]
+    );
+    if (rows.length) continue;
+    await query(m.ddl);
+    added.push(`${m.table}.${m.index}`);
   }
   for (const m of ENUM_VALUES) {
     const rows = await query(

@@ -584,6 +584,7 @@ router.post('/orders/bulk-status', asyncHandler(async (req, res) => {
   const status = v.oneOf(req.body.status, 'Trạng thái', Object.keys(orders.STATUS_LABELS));
   if (status === 'cancelled' || status === 'pending') throw new HttpError(400, 'Hủy đơn cần làm từng đơn để ghi lý do.');
   const note = v.optionalText(req.body.note, 'Ghi chú', { max: 255 });
+  await warnUnpaidTransfers(codes, status, req.body.confirmUnpaid);
   const updated = [];
   const failed = [];
   for (const code of codes) {
@@ -662,7 +663,23 @@ router.get('/orders/:code', asyncHandler(async (req, res) => {
   });
 }));
 
+/**
+ * Đơn chuyển khoản chưa ghi nhận đã nhận tiền mà chuyển sang "Đang giao hàng": hỏi lại trước (409 kèm
+ * code UNPAID_TRANSFER), nhân viên xác nhận thì gửi lại với confirmUnpaid = true. Chỉ cảnh báo, không chặn hẳn:
+ * có giao trước khi nhận tiền hay không là quyết định của cửa hàng.
+ */
+async function warnUnpaidTransfers(codes, status, confirmed) {
+  if (status !== 'shipping' || confirmed === true) return;
+  const unpaid = await orders.unpaidTransferCodes(codes);
+  if (!unpaid.length) return;
+  const which = unpaid.length === 1 ? `Đơn ${unpaid[0]}` : `${unpaid.length} đơn (${unpaid.join(', ')})`;
+  throw new HttpError(409,
+    `${which} thanh toán chuyển khoản nhưng cửa hàng chưa ghi nhận đã nhận tiền. Vẫn chuyển sang "Đang giao hàng"?`,
+    { code: 'UNPAID_TRANSFER', orders: unpaid });
+}
+
 router.patch('/orders/:code/status', asyncHandler(async (req, res) => {
+  await warnUnpaidTransfers([String(req.params.code).toUpperCase()], req.body.status, req.body.confirmUnpaid);
   const updated = await orders.changeStatus(String(req.params.code).toUpperCase(), req.body.status, {
     userId: req.user.id,
     note: v.optionalText(req.body.note, 'Ghi chú', { max: 255 })

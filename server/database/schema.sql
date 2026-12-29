@@ -136,6 +136,8 @@ CREATE TABLE IF NOT EXISTS vouchers (
 CREATE TABLE IF NOT EXISTS orders (
   id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   order_code      VARCHAR(20)  NOT NULL,
+  request_key     VARCHAR(64)  NULL,                 -- khóa chống gửi trùng do trình duyệt sinh cho mỗi lần đặt
+  request_hash    CHAR(64)     NULL,                 -- SHA-256 nội dung lần đặt: gửi lại cùng khóa mà nội dung khác thì không coi là gửi trùng
   user_id         INT UNSIGNED NULL,
   customer_name   VARCHAR(120) NOT NULL,
   phone           VARCHAR(20)  NOT NULL,
@@ -161,6 +163,7 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_orders_code (order_code),
+  UNIQUE KEY uq_orders_request_key (request_key),
   KEY idx_orders_user (user_id),
   KEY idx_orders_status (status),
   KEY idx_orders_created (created_at),

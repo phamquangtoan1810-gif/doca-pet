@@ -8,7 +8,7 @@
 |---|---|
 | Doanh nghiệp | DOCA PET |
 | Người được phỏng vấn | [ ] (họ tên, chức vụ) |
-| Ngày khảo sát | [ ] |
+| Ngày khảo sát | Chưa thực hiện khảo sát: đến ngày 27/12/2026 cửa hàng chưa trả lời câu hỏi khảo sát, các mục [ ] trong tệp này vẫn để trống |
 | Hình thức | [ ] (gặp trực tiếp / gọi điện / bảng câu hỏi) |
 | Người thực hiện | [ ] |
 
@@ -50,10 +50,20 @@ Các vấn đề thường gặp ở cửa hàng nhỏ bán online mà website c
 
 ## 6. Website tham khảo
 
-| Website | Điểm học được | Điểm không phù hợp |
+Thông tin công khai trên trang web của hai cửa hàng, tra cứu ngày 27/12/2026 (Paddy: https://paddy.vn/, https://paddy.vn/cua-hang; Pet Mart: https://www.petmart.vn/giao-hang, https://www.petmart.vn/chinh-sach-doi-tra, https://www.petmart.vn/chi-nhanh). Đây là tra cứu, không phải khảo sát cửa hàng. Mục ghi "chưa thấy" là chưa thấy trên các trang đã xem, không có nghĩa là cửa hàng đó không có.
+
+| Tiêu chí | Paddy | Pet Mart |
 |---|---|---|
-| [ ] | | |
-| [ ] | | |
+| Kênh bán | Website, ứng dụng điện thoại; trang cửa hàng ghi 5 cửa hàng tại TP.HCM | Website; trang chi nhánh liệt kê 19 chi nhánh ở Hà Nội, TP.HCM, Đà Nẵng, Hải Phòng |
+| Xác nhận đơn | Chưa thấy trên các trang đã xem | Nhân viên liên hệ tư vấn, xác nhận đơn |
+| Thanh toán | Logo thẻ Visa, Mastercard, JCB, thẻ ATM nội địa, Apple Pay; thanh toán khi nhận hàng chưa thấy trên các trang đã xem | Tiền mặt hoặc chuyển khoản; một số đơn trả sau khi nhận hàng; đơn giao toàn quốc chuyển khoản trước 100% |
+| Giao hàng | "Giao hỏa tốc 2H" nội thành TP.HCM | Nội thành giao trong 24 giờ sau khi xác nhận; đơn trên 500.000 đ miễn phí trong 5 km, đơn thấp hơn tính 5.000 đ/km, tối thiểu 20.000 đ |
+| Đổi trả | Đổi trả miễn phí trong 7 ngày | Đổi trong 48 giờ tại cửa hàng đã mua, không hoàn tiền |
+| Tìm sản phẩm | Theo loài, danh mục, thương hiệu; lọc theo nhu cầu chưa thấy trên các trang đã xem | Lọc theo nhu cầu chưa thấy trên các trang đã xem |
+| Tra cứu đơn | Chưa thấy trên các trang đã xem | Chưa thấy trên các trang đã xem |
+| Khách hàng thân thiết | Tích điểm thành viên | Chưa thấy trên các trang đã xem |
+
+Bảng được lập sau khi website đã làm xong, dùng để đối chiếu, không phải căn cứ thiết kế ban đầu. Website của đề tài có tra cứu đơn bằng mã đơn và số điện thoại không cần tài khoản (chưa thấy trên các trang đã xem của hai cửa hàng); chưa có thanh toán trực tuyến và tích điểm thành viên như Paddy.
 
 ## 7. Giải pháp đề xuất
 
