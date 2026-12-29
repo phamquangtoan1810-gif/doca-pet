@@ -8,7 +8,8 @@
  * - Mỗi tài khoản nhận tối đa 3 thư mỗi giờ.
  * - Chỉ áp dụng cho tài khoản khách hàng đang hoạt động. Nhân viên, quản trị viên đổi mật khẩu
  *   qua quản trị viên (hoặc lệnh npm run admin:password).
- * - Cần cấu hình email (SMTP_* trong .env), xem docs/05 mục 2.
+ * - Cần cấu hình email (SMTP_* trong .env), xem docs/05 mục 2. Chưa có email thì quản trị viên tạo link
+ *   cho khách ở trang quản trị rồi tự gửi (createLinkByAdmin); link đó theo đúng các quy tắc trên.
  */
 'use strict';
 
@@ -16,6 +17,7 @@ const crypto = require('crypto');
 const config = require('../config');
 const db = require('../db');
 const mailer = require('./mailer');
+const { HttpError } = require('../utils/http-error');
 
 const TOKEN_TTL_MINUTES = 30;
 const MAX_PER_HOUR = 3;
@@ -37,10 +39,14 @@ function siteBase() {
   return config.siteUrl || `http://localhost:${config.port}`;
 }
 
-function resetLink(token) {
+function resetPath(token) {
   // Mã nằm sau dấu #: trình duyệt không gửi phần này lên máy chủ hay sang trang khác,
   // nên mã không nằm trong log máy chủ và header Referer.
-  return `${siteBase()}/reset-password.html#token=${token}`;
+  return `/reset-password.html#token=${token}`;
+}
+
+function resetLink(token) {
+  return siteBase() + resetPath(token);
 }
 
 function escapeHtml(text) {
@@ -127,14 +133,36 @@ async function requestReset(email, ip) {
   );
   if (recent.n >= MAX_PER_HOUR) return { sent: false, reason: 'too-many' };
 
-  const token = crypto.randomBytes(32).toString('base64url');
-  await db.query(
-    `INSERT INTO password_resets (user_id, token_hash, expires_at, request_ip, created_at)
-     VALUES (?, ?, UTC_TIMESTAMP() + INTERVAL ${TOKEN_TTL_MINUTES} MINUTE, ?, UTC_TIMESTAMP())`,
-    [user.id, hashToken(token), String(ip || '').slice(0, 45) || null]
-  );
+  const token = await issueToken(db, user.id, ip);
   sendInBackground(buildResetEmail(user, token), 'đặt lại mật khẩu');
   return { sent: true };
+}
+
+/** Tạo mã mới, lưu SHA-256 của mã. Trả mã gốc để ghép vào link. */
+async function issueToken(conn, userId, ip) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  await conn.query(
+    `INSERT INTO password_resets (user_id, token_hash, expires_at, request_ip, created_at)
+     VALUES (?, ?, UTC_TIMESTAMP() + INTERVAL ${TOKEN_TTL_MINUTES} MINUTE, ?, UTC_TIMESTAMP())`,
+    [userId, hashToken(token), String(ip || '').slice(0, 45) || null]
+  );
+  return token;
+}
+
+/**
+ * Quản trị viên tạo link cho khách đã xác minh qua điện thoại, rồi tự gửi cho khách. Không cần cấu hình email.
+ * Các link cũ chưa dùng của tài khoản hết hiệu lực, để lỡ gửi nhầm thì chỉ cần tạo link mới.
+ * Trả đường dẫn không kèm tên miền: trang quản trị ghép với địa chỉ đang mở, không phụ thuộc SITE_URL.
+ */
+async function createLinkByAdmin(userId, ip) {
+  return db.withTransaction(async (conn) => {
+    const [user] = await conn.query('SELECT id, role, is_active FROM users WHERE id = ? FOR UPDATE', [userId]);
+    if (!user || user.role !== 'customer') throw new HttpError(404, 'Không tìm thấy khách hàng.');
+    if (!user.is_active) throw new HttpError(409, 'Tài khoản đang bị khóa. Mở khóa ở mục Tài khoản & quyền trước khi tạo link.');
+    await conn.query('UPDATE password_resets SET used_at = UTC_TIMESTAMP() WHERE user_id = ? AND used_at IS NULL', [user.id]);
+    const token = await issueToken(conn, user.id, ip);
+    return { path: resetPath(token), minutes: TOKEN_TTL_MINUTES };
+  });
 }
 
 /** Link còn dùng được không (để trang đặt mật khẩu báo sớm link hỏng / hết hạn) */
@@ -173,7 +201,7 @@ async function resetPassword(token, passwordHash) {
     const [u] = await conn.query('SELECT * FROM users WHERE id = ?', [userId]);
     return u;
   });
-  if (user) sendInBackground(buildChangedEmail(user, changedAt), 'báo đã đổi mật khẩu');
+  if (user && isEnabled()) sendInBackground(buildChangedEmail(user, changedAt), 'báo đã đổi mật khẩu');
   return user;
 }
 
@@ -186,5 +214,5 @@ async function afterPasswordChanged(user, changedAt) {
 module.exports = {
   TOKEN_TTL_MINUTES, MAX_PER_HOUR,
   isEnabled, hashToken, resetLink, buildResetEmail, buildChangedEmail,
-  requestReset, checkToken, resetPassword, afterPasswordChanged
+  requestReset, createLinkByAdmin, checkToken, resetPassword, afterPasswordChanged
 };

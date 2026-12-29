@@ -312,3 +312,9 @@ input.small { width: 90px; }
 .adm-seg legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; padding: 0; }
 .adm-tabs-sub button { font-size: 13px; }
 .adm-form [hidden] { display: none !important; }
+
+/* Link đặt lại mật khẩu trong hộp thoại khách hàng */
+.adm-reset { margin: 16px 0; padding: 12px; background: var(--c-surface-alt); border: 1px solid var(--c-border); border-radius: 6px; }
+.adm-reset small { display: block; margin-top: 8px; }
+.adm-reset-row { display: flex; gap: 8px; margin-top: 12px; }
+.adm-reset-row input { flex: 1; min-width: 0; }

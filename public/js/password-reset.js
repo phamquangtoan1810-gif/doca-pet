@@ -63,7 +63,7 @@
     }
 
     if (!token) {
-      showBad('Link đặt lại mật khẩu bị thiếu mã. Bạn hãy mở lại đúng link trong email, hoặc gửi yêu cầu mới.');
+      showBad('Link đặt lại mật khẩu bị thiếu mã. Bạn hãy mở lại đúng link đã nhận, hoặc gửi yêu cầu mới.');
     } else {
       DocaApi.post('/api/auth/reset-password/check', { token }).then(() => {
         intro.textContent = 'Nhập mật khẩu mới cho tài khoản của bạn. Sau khi lưu, các thiết bị khác đang đăng nhập sẽ bị đăng xuất.';

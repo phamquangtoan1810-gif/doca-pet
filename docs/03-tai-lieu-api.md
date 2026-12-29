@@ -144,6 +144,7 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded, refundAmount?, refundReason? }`. `refunded` chỉ dành cho admin, cần số tiền (1đ đến tổng đơn) và lý do; đơn chưa thanh toán trả 409 (TC-109) |
 | GET | `/admin/customers` | staff | `{ members, guests }` — khách có tài khoản và khách vãng lai (gộp theo SĐT) |
 | GET | `/admin/customers/:id` | staff | Thông tin + các đơn |
+| POST | `/admin/customers/:id/reset-link` | admin | Tạo link đặt lại mật khẩu để quản trị viên tự gửi cho khách, không cần cấu hình email. Trả 201 `{ path, minutes }`; dùng một lần, 30 phút, link cũ chưa dùng hết hiệu lực. Tài khoản bị khóa: 409; không phải khách hàng: 404 (TC-114) |
 | GET, POST, PUT | `/admin/vouchers[/:id]` | admin | |
 | GET, POST | `/admin/users` | admin | Tạo tài khoản `staff` / `admin` |
 | PATCH | `/admin/users/:id` | admin | `{ role, isActive }`. Không tự sửa chính mình |

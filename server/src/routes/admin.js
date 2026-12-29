@@ -18,6 +18,8 @@ const { HttpError, asyncHandler } = require('../utils/http-error');
 const v = require('../utils/validate');
 const { requireRole } = require('../middleware/auth');
 const dealers = require('../services/dealers');
+const passwordReset = require('../services/password-reset');
+const { requestIp } = require('../middleware/security');
 
 const router = express.Router();
 router.use(requireRole('staff', 'admin'));
@@ -885,6 +887,12 @@ router.get('/customers/:id', asyncHandler(async (req, res) => {
     isActive: Boolean(u.is_active), createdAt: new Date(u.created_at).toISOString(),
     orders: await orders.listOrdersForUser(u.id)
   });
+}));
+
+// Khách quên mật khẩu mà website chưa gửi được email: quản trị viên tạo link rồi tự gửi cho khách
+router.post('/customers/:id/reset-link', adminOnly, asyncHandler(async (req, res) => {
+  const id = v.requireInt(req.params.id, 'Mã khách hàng', { min: 1 });
+  res.status(201).json(await passwordReset.createLinkByAdmin(id, requestIp(req)));
 }));
 
 // ==================== VOUCHER (admin) ====================

@@ -125,7 +125,7 @@ Dùng khi cần một link để thầy cô hoặc doanh nghiệp mở xem, chư
 
 Giới hạn của gói miễn phí (thông tin tháng 12/2026, nên xem lại trang giá của Render và TiDB trước khi dùng):
 - Render Free **ngủ sau 15 phút không có ai truy cập**. Lần mở tiếp theo mất khoảng một phút để thức dậy. Trước buổi demo, mở link trước vài phút.
-- Render Free **chặn gửi thư qua SMTP** (cổng 465, 587). Trên bản demo, email báo đơn mới và quên mật khẩu không gửi được: trang Quên mật khẩu báo "chưa bật". Hai chức năng này demo trên máy cá nhân.
+- Render Free **chặn gửi thư qua SMTP** (cổng 465, 587). Trên bản demo, email báo đơn mới và quên mật khẩu không gửi được: trang Quên mật khẩu báo "chưa bật". Hai chức năng này demo trên máy cá nhân. Khách quên mật khẩu trên bản demo thì quản trị viên tạo link ở mục Khách hàng rồi gửi cho khách (xem `docs/06`).
 - TiDB Cloud Starter miễn phí 5 GiB dữ liệu mỗi CSDL, dư cho bản demo.
 - Aiven không còn gói MySQL miễn phí (tắt từ 21/12/2026), PlanetScale cũng không có gói miễn phí, nên dùng TiDB.
 

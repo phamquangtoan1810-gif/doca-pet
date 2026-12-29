@@ -1639,6 +1639,19 @@
           <dt>Ngày tạo</dt><dd>${esc(dateTime(c.createdAt))}</dd>
           <dt>Trạng thái</dt><dd>${c.isActive ? badge('on', 'Hoạt động') : badge('off', 'Đã khóa')}</dd>
         </dl>
+        ${isAdmin() && c.isActive ? `
+        <div class="adm-reset" id="resetLinkBox">
+          <button type="button" class="btn" id="makeResetLink">Tạo link đặt lại mật khẩu</button>
+          <small class="muted">Dùng khi khách quên mật khẩu. Trước khi gửi, gọi lại SĐT của tài khoản hoặc hỏi mã đơn gần nhất để chắc đúng khách.</small>
+          <div id="resetLinkResult" hidden>
+            <div class="adm-reset-row">
+              <input type="text" id="resetLinkUrl" readonly aria-label="Link đặt lại mật khẩu">
+              <button type="button" class="btn primary" id="copyResetLink">Sao chép</button>
+            </div>
+            <small id="resetLinkNote" role="status"></small>
+          </div>
+          <p class="adm-form-error" id="resetLinkError" role="alert" hidden></p>
+        </div>` : ''}
         ${table(['Mã đơn', 'Ngày', ['Tổng', 'num'], 'Trạng thái'],
           c.orders.map((o) => `<tr class="clickable" data-order="${esc(o.orderId)}"><td>${esc(o.orderId)}</td><td>${esc(dateTime(o.createdAt))}</td><td class="num">${vnd(o.finalTotal)}</td><td>${badge(o.statusCode, o.status)}</td></tr>`).join(''),
           'Khách chưa đặt đơn nào.')}`);
@@ -1646,7 +1659,36 @@
         const r = e.target.closest('[data-order]');
         if (r) { dialogBody.onclick = null; openOrder(r.dataset.order); }
       };
+      if ($('#makeResetLink')) bindResetLink(c.id);
     }, (err) => { dialogBody.innerHTML = `<div class="adm-flash err">${esc(err.message)}</div>`; });
+  }
+
+  /** Nút "Tạo link đặt lại mật khẩu" trong hộp thoại khách hàng (chỉ quản trị viên) */
+  function bindResetLink(customerId) {
+    // Giữ sẵn các ô của hộp thoại này: link về muộn không ghi sang hộp thoại của khách khác
+    const makeBtn = $('#makeResetLink');
+    const errorEl = $('#resetLinkError');
+    const result = $('#resetLinkResult');
+    const url = $('#resetLinkUrl');
+    const note = $('#resetLinkNote');
+    makeBtn.addEventListener('click', () => {
+      errorEl.hidden = true;
+      result.hidden = true; // link cũ hết hiệu lực ngay khi tạo link mới
+      busy(makeBtn, api.post(`/api/admin/customers/${customerId}/reset-link`), errorEl).then((res) => {
+        url.value = location.origin + res.path;
+        const until = new Date(Date.now() + res.minutes * 60000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        note.textContent = `Dùng một lần, hết hạn lúc ${until}. Chỉ gửi cho đúng khách này. Tạo link mới thì link cũ hết hiệu lực.`;
+        result.hidden = false;
+        makeBtn.textContent = 'Tạo link khác';
+        url.focus();
+        url.select();
+      }, swallow);
+    });
+    $('#copyResetLink').addEventListener('click', () => {
+      const manual = () => { url.focus(); url.select(); note.textContent = 'Trình duyệt không cho sao chép tự động. Link đã được bôi đen, bấm Ctrl+C.'; };
+      if (!navigator.clipboard) { manual(); return; }
+      navigator.clipboard.writeText(url.value).then(() => { note.textContent = 'Đã sao chép. Dán vào Zalo hoặc tin nhắn gửi khách.'; }, manual);
+    });
   }
 
   // ==================== MÃ GIẢM GIÁ ====================
