@@ -2,6 +2,8 @@
 
 Ngày kiểm thử: 29/12/2026, từ sáng đến 11:03 (giờ Việt Nam)
 
+**Cập nhật sau kiểm thử (29/12/2026):** L1, L2, L3 đã sửa trên nhánh `sua-loi-con-lai`. Chạy lại sau khi sửa: đơn vị 56/56, API 73/73, E2E 101/101, audit 0 lỗi. Phần còn lại của báo cáo giữ nguyên kết quả lúc kiểm thử, trước khi sửa.
+
 ## 1. Kết luận
 
 Website demo và bảo vệ được: khách tìm món, đặt đơn, theo dõi, hủy đơn đều chạy đúng ở máy tính và điện thoại, và số tiền khớp giữa màn hình, CSDL và trang quản trị trong mọi tình huống thường gặp. Có 3 lỗi nên sửa trước: ghi hoàn tiền được cho đơn chưa thu tiền (L1), đơn được tạo với tổng tiền khác số khách thấy khi mã giảm giá vừa bị sửa (L2), nhân viên xem được giá vốn ở mục Hàng hủy (L3). Không có lỗi mức Cao; còn 4 lỗi Trung bình và 11 lỗi Thấp. Kho không lần nào sai, kể cả khi nhiều đơn vào cùng lúc. Bản được kiểm thử có các sửa đổi **chưa commit**, còn bản trên `main` (`785275a`) vẫn thiếu các sửa đổi đó, nên cần chọn bản dùng để demo.
@@ -207,6 +209,7 @@ Mọi lỗi dưới đây đều đã tái hiện khi chạy thật. Vị trí m
 - Bằng chứng: mã HTTP và số liệu CSDL ở bước NN-1, NN-1b. Bản `785275a` cũng trả 200.
 - Vị trí: `server/src/routes/admin.js:692`, `server/src/services/orders.js:391`.
 - Đề xuất: chỉ cho hoàn khi đơn đang ở trạng thái Đã thanh toán.
+- **Đã sửa** ngày 29/12/2026: đơn chưa thanh toán trả 409, trang quản trị ẩn lựa chọn này (TC-109).
 
 **L2. Mã giảm giá bị sửa thì đơn tạo với số tiền khác số khách thấy**
 
@@ -216,6 +219,7 @@ Mọi lỗi dưới đây đều đã tái hiện khi chạy thật. Vị trí m
 - Bằng chứng: tái hiện 2/2 lần ở mỗi cỡ màn hình. Bản `785275a` cũng tính lại mã và tạo đơn (201) mà không báo.
 - Vị trí: `server/src/services/orders.js:246-258`, đoạn này chỉ so giá từng món, không so tổng tiền.
 - Đề xuất: gửi kèm tổng tiền khách đang thấy; khác với tổng máy chủ tính thì trả 409.
+- **Đã sửa** ngày 29/12/2026: chạy lại đúng các bước trên ở 1440 px và 390 px, trang báo "187.000đ → 196.000đ. Đơn chưa được tạo" (TC-110, một bước E2E).
 
 **L3. Nhân viên xem được giá vốn ở mục Hàng hủy**
 
@@ -225,6 +229,7 @@ Mọi lỗi dưới đây đều đã tái hiện khi chạy thật. Vị trí m
 - Bằng chứng: thấy trên màn hình và ở `GET /api/admin/disposals`. Có trên cả hai bản. Chỉ lộ giá vốn của món đã từng bị hủy, và chỉ lộ cho nhân viên.
 - Vị trí: `server/src/routes/admin.js:388`, trường `value` và các tổng.
 - Đề xuất: với nhân viên thì bỏ giá trị, hoặc tính theo giá bán.
+- **Đã sửa** ngày 29/12/2026: nhân viên thấy theo giá bán, quản trị viên vẫn thấy theo giá vốn (TC-111).
 
 ### Cao
 

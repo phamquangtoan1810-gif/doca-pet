@@ -341,6 +341,45 @@ async function checkoutAndTracking({ b, check, shot, sleep, db }) {
       await db.query('UPDATE product_variants SET price = ? WHERE id = ?', [price, line.variantId]);
     }
   });
+  await check('Thanh toán: mã giảm giá bị sửa sau khi khách áp mã thì báo tổng mới, không tạo đơn; bấm lại mới đặt', async () => {
+    await b.go('/product.html?id=dp-153', 'chi tiết - mã đổi');
+    await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');
+    await b.evaluate('document.getElementById("addToCartDetailBtn").click()');
+    await b.go('/checkout.html', 'thanh toán - mã đổi');
+    await b.waitFor('document.querySelectorAll("#summaryItemsList .summary-item").length === 1 && document.getElementById("custDistrict").options.length > 100');
+    await b.evaluate('document.getElementById("promoCodeInput").value = "DOCA10"; document.getElementById("applyPromoBtn").click()');
+    await b.waitFor('!document.getElementById("discountRow").hidden');
+    const total0 = await b.evaluate('document.getElementById("submitOrderTotal").textContent');
+    const [{ discount_value: old }] = await db.query("SELECT discount_value FROM vouchers WHERE code = 'DOCA10'");
+    await db.query("UPDATE vouchers SET discount_value = 5 WHERE code = 'DOCA10'");
+    const expected = /\/api\/orders$/;
+    b.expectedFailures.push(expected); // lần gửi đầu được trả 409 có chủ đích
+    try {
+      await b.evaluate(`(() => {
+        document.getElementById("custName").value = "Khách Mã Đổi";
+        document.getElementById("custPhone").value = "0901234570";
+        document.getElementById("custDistrict").value = "Phường Bến Thành";
+        document.getElementById("custAddress").value = "4 Đường Thử";
+        document.querySelector('input[name="payment"][value="cod"]').checked = true;
+        document.getElementById("placeOrderBtn").click();
+      })()`);
+      await b.waitFor('!document.getElementById("checkoutError").hidden && /Tổng tiền đã thay đổi/.test(document.getElementById("checkoutError").textContent)', 10000);
+      const [{ n }] = await db.query("SELECT COUNT(*) AS n FROM orders WHERE customer_name = 'Khách Mã Đổi'");
+      if (Number(n) !== 0) throw new Error('vẫn tạo đơn khi mã đổi');
+      const total1 = await b.evaluate('document.getElementById("submitOrderTotal").textContent');
+      const text = await b.evaluate('document.getElementById("checkoutError").textContent');
+      if (total1 === total0 || !text.includes(total0) || !text.includes(total1)) throw new Error(`${total0} → ${total1}: ${text}`);
+      await shot('34b-thanh-toan-ma-doi');
+      await b.evaluate('document.getElementById("placeOrderBtn").click()');
+      await b.waitFor('location.pathname.endsWith("tracking.html") && document.getElementById("orderResultCard").style.display === "block"', 10000);
+      const paid = await b.evaluate('document.getElementById("resGrandTotal").textContent');
+      if (paid !== total1) throw new Error(`đơn ${paid}, màn hình ${total1}`);
+      return `${total0} → ${total1}, đặt lần hai thành công`;
+    } finally {
+      b.expectedFailures.splice(b.expectedFailures.indexOf(expected), 1);
+      await db.query("UPDATE vouchers SET discount_value = ? WHERE code = 'DOCA10'", [old]);
+    }
+  });
   await check('Thanh toán: lần bấm trước đã tạo đơn nhưng khách đã sửa thông tin thì báo mã đơn cũ, giữ giỏ; bấm lại mới đặt đơn mới', async () => {
     await b.go('/product.html?id=dp-144', 'chi tiết - đơn trước');
     await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0');

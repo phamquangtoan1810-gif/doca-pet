@@ -1493,3 +1493,92 @@ test('TC-108 hai lần gửi giống hệt cùng khóa, cùng lúc, mã giảm g
     await db.query("DELETE FROM vouchers WHERE code = 'MOTLUOT'");
   }
 });
+
+test('TC-109 đơn chưa thu tiền thì không ghi hoàn tiền được, đối soát và lãi gộp không đổi; đã thu rồi mới ghi được', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(41, 10);
+  const code = await placeOrder(v.id, 1);
+  const today = stockLib.todayVN();
+  const pay = (body) => admin.patch(`/api/admin/orders/${code}/payment`).send(body);
+  const refund = { paymentStatus: 'refunded', refundAmount: 10000, refundReason: 'Hộp bị móp' };
+  const totals = async () => [
+    (await admin.get(`/api/admin/reconcile?from=${today}&to=${today}`).expect(200)).body.refundTotal,
+    (await admin.get(`/api/admin/reports/profit?from=${today}&to=${today}`).expect(200)).body.summary.refunds
+  ];
+  const before = await totals();
+  const res = await pay(refund).expect(409);
+  assert.match(res.body.error, /chưa thanh toán/);
+  let detail = (await admin.get(`/api/admin/orders/${code}`).expect(200)).body;
+  assert.equal(detail.paymentStatus, 'unpaid');
+  assert.equal(detail.money.refundAmount, null);
+  assert.deepEqual(await totals(), before, 'đối soát và lãi gộp không đổi');
+
+  await pay({ paymentStatus: 'paid' }).expect(200);
+  await pay(refund).expect(200);
+  await pay({ ...refund, refundAmount: 12000 }).expect(200); // sửa lại số tiền của lần hoàn đã ghi
+  assert.deepEqual(await totals(), before.map((n) => n + 12000));
+  // Giao xong đơn COD đã ghi hoàn tiền: không chuyển ngược về "Đã thanh toán" làm mất lần hoàn
+  await completeOrder(admin, code);
+  detail = (await admin.get(`/api/admin/orders/${code}`).expect(200)).body;
+  assert.equal(detail.paymentStatus, 'refunded');
+  assert.equal(detail.money.refundAmount, 12000);
+  assert.deepEqual(await totals(), before.map((n) => n + 12000));
+});
+
+test('TC-110 mã giảm giá bị sửa sau khi khách áp dụng: báo tổng mới, không tạo đơn; khách xác nhận thì đặt được', async () => {
+  const v = await freshVariant(42, 10);
+  await db.query(
+    "INSERT INTO vouchers (code, description, discount_type, discount_value, usage_limit, used_count) VALUES ('DOIMUC', 'Kiểm thử TC-110', 'fixed', 10000, 5, 0)"
+  );
+  const count = async () => Number((await db.query('SELECT COUNT(*) AS n FROM orders'))[0].n);
+  const body = {
+    customer, items: [{ variantId: v.id, quantity: 1, expectedUnitPrice: v.price }], paymentMethod: 'cod', voucherCode: 'DOIMUC',
+    requestKey: require('crypto').randomUUID()
+  };
+  const send = (extra) => request(app).post('/api/orders').send({ ...body, ...extra });
+  try {
+    const seen = pricingLib.computeTotals([{ unitPrice: v.price, quantity: 1 }], { discount_type: 'fixed', discount_value: 10000 }, 'standard').total;
+    await db.query("UPDATE vouchers SET discount_value = 4000 WHERE code = 'DOIMUC'");
+    const now = pricingLib.computeTotals([{ unitPrice: v.price, quantity: 1 }], { discount_type: 'fixed', discount_value: 4000 }, 'standard').total;
+    assert.notEqual(seen, now);
+    const before = await count();
+    const res = await send({ expectedTotal: seen }).expect(409);
+    assert.equal(res.body.code, 'TOTAL_CHANGED');
+    assert.deepEqual([res.body.oldTotal, res.body.newTotal, res.body.discount], [seen, now, 4000]);
+    assert.deepEqual([res.body.voucher.code, res.body.voucher.discountValue], ['DOIMUC', 4000]);
+    assert.equal(await count(), before, 'không tạo đơn');
+    assert.equal(await stockOf(v.id), 10);
+    assert.equal(Number((await db.query("SELECT used_count FROM vouchers WHERE code = 'DOIMUC'"))[0].used_count), 0);
+    // Khách bấm lại với tổng mới, cùng requestKey
+    const ok = await send({ expectedTotal: now }).expect(201);
+    assert.equal(ok.body.finalTotal, now);
+    // Gửi trùng (phản hồi bị mất) vẫn trả lại đơn đã tạo, kể cả khi mã đổi tiếp
+    await db.query("UPDATE vouchers SET discount_value = 1000 WHERE code = 'DOIMUC'");
+    assert.equal((await send({ expectedTotal: now }).expect(200)).body.orderId, ok.body.orderId);
+    // Không gửi tổng (gọi API trực tiếp): máy chủ tự tính như trước; tổng sai dạng: 400
+    await send({ requestKey: undefined }).expect(201);
+    await send({ requestKey: undefined, expectedTotal: 'abc' }).expect(400);
+  } finally {
+    await db.query("DELETE FROM vouchers WHERE code = 'DOIMUC'");
+  }
+});
+
+test('TC-111 hàng hủy: nhân viên thấy giá trị theo giá bán, không suy ra được giá vốn; quản trị viên thấy theo giá vốn', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(43, 10);
+  await admin.patch(`/api/admin/variants/${v.id}/cost`).send({ costPrice: 12347 }).expect(200);
+  await admin.post(`/api/admin/variants/${v.id}/stock`).send({ change: -3, reason: 'dispose', disposeReason: 'quality', note: 'TC-111' }).expect(200);
+  const today = stockLib.todayVN();
+  const read = async (who) => (await who.get(`/api/admin/disposals?from=${today}&to=${today}`).expect(200)).body;
+  const forAdmin = await read(admin);
+  const forStaff = await read(await staffLogin());
+  const line = (r) => r.items.find((it) => it.note === 'TC-111');
+  assert.deepEqual([line(forAdmin).value, line(forAdmin).atPrice], [3 * 12347, false]);
+  assert.deepEqual([line(forStaff).value, line(forStaff).atPrice], [3 * v.price, true]);
+  // Mọi dòng và mọi tổng của nhân viên đều theo giá bán
+  assert.ok(forStaff.items.every((it) => it.atPrice));
+  assert.equal(forStaff.atPriceQty, forStaff.totalQty);
+  assert.equal(forStaff.totalValue, forStaff.items.reduce((s, it) => s + it.value, 0));
+  assert.equal(forStaff.byReason.reduce((s, r) => s + r.value, 0), forStaff.totalValue);
+  assert.ok(!JSON.stringify(forStaff).includes('12347') && !JSON.stringify(forStaff).includes(String(3 * 12347)));
+});

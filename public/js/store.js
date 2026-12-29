@@ -355,8 +355,9 @@
 
   /**
    * Gửi đơn lên máy chủ.
-   * @param {{ name, phone, email?, address, district?, city?, deliveryNote?, paymentMethod, shippingMethod? }} info
-   * @returns {Promise<{ ok: boolean, order?: object, message?: string, priceChanges?: object[], placedOrderCode?: string }>}
+   * @param {{ name, phone, email?, address, district?, city?, deliveryNote?, paymentMethod, shippingMethod?, expectedTotal? }} info
+   *   expectedTotal: tổng tiền khách đang thấy; khác tổng máy chủ tính thì máy chủ báo lại, không tạo đơn
+   * @returns {Promise<{ ok: boolean, order?: object, message?: string, priceChanges?: object[], totalChange?: object, placedOrderCode?: string }>}
    */
   function placeOrder(info) {
     var cart = getCart();
@@ -378,6 +379,7 @@
       shippingMethod: info.shippingMethod || defaultShipping(),
       voucherCode: meta.promoCode || undefined,
       requestKey: orderKey,
+      expectedTotal: info.expectedTotal,
       // Tiền do máy chủ tự tính từ CSDL. expectedUnitPrice là đơn giá khách đang thấy, chỉ để máy chủ
       // báo lại khi giá đã đổi thay vì âm thầm tạo đơn theo giá mới
       items: cart.map(function (it) {
@@ -402,6 +404,15 @@
         if (data.code === 'PRICE_CHANGED') {
           applyPriceChanges(data.priceChanges);
           return { ok: false, message: err.message, priceChanges: data.priceChanges };
+        }
+        if (data.code === 'TOTAL_CHANGED') {
+          // Lấy lại mã giảm giá và phí giao đang áp dụng để tổng trên màn hình khớp với máy chủ
+          if (data.voucher) saveMeta({ promoCode: data.voucher.code, promo: data.voucher });
+          var changed = { ok: false, message: err.message, totalChange: data };
+          return Api.get('/api/config').then(
+            function (config) { CONFIG = config; return changed; },
+            function () { return changed; }
+          );
         }
         if (data.code === 'ORDER_ALREADY_PLACED') {
           // Lần bấm trước đã tạo đơn (phản hồi bị mất) nhưng khách đã sửa giỏ hoặc thông tin: giữ giỏ,

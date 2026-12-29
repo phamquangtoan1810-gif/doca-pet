@@ -92,6 +92,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==================== TÓM TẮT ĐƠN ====================
+  let shownTotal; // tổng tiền đang hiện trên màn hình, gửi kèm khi đặt để máy chủ đối chiếu
   function renderSummary() {
     if (showEmptyIfNeeded()) return;
     const cart = Store.getCart();
@@ -130,6 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('discountDisplay').textContent = '-' + fmt(totals.discount);
     if (totals.promoNotMet) setPromoMessage(false, `Giỏ hàng chưa đủ điều kiện dùng mã ${totals.promoCode}.`);
 
+    shownTotal = totals.finalTotal;
     const total = fmt(totals.finalTotal);
     $('grandTotalDisplay').textContent = total;
     $('submitOrderTotal').textContent = total;
@@ -241,7 +243,8 @@ document.addEventListener('DOMContentLoaded', () => {
       city: $('custCity').value.trim(),
       deliveryNote: $('petNote').value.trim(),
       paymentMethod: form.querySelector('input[name="payment"]:checked').value,
-      shippingMethod: selectedShipping()
+      shippingMethod: selectedShipping(),
+      expectedTotal: shownTotal
     }).then((result) => {
       if (!result.ok) {
         submitBtn.disabled = false;
@@ -251,6 +254,13 @@ document.addEventListener('DOMContentLoaded', () => {
           // Giỏ đã được cập nhật theo giá mới (tổng tiền vẽ lại qua sự kiện doca:cart-change); khách xem rồi bấm đặt lần nữa
           const lines = result.priceChanges.map((c) => `${c.name} (${c.label}): ${fmt(c.oldPrice)} → ${fmt(c.newPrice)}`);
           showError(`Giá đã thay đổi từ lúc bạn thêm vào giỏ: ${lines.join('; ')}. Tổng tiền bên cạnh đã được cập nhật, vui lòng xem lại rồi bấm "Đặt hàng" để xác nhận.`);
+        } else if (result.totalChange) {
+          const t = result.totalChange;
+          renderShippingOptions();
+          applyShippingArea();
+          renderSummary();
+          if (t.voucher) setPromoMessage(true, `Mã ${t.voucher.code} hiện giảm ${fmt(t.discount)} cho đơn này.`);
+          showError(`Tổng tiền đã thay đổi: ${fmt(t.oldTotal)} → ${fmt(t.newTotal)}. Đơn chưa được tạo. Vui lòng xem lại tóm tắt đơn rồi bấm "Đặt hàng" để xác nhận.`);
         } else if (result.placedOrderCode) {
           // Đơn trước đã tạo với thông tin cũ; giỏ hiện tại giữ nguyên, khách tự quyết có đặt thêm đơn mới hay không
           const code = result.placedOrderCode;

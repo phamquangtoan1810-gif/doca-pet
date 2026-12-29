@@ -114,13 +114,16 @@ function parseOrderInput(body) {
     paymentMethod: v.oneOf(body.paymentMethod || 'cod', 'Phương thức thanh toán', Object.keys(PAYMENT_LABELS)),
     voucherCode: body.voucherCode ? String(body.voucherCode).trim().toUpperCase().slice(0, 30) : null,
     requestKey,
+    // Tổng tiền khách đang thấy (không bắt buộc): chỉ để phát hiện tổng đã đổi, tiền vẫn tính theo CSDL
+    expectedTotal: body.expectedTotal == null || body.expectedTotal === ''
+      ? null : v.requireInt(body.expectedTotal, 'Tổng tiền', { min: 0 }),
     lines: [...lineMap.values()]
   };
 }
 
 /**
  * Dấu vân tay nội dung một lần đặt: người nhận, SĐT, email, địa chỉ, ghi chú, cách giao, cách thanh toán,
- * mã giảm giá và các dòng hàng (không tính đơn giá khách thấy, vì tiền do máy chủ tính).
+ * mã giảm giá và các dòng hàng (không tính đơn giá và tổng tiền khách thấy, vì tiền do máy chủ tính).
  */
 function requestHash(input) {
   const lines = input.lines
@@ -268,6 +271,24 @@ async function insertOrder(input, user) {
     }
 
     const totals = pricing.computeTotals(pricedLines, voucher, input.shippingMethod);
+    // Tổng khác số khách đang thấy (mã giảm giá vừa bị sửa, phí giao đổi...): không tạo đơn, báo tổng mới
+    // để khách xem lại rồi đặt lần nữa
+    if (input.expectedTotal != null && input.expectedTotal !== totals.total) {
+      throw new HttpError(409, 'Tổng tiền đã thay đổi. Vui lòng xem lại rồi bấm đặt hàng lần nữa.', {
+        code: 'TOTAL_CHANGED',
+        oldTotal: input.expectedTotal,
+        newTotal: totals.total,
+        discount: totals.discount,
+        shippingFee: totals.shippingFee,
+        voucher: voucher ? {
+          code: voucher.code,
+          discountType: voucher.discount_type,
+          discountValue: voucher.discount_value,
+          minSubtotal: voucher.min_subtotal,
+          maxDiscount: voucher.max_discount
+        } : null
+      });
+    }
     await tx.query(
       `UPDATE orders SET shipping_method = ?, voucher_code = ?, subtotal = ?, discount = ?, shipping_fee = ?, total = ?
        WHERE id = ?`,
@@ -390,7 +411,8 @@ async function changeStatus(code, toStatus, { userId = null, note = null, onlyFr
 
     if (toStatus === 'completed' && order.payment_method === 'cod') {
       // Giao COD thành công nghĩa là shipper đã thu tiền
-      await tx.query("UPDATE orders SET payment_status = 'paid' WHERE id = ?", [order.id]);
+      // (đơn đã ghi hoàn tiền thì giữ nguyên, không xóa dấu lần hoàn đó)
+      await tx.query("UPDATE orders SET payment_status = 'paid' WHERE id = ? AND payment_status = 'unpaid'", [order.id]);
     }
 
     if (toStatus === 'cancelled') {

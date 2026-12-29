@@ -800,7 +800,7 @@
         <strong>Thanh toán:</strong>
         <select id="payStatus" aria-label="Tình trạng thanh toán">
           ${[['unpaid', 'Chưa thanh toán'], ['paid', 'Đã thanh toán'], ['refunded', 'Đã hoàn tiền']]
-            .filter(([k]) => isAdmin() || k !== 'refunded' || o.paymentStatus === 'refunded')
+            .filter(([k]) => k !== 'refunded' || o.paymentStatus === 'refunded' || (isAdmin() && o.paymentStatus === 'paid'))
             .map(([k, l]) => `<option value="${k}"${k === o.paymentStatus ? ' selected' : ''}>${l}</option>`).join('')}
         </select>
         <span id="refundFields" hidden>
@@ -808,6 +808,7 @@
           <input type="text" id="refundReason" maxlength="255" aria-label="Lý do hoàn tiền" placeholder="Lý do hoàn tiền" value="${esc(o.money ? o.money.refundReason : '')}" style="min-width:200px">
         </span>
         <button type="button" class="btn" id="savePay"${!isAdmin() && o.paymentStatus === 'refunded' ? ' disabled title="Chỉ quản trị viên được đổi"' : ''}>Lưu</button>
+        ${isAdmin() && o.paymentStatus === 'unpaid' ? '<small class="muted">Đơn phải "Đã thanh toán" mới ghi hoàn tiền được.</small>' : ''}
       </div>
 
       <h3 class="adm-subhead">Lịch sử xử lý</h3>
@@ -1468,7 +1469,7 @@
         </form>
         <div class="adm-cards">
           <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Số sản phẩm đã hủy</span><strong>${res.totalQty}</strong></div>
-          <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Giá trị hàng hủy</span><strong>${vnd(res.totalValue)}</strong><small>Theo giá vốn lúc hủy${res.atPriceQty ? `; ${res.atPriceQty} sp chưa có giá vốn tạm tính theo giá bán` : ''}</small></div>
+          <div class="adm-card${res.totalQty ? ' warn' : ''}"><span>Giá trị hàng hủy</span><strong>${vnd(res.totalValue)}</strong><small>${isAdmin() ? `Theo giá vốn lúc hủy${res.atPriceQty ? `; ${res.atPriceQty} sp chưa có giá vốn tạm tính theo giá bán` : ''}` : 'Theo giá bán'}</small></div>
           ${res.byReason.map((r) => `<div class="adm-card"><span>${esc(r.label)}</span><strong>${r.qty}</strong><small>${vnd(r.value)}</small></div>`).join('')}
         </div>
         ${table(['Thời gian', 'Sản phẩm', 'Quy cách', 'Lô', ['SL', 'num'], ['Giá trị', 'num'], 'Lý do', 'Người làm', 'Ghi chú'],
@@ -1478,7 +1479,7 @@
             <td>${esc(d.label)}</td>
             <td>${d.expiresOn ? `${esc(d.batchCode || '')} <small class="muted">HSD ${esc(dateOnly(d.expiresOn + 'T00:00:00Z'))}</small>` : '<span class="muted">Chưa gán lô</span>'}</td>
             <td class="num">${d.qty}</td>
-            <td class="num">${vnd(d.value)}${d.atPrice ? '<br><small class="muted">theo giá bán</small>' : ''}</td>
+            <td class="num">${vnd(d.value)}${isAdmin() && d.atPrice ? '<br><small class="muted">theo giá bán</small>' : ''}</td>
             <td>${esc(d.reasonLabel)}</td>
             <td>${esc(d.userName)}</td>
             <td>${esc(d.note)}</td>

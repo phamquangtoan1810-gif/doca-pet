@@ -3,7 +3,7 @@
 - Địa chỉ gốc khi chạy trên máy: `http://localhost:3000/api`
 - Dữ liệu gửi và nhận ở dạng JSON. Tiền tính bằng đồng (số nguyên).
 - Đăng nhập xong, máy chủ đặt cookie `doca_token` (httpOnly). Trình duyệt tự gửi kèm cookie, không cần thêm header.
-- Lỗi luôn có dạng `{ "error": "Thông báo tiếng Việt" }` kèm mã HTTP. Một số lỗi có thêm trường `code` và dữ liệu đi kèm (`PRICE_CHANGED`, `ORDER_ALREADY_PLACED`, `UNPAID_TRANSFER`, xem mục 3 và 5):
+- Lỗi luôn có dạng `{ "error": "Thông báo tiếng Việt" }` kèm mã HTTP. Một số lỗi có thêm trường `code` và dữ liệu đi kèm (`PRICE_CHANGED`, `TOTAL_CHANGED`, `ORDER_ALREADY_PLACED`, `UNPAID_TRANSFER`, xem mục 3 và 5):
 
 | Mã | Ý nghĩa |
 |---|---|
@@ -96,7 +96,8 @@ Tiền luôn do máy chủ tính từ CSDL. Nếu có gửi trường `price` th
 Các trường thêm ngày 26/12/2026 (đều không bắt buộc, gọi API trực tiếp không gửi thì máy chủ xử lý như trước):
 
 - `items[].expectedUnitPrice`: đơn giá khách đang thấy. Khác đơn giá hiện tại (đã tính giảm giao định kỳ) thì trả 409, không tạo đơn: `{ "error": "...", "code": "PRICE_CHANGED", "priceChanges": [ { "variantId", "subscription", "name", "label", "oldPrice", "newPrice" } ] }`. Trang thanh toán cập nhật giá trong giỏ, khách xem lại rồi bấm đặt lần nữa (TC-105).
-- `requestKey`: khóa ngẫu nhiên 16–64 ký tự (chữ, số, `-`, `_`) cho mỗi lần đặt; gửi lại cùng khóa chỉ tạo một đơn (cột `orders.request_key` duy nhất, TC-103). Khóa sai dạng trả 400. Hai lần gửi cùng khóa tới cùng lúc: lần sau chờ lần đầu xong rồi nhận 200 cùng đơn, kể cả khi kho chỉ còn 1 hoặc mã giảm giá còn 1 lượt (TC-107, TC-108). Cùng khóa nhưng nội dung khác (người nhận, SĐT, email, địa chỉ, ghi chú, cách giao, cách thanh toán, mã giảm giá, các dòng hàng; không tính `expectedUnitPrice`) thì không tạo đơn, trả 409 `{ "error": "...", "code": "ORDER_ALREADY_PLACED", "orderCode": "DC..." }`, chỉ có mã đơn trước, xem chi tiết vẫn phải tra bằng mã đơn và SĐT. Trang thanh toán giữ giỏ, bỏ khóa cũ; khách bấm đặt lần nữa thì là đơn mới (TC-106).
+- `expectedTotal` (thêm ngày 29/12/2026): tổng tiền khách đang thấy, số nguyên không âm. Khác tổng máy chủ tính (mã giảm giá vừa bị sửa, phí giao đổi) thì trả 409, không tạo đơn: `{ "error": "...", "code": "TOTAL_CHANGED", "oldTotal", "newTotal", "discount", "shippingFee", "voucher" }`. Nếu giá món cũng đổi thì báo `PRICE_CHANGED` trước. Trang thanh toán cập nhật tổng, khách xem lại rồi bấm đặt lần nữa (TC-110).
+- `requestKey`: khóa ngẫu nhiên 16–64 ký tự (chữ, số, `-`, `_`) cho mỗi lần đặt; gửi lại cùng khóa chỉ tạo một đơn (cột `orders.request_key` duy nhất, TC-103). Khóa sai dạng trả 400. Hai lần gửi cùng khóa tới cùng lúc: lần sau chờ lần đầu xong rồi nhận 200 cùng đơn, kể cả khi kho chỉ còn 1 hoặc mã giảm giá còn 1 lượt (TC-107, TC-108). Cùng khóa nhưng nội dung khác (người nhận, SĐT, email, địa chỉ, ghi chú, cách giao, cách thanh toán, mã giảm giá, các dòng hàng; không tính `expectedUnitPrice`, `expectedTotal`) thì không tạo đơn, trả 409 `{ "error": "...", "code": "ORDER_ALREADY_PLACED", "orderCode": "DC..." }`, chỉ có mã đơn trước, xem chi tiết vẫn phải tra bằng mã đơn và SĐT. Trang thanh toán giữ giỏ, bỏ khóa cũ; khách bấm đặt lần nữa thì là đơn mới (TC-106).
 
 `subscription: true` chỉ nhận với món thuộc nhóm đồ ăn (`categories.is_food`); món khác trả 400 (TC-99). Số điện thoại `+84...` được lưu thành `0...`; tra cứu và hủy đơn so sánh sau khi chuẩn hóa cả hai phía, nên đơn cũ còn lưu `+84` vẫn tra được (TC-100). Địa chỉ ghép (địa chỉ, phường/xã, tỉnh/thành) dài quá 255 ký tự trả 400 (TC-104).
 
@@ -140,7 +141,7 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | GET | `/admin/orders/:code` | staff | Chi tiết + `nextStatuses` (các trạng thái được phép chuyển) |
 | PATCH | `/admin/orders/:code/status` | staff | `{ status, note, confirmUnpaid? }`. Chuyển đơn chuyển khoản (`vietqr`, `bank`) chưa ghi nhận đã nhận tiền sang `shipping` thì trả 409 `{ code: "UNPAID_TRANSFER", orders: [...] }`; gửi lại với `confirmUnpaid: true` để vẫn chuyển (TC-102) |
 | POST | `/admin/orders/bulk-status` | staff | `{ codes, status, note?, confirmUnpaid? }`. Đổi trạng thái nhiều đơn, trả `{ updated, failed }`; không cho hủy hàng loạt. Có đơn chuyển khoản chưa nhận tiền mà chuyển sang `shipping` thì trả 409 `UNPAID_TRANSFER` như trên, chưa đổi đơn nào |
-| PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded }` |
+| PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded, refundAmount?, refundReason? }`. `refunded` chỉ dành cho admin, cần số tiền (1đ đến tổng đơn) và lý do; đơn chưa thanh toán trả 409 (TC-109) |
 | GET | `/admin/customers` | staff | `{ members, guests }` — khách có tài khoản và khách vãng lai (gộp theo SĐT) |
 | GET | `/admin/customers/:id` | staff | Thông tin + các đơn |
 | GET, POST, PUT | `/admin/vouchers[/:id]` | admin | |
