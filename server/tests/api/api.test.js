@@ -1618,3 +1618,49 @@ test('TC-113 món thuộc danh mục đã ẩn không đặt được, kho khôn
   // Quy cách không tồn tại vẫn báo ngừng bán, không lỗi 500
   await request(app).post('/api/orders').send({ ...body, items: [{ variantId: 99999999, quantity: 1 }] }).expect(409);
 });
+
+test('TC-114 quản trị viên tạo link đặt lại mật khẩu cho khách: dùng một lần, link mới làm link cũ hết hiệu lực; nhân viên và khách không tạo được', async () => {
+  const admin = await loginAdmin();
+  const email = 'quen.goi.dien@example.com';
+  const own = browser();
+  await own.post('/api/auth/register').send({ fullName: 'Khách Gọi Điện', email, password: 'matkhau123' }).expect(201);
+  const [{ id }] = await db.query('SELECT id FROM users WHERE email = ?', [email]);
+  const url = `/api/admin/customers/${id}/reset-link`;
+
+  await request(app).post(url).expect(401);
+  await own.post(url).expect(403);
+  await (await staffLogin()).post(url).expect(403);
+  const [{ n }] = await db.query('SELECT COUNT(*) AS n FROM password_resets WHERE user_id = ?', [id]);
+  assert.equal(Number(n), 0);
+
+  const mails = mailer.outbox.length;
+  const make = async () => {
+    const res = await admin.post(url).expect(201);
+    assert.equal(res.body.minutes, 30);
+    return res.body.path.match(/^\/reset-password\.html#token=([A-Za-z0-9_-]{43})$/)[1];
+  };
+  // Không bị giới hạn 3 thư/giờ của đường tự yêu cầu, và không gửi thư nào
+  let old;
+  for (let i = 0; i < 4; i += 1) old = await make();
+  const token = await make();
+  await wait(50);
+  assert.equal(mailer.outbox.length, mails);
+  // CSDL chỉ giữ SHA-256 của mã
+  const rows = await db.query('SELECT token_hash FROM password_resets WHERE user_id = ? AND used_at IS NULL', [id]);
+  assert.deepEqual(rows.map((r) => r.token_hash), [crypto.createHash('sha256').update(token).digest('hex')]);
+
+  await request(app).post('/api/auth/reset-password').send({ token: old, password: 'matkhaucu999' }).expect(400);
+  await request(app).post('/api/auth/reset-password').send({ token, password: 'matkhaumoi456' }).expect(200);
+  await request(app).post('/api/auth/reset-password').send({ token, password: 'matkhaukhac789' }).expect(400);
+  await request(app).post('/api/auth/login').send({ email, password: 'matkhau123' }).expect(401);
+  await request(app).post('/api/auth/login').send({ email, password: 'matkhaumoi456' }).expect(200);
+
+  // Tài khoản bị khóa, tài khoản nhân viên / quản trị, mã không có: không tạo link
+  await db.query('UPDATE users SET is_active = 0 WHERE id = ?', [id]);
+  await admin.post(url).expect(409);
+  for (const role of ['staff', 'admin']) {
+    const [u] = await db.query('SELECT id FROM users WHERE role = ? LIMIT 1', [role]);
+    await admin.post(`/api/admin/customers/${u.id}/reset-link`).expect(404);
+  }
+  await admin.post('/api/admin/customers/99999999/reset-link').expect(404);
+});

@@ -1383,6 +1383,39 @@ async function adminMoney({ b, check, shot }) {
   });
 }
 
+// Khách quên mật khẩu, website chưa gửi được email: quản trị viên tạo link, khách mở link đặt mật khẩu mới
+async function adminResetLink({ b, check, shot, db, admin }) {
+  await check('Khách hàng: tạo link đặt lại mật khẩu, sao chép; mở link đặt được mật khẩu mới', async () => {
+    const name = 'Khách Quên Mật Khẩu';
+    await db.query("INSERT INTO users (full_name, email, phone, password_hash, role) VALUES (?, 'quenmk.e2e@example.com', '0908777666', 'chua-dat', 'customer')", [name]);
+    await b.go('/admin/?rl=1#customers', 'khách hàng - link mật khẩu');
+    const row = `[...document.querySelectorAll("#custTable tr[data-customer]")].find((tr) => tr.textContent.includes("${name}"))`;
+    await b.waitFor(`!!${row}`);
+    await b.evaluate(`${row}.click()`);
+    await b.waitFor('!!document.getElementById("makeResetLink")');
+    await b.evaluate('document.getElementById("makeResetLink").click()');
+    await b.waitFor('!document.getElementById("resetLinkResult").hidden');
+    const link = await b.evaluate('document.getElementById("resetLinkUrl").value');
+    if (!link.startsWith(b.baseUrl + '/reset-password.html#token=')) throw new Error('link sai địa chỉ');
+    await shot('39-link-dat-lai-mat-khau');
+    await b.evaluate('document.getElementById("copyResetLink").click()');
+    await b.waitFor('/sao chép/i.test(document.getElementById("resetLinkNote").textContent)');
+    const note = await b.evaluate('document.getElementById("resetLinkNote").textContent');
+    // Khách mở link trên máy của mình (không đăng nhập quản trị)
+    await b.evaluate('fetch("/api/auth/logout", { method: "POST" }).then(() => 1)');
+    try {
+      await b.go('/reset-password.html' + link.slice(link.indexOf('#')), 'khách mở link');
+      await b.waitFor('!document.getElementById("resetForm").hidden');
+      await b.evaluate('document.getElementById("resetPassword").value = "MatKhauMoi456"; document.getElementById("resetPassword2").value = "MatKhauMoi456"; document.querySelector("#resetForm button").click()');
+      await b.waitFor('location.pathname === "/account.html" && !document.getElementById("accountNotice").hidden && document.getElementById("accountHello").textContent.length > 0', 10000);
+      await b.waitFor('!!document.getElementById("ordersBox").textContent.trim() && !/Đang tải/.test(document.getElementById("ordersBox").textContent)');
+    } finally {
+      await b.evaluate(`fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(${JSON.stringify({ email: admin.email, password: admin.password })}) }).then(() => 1)`);
+    }
+    return note;
+  });
+}
+
 async function mobile({ b, check, shot, sleep }) {
   await b.viewport(390, 844, true);
   for (const [url, name, ready] of [
@@ -1438,4 +1471,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, adminMoney, mobile];
+module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, adminMoney, adminResetLink, mobile];
