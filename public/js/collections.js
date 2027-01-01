@@ -83,7 +83,8 @@
       const price = minPrice(p);
       if (state.min !== null && price < state.min) return false;
       if (state.max !== null && price > state.max) return false;
-      if (query && !normalize([p.name, p.mainIngredients, p.shortDesc, p.categoryLabel, (p.needLabels || []).join(' ')].join(' ')).includes(query)) return false;
+      if (query && !normalize([p.name, p.mainIngredients, p.shortDesc, p.categoryLabel, (p.needLabels || []).join(' '),
+        p.variants.map((v) => v.label).join(' ')].join(' ')).includes(query)) return false; // cả tên vị, quy cách
       return true;
     });
     if (state.sort === 'price-asc') out.sort((a, b) => minPrice(a) - minPrice(b));

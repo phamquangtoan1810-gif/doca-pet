@@ -250,6 +250,8 @@ const DocaComponents = {
     DocaStore.configReady.then(() => {
       const note = document.querySelector('[data-freeship-note]');
       if (note) note.textContent = `Miễn phí giao hàng cho đơn từ ${DocaStore.formatVND(DocaStore.FREE_SHIP_THRESHOLD)}`;
+      // Chỉ nhắc tới chuyển khoản khi cửa hàng đã cấu hình tài khoản nhận tiền
+      document.querySelectorAll('[data-if-bank]').forEach((el) => { el.hidden = !DocaStore.bankInfo; });
     });
   },
 

@@ -72,7 +72,7 @@ doca-pet/
 │   ├── checkout.html           # thanh toán
 │   ├── tracking.html           # tra cứu đơn (?code=...&phone=...)
 │   ├── login.html, register.html, account.html, contact.html, dai-ly.html
-│   ├── about.html, blog.html, 404.html
+│   ├── about.html, blog.html, 404.html, 500.html
 │   ├── admin/                  # trang quản trị: index.html, admin.js, admin.css
 │   ├── css/, assets/
 │   └── js/

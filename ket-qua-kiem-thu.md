@@ -2,7 +2,7 @@
 
 Ngày kiểm thử: 29/12/2026, từ sáng đến 11:03 (giờ Việt Nam)
 
-**Cập nhật sau kiểm thử (29/12/2026):** L1, L2, L3, L4, L5, L7 đã sửa trên nhánh `sua-loi-con-lai`. Chạy lại sau khi sửa: đơn vị 56/56, API 75/75, E2E 102/102, audit 0 lỗi. Phần còn lại của báo cáo giữ nguyên kết quả lúc kiểm thử, trước khi sửa.
+**Cập nhật sau kiểm thử (29/12/2026):** L1, L2, L3, L4, L5, L7 đã sửa trên nhánh `sua-loi-con-lai`. Chạy lại sau khi sửa: đơn vị 56/56, API 75/75, E2E 102/102, audit 0 lỗi. Ngày 01/01/2027 sửa thêm L6, L13, L15, L16, L17 và chặn đánh dấu Đã thanh toán cho đơn COD đã hủy (nghi vấn 2); chạy lại: đơn vị 56/56, API 78/78, E2E 108/108, audit 0 lỗi. Còn L8 đến L12, L14, L18, đều mức Thấp. Phần còn lại của báo cáo giữ nguyên kết quả lúc kiểm thử, trước khi sửa.
 
 ## 1. Kết luận
 
@@ -263,6 +263,7 @@ Không có.
 - Thực tế: 0 món, ở cả hai cỡ màn hình. Cách khác: bỏ từ khóa, chỉ dùng bộ lọc.
 - Vị trí: `public/js/collections.js:86`.
 - Đề xuất: thêm tên các quy cách vào chuỗi được tìm.
+- **Đã sửa** ngày 01/01/2027.
 
 **L7. Thanh đầu trang không giữ lại khi cuộn**
 
@@ -282,11 +283,11 @@ Không có.
 | L10 | `PATCH /api/admin/users/:id` chỉ gửi `role` | 200 và tài khoản bị khóa. Giao diện luôn gửi đủ nên không gặp | `server/src/routes/admin.js:976` | Thiếu `isActive` thì giữ nguyên |
 | L11 | `PATCH /api/admin/contacts/99999` | 200 thay vì 404 | `server/src/routes/admin.js:1001` | Kiểm số dòng bị ảnh hưởng |
 | L12 | Tìm đơn với `%` | Ra tất cả đơn | `server/src/routes/admin.js:612` | Thoát ký tự `%` và `_` |
-| L13 | Tắt MySQL rồi mở trang sản phẩm; mở `/admin/` khi đang đăng nhập | Trang sản phẩm chỉ hiện `{"error":"Máy chủ gặp sự cố…"}`; `/admin/` chuyển sang trang đăng nhập, không nói lý do | `server/src/routes/pages.js:28`; `server/src/app.js:81` | Trả trang HTML báo lỗi |
+| L13 | Tắt MySQL rồi mở trang sản phẩm; mở `/admin/` khi đang đăng nhập | Trang sản phẩm chỉ hiện `{"error":"Máy chủ gặp sự cố…"}`; `/admin/` chuyển sang trang đăng nhập, không nói lý do | `server/src/routes/pages.js:28`; `server/src/app.js:81` | Trả trang HTML báo lỗi. **Đã sửa** 01/01/2027 |
 | L14 | Máy cho phép hiệu ứng, bấm từ danh sách sang chi tiết | Console có `InvalidStateError: … ViewTransition opt-in disabled`, 3/3 lần. Trang vẫn mở bình thường. E2E không thấy vì đa số bước bật "giảm chuyển động" | `public/css/motion.css:11` | Tìm lý do trang chi tiết không nhận khai báo này |
-| L15 | Mở chi tiết một món đồ dùng, ví dụ `dp-161` | Tiêu đề "Cách dùng và bảo quản" đứng một mình, bên dưới trống | `public/js/product.js:218` | Ẩn cả khối khi không có nội dung |
-| L16 | Trang chủ ở 390px và trang Giới thiệu, khi chỉ có COD | Vẫn ghi "thanh toán khi nhận hàng hoặc chuyển khoản" | `public/index.html:60`; `public/about.html:59` | Đổi câu theo cấu hình |
-| L17 | Quản trị ở 390px, mục Khách hàng ít dòng | Thanh đầu trang cao 316px, bình thường 97px, nhiều khoảng trắng | `public/admin/admin.css:255` | Thêm `grid-template-rows: auto 1fr` |
+| L15 | Mở chi tiết một món đồ dùng, ví dụ `dp-161` | Tiêu đề "Cách dùng và bảo quản" đứng một mình, bên dưới trống | `public/js/product.js:218` | Ẩn cả khối khi không có nội dung. **Đã sửa** 01/01/2027 |
+| L16 | Trang chủ ở 390px và trang Giới thiệu, khi chỉ có COD | Vẫn ghi "thanh toán khi nhận hàng hoặc chuyển khoản" | `public/index.html:60`; `public/about.html:59` | Đổi câu theo cấu hình. **Đã sửa** 01/01/2027 |
+| L17 | Quản trị ở 390px, mục Khách hàng ít dòng | Thanh đầu trang cao 316px, bình thường 97px, nhiều khoảng trắng | `public/admin/admin.css:255` | Thêm `grid-template-rows: auto 1fr`. **Đã sửa** 01/01/2027 |
 | L18 | Gửi `name: {}`, `city: {}` hoặc `message: {}` qua API | 201, lưu thành chữ "[object Object]" | `server/src/utils/validate.js:32` | Chỉ nhận chuỗi hoặc số |
 
 ## 6. Năm nghi vấn
@@ -294,7 +295,7 @@ Không có.
 | # | Nghi vấn | Kết luận | Căn cứ |
 |---|---|---|---|
 | 1 | Hoàn tiền cho đơn chưa thanh toán | **Là lỗi** | L1 |
-| 2 | Đánh dấu Đã thanh toán cho đơn đã hủy | **Cần tôi quyết định** | Hệ thống cho phép (200), đơn hiện "Đã hủy" và "Đã thanh toán". Tổng quan và báo cáo doanh thu không đổi. Có trường hợp cần đến: khách chuyển khoản rồi mới hủy, phải ghi đã nhận tiền để ghi hoàn sau đó. Với đơn COD đã hủy thì vô lý. Gợi ý: chỉ chặn với COD |
+| 2 | Đánh dấu Đã thanh toán cho đơn đã hủy | **Cần tôi quyết định** | Hệ thống cho phép (200), đơn hiện "Đã hủy" và "Đã thanh toán". Tổng quan và báo cáo doanh thu không đổi. Có trường hợp cần đến: khách chuyển khoản rồi mới hủy, phải ghi đã nhận tiền để ghi hoàn sau đó. Với đơn COD đã hủy thì vô lý. Gợi ý: chỉ chặn với COD. **Đã chặn** 01/01/2027 |
 | 3 | JSON quá 100 KB trả 500 | **Là lỗi ở `785275a`, đã sửa ở bản đang làm việc** | Gửi khoảng 150 KB: `785275a` trả 500 ở đăng nhập, đặt hàng, liên hệ; bản đang làm việc trả 413 ở đăng nhập và đặt hàng. Phần sửa chưa commit |
 | 4 | Đặt đơn VietQR qua API khi chưa cấu hình ngân hàng | **Là lỗi** (mức Thấp) | L8 |
 | 5 | Hủy lô và đặt hàng cùng lúc bị khóa chéo | **Là lỗi** | L4. Kho vẫn đúng |

@@ -78,6 +78,11 @@ function createApp() {
     }
     // Lỗi không lường trước: ghi log đầy đủ ở server, chỉ báo chung chung cho người dùng
     if (!config.isTest) console.error(err);
+    // Khách đang mở một trang (không phải gọi API): trả trang báo lỗi thay vì một dòng JSON
+    if (!req.originalUrl.startsWith('/api') && req.accepts(['json', 'html']) === 'html') {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(500).sendFile(path.join(PUBLIC_DIR, '500.html'));
+    }
     res.status(500).json({ error: 'Máy chủ gặp sự cố, vui lòng thử lại sau.' });
   });
 

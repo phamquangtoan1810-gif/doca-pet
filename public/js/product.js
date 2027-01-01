@@ -219,6 +219,8 @@
     $('guideList').innerHTML = items.map(([k, value]) => `<li><strong>${k}:</strong> ${esc(value)}</li>`).join('');
     $('guideList').hidden = !items.length;
     document.querySelector('.pd-guide-link').hidden = !product.isFood;
+    // Đồ dùng chưa có hướng dẫn riêng: ẩn cả khối, không để tiêu đề đứng một mình
+    $('guideCol').hidden = !items.length && !product.isFood;
   }
 
   function renderRelated(product) {

@@ -53,7 +53,22 @@
   }
 
   // Lỗi mạng thì coi như chưa đăng nhập, trang vẫn dùng được ở chế độ khách
-  auth.ready = Api.get('/api/auth/me').then(setUser, function () { return null; });
+  // loadError: máy chủ lỗi hoặc mất mạng nên chưa biết có đăng nhập hay không (khác với "chưa đăng nhập")
+  auth.loadError = null;
+  auth.ready = Api.get('/api/auth/me').then(setUser, function (err) { auth.loadError = err; return null; });
+
+  /** Chưa kiểm tra được đăng nhập: báo lý do và nút thử lại, không đẩy sang trang đăng nhập */
+  auth.showLoadError = function (el) {
+    el.textContent = auth.loadError.message + ' ';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-outline';
+    btn.textContent = 'Tải lại trang';
+    btn.addEventListener('click', function () { global.location.reload(); });
+    el.appendChild(btn);
+    el.setAttribute('role', 'alert');
+    el.hidden = false;
+  };
 
   /** Chuyển về trang đăng nhập, kèm địa chỉ để quay lại sau khi đăng nhập */
   auth.redirectToLogin = function () {
