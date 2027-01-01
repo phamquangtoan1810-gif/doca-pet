@@ -123,6 +123,33 @@ async function motionEffects({ b, check, shot, sleep, db }) {
       await db.query("UPDATE products SET is_active = 0 WHERE code = 'dp-116'");
     }
   });
+  await check('Chuyển trang mượt: bấm link giữa các trang, hiệu ứng chạy xong, Console không có lỗi', async () => {
+    const { identifier } = await b.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: 'addEventListener("pagereveal", (e) => { window.__vt = e.viewTransition ? "chạy" : "không"; if (e.viewTransition) e.viewTransition.finished.then(() => { window.__vt = "xong"; }, () => { window.__vt = "hỏng"; }); });'
+    });
+    const before = b.problems.length;
+    const out = [];
+    try {
+      await b.go('/collections.html', 'chuyển trang');
+      for (const [link, path] of [
+        ['#collectionsGrid .p-card-title a', '/product.html'],
+        ['.crumbs a[href*=collections]', '/collections.html'],
+        ['.crumbs a', '/'],
+        ['#homeCategories a', '/collections.html']
+      ]) {
+        await b.waitFor(`!!document.querySelector('${link}')`);
+        await b.evaluate(`document.querySelector('${link}').click()`);
+        await b.waitFor(`location.pathname === '${path}' && document.readyState === 'complete' && !!window.__vt && window.__vt !== 'chạy'`);
+        out.push(await b.evaluate('window.__vt'));
+      }
+      await sleep(300);
+    } finally {
+      await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    }
+    if (b.problems.length !== before) throw new Error(b.problems.slice(before).join(' | '));
+    if (out.some((x) => x !== 'xong')) throw new Error(out.join(', '));
+    return `${out.length} lần chuyển trang`;
+  });
   await check('Máy bật "giảm chuyển động": không có hiệu ứng', async () => {
     await b.motion(false);
     await b.go('/index.html', 'giảm chuyển động');

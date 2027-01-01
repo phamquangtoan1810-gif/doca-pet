@@ -8,6 +8,7 @@ const express = require('express');
 const config = require('../config');
 const db = require('../db');
 const catalog = require('../services/catalog');
+const orders = require('../services/orders');
 const pricing = require('../services/pricing');
 const passwordReset = require('../services/password-reset');
 const dealers = require('../services/dealers');
@@ -26,7 +27,7 @@ router.get('/config', (req, res) => {
     deliveryHours: pricing.SHOP_RULES.deliveryHours,
     subscriptionDiscount: pricing.SHOP_RULES.subscriptionDiscount,
     // Chỉ trả thông tin chuyển khoản khi đã cấu hình đủ trong .env
-    bank: config.bank.bankId && config.bank.accountNo ? config.bank : null,
+    bank: orders.bankInfo(),
     shop: config.shop,
     // Trang quên mật khẩu báo sớm nếu cửa hàng chưa cấu hình email
     accountRecovery: passwordReset.isEnabled()

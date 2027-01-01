@@ -4,6 +4,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const config = require('../config');
 const db = require('../db');
 const pricing = require('./pricing');
 const stock = require('./stock');
@@ -48,6 +49,11 @@ const REQUEST_KEY_RE = /^[A-Za-z0-9_-]{16,64}$/;
 // Cách thanh toán phải chờ cửa hàng nhận được tiền
 const TRANSFER_METHODS = ['vietqr', 'bank'];
 
+/** Tài khoản nhận chuyển khoản VietQR, null khi cửa hàng chưa cấu hình đủ trong .env */
+function bankInfo() {
+  return config.bank.bankId && config.bank.accountNo ? config.bank : null;
+}
+
 /** Mã đơn dạng DC241215-4821 (ngày đặt + 4 số ngẫu nhiên) */
 function generateOrderCode(now = new Date()) {
   const yy = String(now.getFullYear()).slice(2);
@@ -82,6 +88,7 @@ function parseOrderInput(body) {
   // Gộp các dòng trùng (cùng biến thể + cùng kiểu mua)
   const lineMap = new Map();
   for (const item of body.items) {
+    v.requireObject(item, 'Dòng sản phẩm');
     const variantId = v.requireInt(item.variantId, 'Mã biến thể', { min: 1 });
     const quantity = v.requireInt(item.quantity, 'Số lượng', { min: 1, max: MAX_QTY_PER_LINE });
     const subscription = Boolean(item.subscription);
@@ -104,6 +111,12 @@ function parseOrderInput(body) {
     throw new HttpError(400, `Địa chỉ ngoài ${area.name} không dùng được cách giao này. Vui lòng chọn cách giao khác.`);
   }
 
+  const paymentMethod = v.oneOf(body.paymentMethod || 'cod', 'Phương thức thanh toán', Object.keys(PAYMENT_LABELS));
+  // Chưa có tài khoản nhận tiền thì trang theo dõi đơn không có mã QR, khách không biết chuyển vào đâu
+  if (paymentMethod === 'vietqr' && !bankInfo()) {
+    throw new HttpError(400, 'Cửa hàng chưa nhận chuyển khoản VietQR. Vui lòng chọn cách thanh toán khác.');
+  }
+
   return {
     name,
     phone,
@@ -111,7 +124,7 @@ function parseOrderInput(body) {
     address,
     deliveryNote: v.optionalText(body.deliveryNote, 'Ghi chú', { max: 500 }),
     shippingMethod,
-    paymentMethod: v.oneOf(body.paymentMethod || 'cod', 'Phương thức thanh toán', Object.keys(PAYMENT_LABELS)),
+    paymentMethod,
     voucherCode: body.voucherCode ? String(body.voucherCode).trim().toUpperCase().slice(0, 30) : null,
     requestKey,
     // Tổng tiền khách đang thấy (không bắt buộc): chỉ để phát hiện tổng đã đổi, tiền vẫn tính theo CSDL
@@ -460,6 +473,7 @@ async function unpaidTransferCodes(codes) {
 }
 
 module.exports = {
+  bankInfo,
   STATUS_LABELS,
   NEXT_STATUSES,
   PAYMENT_LABELS,

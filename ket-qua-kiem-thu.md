@@ -2,7 +2,7 @@
 
 Ngày kiểm thử: 29/12/2026, từ sáng đến 11:03 (giờ Việt Nam)
 
-**Cập nhật sau kiểm thử (29/12/2026):** L1, L2, L3, L4, L5, L7 đã sửa trên nhánh `sua-loi-con-lai`. Chạy lại sau khi sửa: đơn vị 56/56, API 75/75, E2E 102/102, audit 0 lỗi. Ngày 01/01/2027 sửa thêm L6, L13, L15, L16, L17 và chặn đánh dấu Đã thanh toán cho đơn COD đã hủy (nghi vấn 2); chạy lại: đơn vị 56/56, API 78/78, E2E 108/108, audit 0 lỗi. Còn L8 đến L12, L14, L18, đều mức Thấp. Phần còn lại của báo cáo giữ nguyên kết quả lúc kiểm thử, trước khi sửa.
+**Cập nhật sau kiểm thử (29/12/2026):** L1, L2, L3, L4, L5, L7 đã sửa trên nhánh `sua-loi-con-lai`. Chạy lại sau khi sửa: đơn vị 56/56, API 75/75, E2E 102/102, audit 0 lỗi. Ngày 01/01/2027 sửa thêm L6, L13, L15, L16, L17 và chặn đánh dấu Đã thanh toán cho đơn COD đã hủy (nghi vấn 2); chạy lại: đơn vị 56/56, API 78/78, E2E 108/108, audit 0 lỗi. Cùng ngày sửa nốt L8, L9, L10, L11, L12, L14, L18; chạy lại: đơn vị 58/58, API 83/83, E2E 109/109, audit 0 lỗi. Cả 18 lỗi trong danh sách đều đã sửa. Phần còn lại của báo cáo giữ nguyên kết quả lúc kiểm thử, trước khi sửa.
 
 ## 1. Kết luận
 
@@ -278,17 +278,17 @@ Không có.
 
 | Mã | Lỗi và cách tái hiện | Thực tế | Vị trí | Đề xuất |
 |---|---|---|---|---|
-| L8 | Gửi đơn `paymentMethod: "vietqr"` qua API khi chưa cấu hình ngân hàng | 201. Khách thấy "Chuyển khoản VietQR, Chưa thanh toán" nhưng không có mã QR. Giao diện không cho chọn cách này | `server/src/services/orders.js:114` | Từ chối nếu chưa cấu hình ngân hàng |
-| L9 | 10 trong 79 request hỏng trả 500 thay vì 4xx: charset lạ, kiểu nén lạ, `%E0%A4%A` trong địa chỉ (2 API), `items: [null]`, quy cách không phải object (3 kiểu), danh mục không tồn tại khi sửa sản phẩm (2 giá trị) | 500 với câu chung, không lộ thông tin, không ghi dữ liệu | `server/src/app.js:69`; `server/src/services/orders.js:84`; `server/src/routes/admin.js:173, 207` | Trả 400 cho lỗi do request |
-| L10 | `PATCH /api/admin/users/:id` chỉ gửi `role` | 200 và tài khoản bị khóa. Giao diện luôn gửi đủ nên không gặp | `server/src/routes/admin.js:976` | Thiếu `isActive` thì giữ nguyên |
-| L11 | `PATCH /api/admin/contacts/99999` | 200 thay vì 404 | `server/src/routes/admin.js:1001` | Kiểm số dòng bị ảnh hưởng |
-| L12 | Tìm đơn với `%` | Ra tất cả đơn | `server/src/routes/admin.js:612` | Thoát ký tự `%` và `_` |
+| L8 | Gửi đơn `paymentMethod: "vietqr"` qua API khi chưa cấu hình ngân hàng | 201. Khách thấy "Chuyển khoản VietQR, Chưa thanh toán" nhưng không có mã QR. Giao diện không cho chọn cách này | `server/src/services/orders.js:114` | Từ chối nếu chưa cấu hình ngân hàng. **Đã sửa** 01/01/2027 |
+| L9 | 10 trong 79 request hỏng trả 500 thay vì 4xx: charset lạ, kiểu nén lạ, `%E0%A4%A` trong địa chỉ (2 API), `items: [null]`, quy cách không phải object (3 kiểu), danh mục không tồn tại khi sửa sản phẩm (2 giá trị) | 500 với câu chung, không lộ thông tin, không ghi dữ liệu | `server/src/app.js:69`; `server/src/services/orders.js:84`; `server/src/routes/admin.js:173, 207` | Trả 400 cho lỗi do request. **Đã sửa** 01/01/2027 |
+| L10 | `PATCH /api/admin/users/:id` chỉ gửi `role` | 200 và tài khoản bị khóa. Giao diện luôn gửi đủ nên không gặp | `server/src/routes/admin.js:976` | Thiếu `isActive` thì giữ nguyên. **Đã sửa** 01/01/2027 |
+| L11 | `PATCH /api/admin/contacts/99999` | 200 thay vì 404 | `server/src/routes/admin.js:1001` | Kiểm số dòng bị ảnh hưởng. **Đã sửa** 01/01/2027 |
+| L12 | Tìm đơn với `%` | Ra tất cả đơn | `server/src/routes/admin.js:612` | Thoát ký tự `%` và `_`. **Đã sửa** 01/01/2027 |
 | L13 | Tắt MySQL rồi mở trang sản phẩm; mở `/admin/` khi đang đăng nhập | Trang sản phẩm chỉ hiện `{"error":"Máy chủ gặp sự cố…"}`; `/admin/` chuyển sang trang đăng nhập, không nói lý do | `server/src/routes/pages.js:28`; `server/src/app.js:81` | Trả trang HTML báo lỗi. **Đã sửa** 01/01/2027 |
-| L14 | Máy cho phép hiệu ứng, bấm từ danh sách sang chi tiết | Console có `InvalidStateError: … ViewTransition opt-in disabled`, 3/3 lần. Trang vẫn mở bình thường. E2E không thấy vì đa số bước bật "giảm chuyển động" | `public/css/motion.css:11` | Tìm lý do trang chi tiết không nhận khai báo này |
+| L14 | Máy cho phép hiệu ứng, bấm từ danh sách sang chi tiết | Console có `InvalidStateError: … ViewTransition opt-in disabled`, 3/3 lần. Trang vẫn mở bình thường. E2E không thấy vì đa số bước bật "giảm chuyển động" | `public/css/motion.css:11` | Tìm lý do trang chi tiết không nhận khai báo này. **Đã sửa** 01/01/2027: lỗi xảy ra ở cả các trang khác, do Chrome vẽ trang khi chưa áp dụng xong `motion.css`; đã chuyển khai báo vào `<head>` |
 | L15 | Mở chi tiết một món đồ dùng, ví dụ `dp-161` | Tiêu đề "Cách dùng và bảo quản" đứng một mình, bên dưới trống | `public/js/product.js:218` | Ẩn cả khối khi không có nội dung. **Đã sửa** 01/01/2027 |
 | L16 | Trang chủ ở 390px và trang Giới thiệu, khi chỉ có COD | Vẫn ghi "thanh toán khi nhận hàng hoặc chuyển khoản" | `public/index.html:60`; `public/about.html:59` | Đổi câu theo cấu hình. **Đã sửa** 01/01/2027 |
 | L17 | Quản trị ở 390px, mục Khách hàng ít dòng | Thanh đầu trang cao 316px, bình thường 97px, nhiều khoảng trắng | `public/admin/admin.css:255` | Thêm `grid-template-rows: auto 1fr`. **Đã sửa** 01/01/2027 |
-| L18 | Gửi `name: {}`, `city: {}` hoặc `message: {}` qua API | 201, lưu thành chữ "[object Object]" | `server/src/utils/validate.js:32` | Chỉ nhận chuỗi hoặc số |
+| L18 | Gửi `name: {}`, `city: {}` hoặc `message: {}` qua API | 201, lưu thành chữ "[object Object]" | `server/src/utils/validate.js:32` | Chỉ nhận chuỗi hoặc số. **Đã sửa** 01/01/2027 |
 
 ## 6. Năm nghi vấn
 

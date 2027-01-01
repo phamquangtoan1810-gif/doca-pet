@@ -73,8 +73,15 @@ function createApp() {
     if (err.type === 'entity.too.large') {
       return res.status(413).json({ error: 'Dữ liệu gửi lên quá lớn.' });
     }
+    if (err.type === 'charset.unsupported' || err.type === 'encoding.unsupported') {
+      return res.status(415).json({ error: 'Máy chủ không đọc được kiểu mã hóa của dữ liệu gửi lên.' });
+    }
     if (err instanceof HttpError) {
       return res.status(err.status).json({ ...(err.extra || {}), error: err.message });
+    }
+    // Express và body-parser tự gắn mã 4xx cho lỗi do request, vd địa chỉ có %E0%A4%A không giải mã được
+    if (err.status >= 400 && err.status < 500) {
+      return res.status(err.status).json({ error: 'Yêu cầu gửi lên không hợp lệ.' });
     }
     // Lỗi không lường trước: ghi log đầy đủ ở server, chỉ báo chung chung cho người dùng
     if (!config.isTest) console.error(err);

@@ -13,6 +13,7 @@
 | 404 | Không tìm thấy |
 | 409 | Xung đột: email đã đăng ký, hết hàng, chuyển trạng thái sai quy trình, giá đã đổi, lần đặt trước đã tạo đơn với nội dung khác, cần xác nhận đơn chuyển khoản chưa nhận tiền |
 | 413 | Dữ liệu gửi lên quá lớn (quá 100 KB) |
+| 415 | Charset hoặc kiểu nén của dữ liệu gửi lên không được hỗ trợ |
 | 429 | Thử quá nhiều lần, chờ rồi thử lại |
 
 Kiểm thử bằng Postman: tạo request `POST /api/auth/login` trước, Postman sẽ tự lưu cookie cho các request sau cùng địa chỉ.
@@ -101,7 +102,7 @@ Các trường thêm ngày 26/12/2026 (đều không bắt buộc, gọi API tr�
 
 `subscription: true` chỉ nhận với món thuộc nhóm đồ ăn (`categories.is_food`); món khác trả 400 (TC-99). Số điện thoại `+84...` được lưu thành `0...`; tra cứu và hủy đơn so sánh sau khi chuẩn hóa cả hai phía, nên đơn cũ còn lưu `+84` vẫn tra được (TC-100). Địa chỉ ghép (địa chỉ, phường/xã, tỉnh/thành) dài quá 255 ký tự trả 400 (TC-104).
 
-Giới hạn: tối đa 50 dòng, mỗi dòng tối đa 99 sản phẩm. `paymentMethod`: `cod` | `vietqr` | `bank`. `shippingMethod`: `standard` | `express`.
+Giới hạn: tối đa 50 dòng, mỗi dòng tối đa 99 sản phẩm. `paymentMethod`: `cod` | `vietqr` | `bank`; `vietqr` trả 400 khi cửa hàng chưa cấu hình `BANK_ID`, `BANK_ACCOUNT_NO` (TC-117). `shippingMethod`: `standard` | `express`.
 
 `customer.email` không bắt buộc. Có email thì máy chủ lưu (chữ thường) và gửi thư báo trạng thái đơn cho khách: đã nhận đơn, đã xác nhận, đang giao, đã giao, đã hủy (xem `docs/05`, mục 2). Email sai dạng trả 400. Chi tiết đơn ở trang quản trị (`GET /api/admin/orders/:code`) có thêm trường `customerEmail`.
 
@@ -147,8 +148,8 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | POST | `/admin/customers/:id/reset-link` | admin | Tạo link đặt lại mật khẩu để quản trị viên tự gửi cho khách, không cần cấu hình email. Trả 201 `{ path, minutes }`; dùng một lần, 30 phút, link cũ chưa dùng hết hiệu lực. Tài khoản bị khóa: 409; không phải khách hàng: 404 (TC-114) |
 | GET, POST, PUT | `/admin/vouchers[/:id]` | admin | |
 | GET, POST | `/admin/users` | admin | Tạo tài khoản `staff` / `admin` |
-| PATCH | `/admin/users/:id` | admin | `{ role, isActive }`. Không tự sửa chính mình |
+| PATCH | `/admin/users/:id` | admin | `{ role, isActive? }`. Không gửi `isActive` thì giữ nguyên trạng thái khóa (TC-119). Không tự sửa chính mình |
 | GET | `/admin/contacts` | staff | Tin nhắn liên hệ |
-| PATCH | `/admin/contacts/:id` | staff | `{ isHandled }` |
+| PATCH | `/admin/contacts/:id` | staff | `{ isHandled }`. Tin nhắn không tồn tại: 404 |
 | GET | `/admin/dealers?status=` | staff | Đơn đăng ký đại lý, đơn Mới lên trước. Mỗi đơn có nhãn tiếng Việt cho loại hình, nhóm hàng, trạng thái |
 | PATCH | `/admin/dealers/:id` | staff | `{ status: new\|contacting\|signed\|rejected, adminNote }` |
