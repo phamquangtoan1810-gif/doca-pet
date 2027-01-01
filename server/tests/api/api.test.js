@@ -9,6 +9,8 @@
 process.env.NODE_ENV = 'test';
 process.env.ADMIN_EMAIL = 'admin.test@docapet.local';
 process.env.ADMIN_PASSWORD = 'AdminTest123';
+process.env.BANK_ID = 'VCB'; // tài khoản giả để thử đơn VietQR
+process.env.BANK_ACCOUNT_NO = '0000000000';
 process.env.ORDER_NOTIFY_EMAILS = 'bep.test@docapet.local'; // thư không gửi thật, nằm trong mailer.outbox
 
 const test = require('node:test');
@@ -1707,4 +1709,115 @@ test('TC-116 CSDL lỗi khi mở trang sản phẩm: trình duyệt nhận trang
     catalog.getProductByCode = real;
   }
   await request(app).get('/product.html?id=dp-144').expect(200);
+});
+
+test('TC-117 chưa cấu hình tài khoản ngân hàng: đơn VietQR bị từ chối, kho không đổi; cấu hình rồi thì đặt được', async () => {
+  const config = require('../../src/config');
+  const v = await freshVariant(48, 5);
+  const send = (paymentMethod) => request(app).post('/api/orders').send({ customer, items: [{ variantId: v.id, quantity: 1 }], paymentMethod });
+  const count = async () => Number((await db.query('SELECT COUNT(*) AS n FROM orders'))[0].n);
+  const { accountNo } = config.bank;
+  const before = await count();
+  config.bank.accountNo = '';
+  try {
+    assert.equal((await request(app).get('/api/config').expect(200)).body.bank, null);
+    const res = await send('vietqr').expect(400);
+    assert.match(res.body.error, /chưa nhận chuyển khoản VietQR/);
+    assert.equal(await count(), before);
+    assert.equal(await stockOf(v.id), 5);
+    await send('cod').expect(201);
+  } finally {
+    config.bank.accountNo = accountNo;
+  }
+  await send('vietqr').expect(201);
+});
+
+test('TC-118 request hỏng nhận mã 4xx, không phải 500; dữ liệu không đổi', async () => {
+  const admin = await loginAdmin();
+  const raw = (type, encoding) => {
+    const r = request(app).post('/api/auth/login').set('Content-Type', type);
+    if (encoding) r.set('Content-Encoding', encoding);
+    return r.send('{"email":"a@b.vn"}');
+  };
+  await raw('application/json; charset=khong-co').expect(415);
+  await raw('application/json', 'khong-co').expect(415);
+  const broken = await request(app).get('/api/products/%E0%A4%A').expect(400);
+  assert.equal(broken.body.error, 'Yêu cầu gửi lên không hợp lệ.');
+  await request(app).post('/api/orders/%E0%A4%A/cancel').send({ phone: '0908123456' }).expect(400);
+
+  for (const item of [null, 'x', 5, []]) {
+    await request(app).post('/api/orders').send({ customer, items: [item], paymentMethod: 'cod' }).expect(400);
+  }
+
+  const [p] = await db.query('SELECT id, sku, name, category_id FROM products WHERE code = ?', ['dp-144']);
+  const body = { sku: 'TC-118', name: 'Món thử TC-118', categoryId: p.category_id, species: 'cho' };
+  for (const variants of [[null], ['x'], [[]], 'x', { label: '1kg' }]) {
+    await admin.post('/api/admin/products').send({ ...body, variants }).expect(400);
+  }
+  await admin.post(`/api/admin/products/${p.id}/variants`).send([]).expect(400);
+  for (const categoryId of [99999999, 9999999999999]) {
+    const res = await admin.put(`/api/admin/products/${p.id}`).send({ ...body, categoryId }).expect(400);
+    assert.equal(res.body.error, 'Danh mục không tồn tại.');
+  }
+  assert.equal((await db.query("SELECT id FROM products WHERE sku = 'TC-118'")).length, 0);
+  assert.deepEqual((await db.query('SELECT id, sku, name, category_id FROM products WHERE id = ?', [p.id]))[0], p);
+});
+
+test('TC-119 đổi vai trò không gửi isActive thì giữ trạng thái khóa; tin nhắn không tồn tại trả 404', async () => {
+  const admin = await loginAdmin();
+  const email = 'doi.vai.tro@example.com';
+  await request(app).post('/api/auth/register').send({ fullName: 'Khách Đổi Vai Trò', email, password: 'matkhau123' }).expect(201);
+  const read = async () => (await db.query('SELECT id, role, is_active FROM users WHERE email = ?', [email]))[0];
+  const { id } = await read();
+  const patch = (body) => admin.patch(`/api/admin/users/${id}`).send(body).expect(200);
+  const state = async () => { const u = await read(); return [u.role, u.is_active]; };
+
+  await patch({ role: 'staff' });
+  assert.deepEqual(await state(), ['staff', 1]);
+  await patch({ role: 'staff', isActive: false });
+  assert.deepEqual(await state(), ['staff', 0]);
+  await patch({ role: 'customer' });
+  assert.deepEqual(await state(), ['customer', 0]);
+  await patch({ role: 'customer', isActive: true });
+  assert.deepEqual(await state(), ['customer', 1]);
+
+  await admin.patch('/api/admin/contacts/99999999').send({ isHandled: true }).expect(404);
+  await request(app).post('/api/contact').send({ fullName: 'Khách TC-119', phone: '0912345678', message: 'Hỏi giờ mở cửa' }).expect(201);
+  const [msg] = await db.query("SELECT id FROM contact_messages WHERE full_name = 'Khách TC-119'");
+  // Bấm hai lần vẫn là 200
+  for (let i = 0; i < 2; i += 1) await admin.patch(`/api/admin/contacts/${msg.id}`).send({ isHandled: true }).expect(200);
+});
+
+test('TC-120 tìm đơn có ký tự %, _ hoặc \\ thì tìm đúng chữ đó, không ra tất cả đơn', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(49, 5);
+  const find = async (q) => (await admin.get('/api/admin/orders').query({ q }).expect(200)).body;
+  for (const q of ['%', '_', '\\', '%%']) assert.equal((await find(q)).total, 0, q);
+  const order = async (name) => (await request(app).post('/api/orders')
+    .send({ customer: { ...customer, name }, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod' }).expect(201)).body.orderId;
+  const codes = { '100%': await order('Shop 100% Cún'), 'a_b': await order('Shop a_b'), 'c\\d': await order('Shop c\\d') };
+  await order('Shop axb');
+  for (const [q, code] of Object.entries(codes)) {
+    assert.deepEqual((await find(q)).items.map((o) => o.orderId), [code], q);
+  }
+  assert.ok((await find('Shop')).total >= 4);
+});
+
+test('TC-121 gửi object hoặc mảng vào ô chữ bị từ chối, không lưu "[object Object]"', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(50, 5);
+  for (const bad of [{}, { a: 1 }, ['x']]) {
+    for (const field of ['name', 'address', 'district', 'city']) {
+      await request(app).post('/api/orders')
+        .send({ customer: { ...customer, [field]: bad }, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod' }).expect(400);
+    }
+    await request(app).post('/api/orders')
+      .send({ customer, deliveryNote: bad, items: [{ variantId: v.id, quantity: 1 }], paymentMethod: 'cod' }).expect(400);
+    await request(app).post('/api/contact').send({ fullName: 'Khách', phone: '0912345678', message: bad }).expect(400);
+    await admin.post(`/api/admin/variants/${v.id}/stock`)
+      .send({ change: 1, reason: 'import', expiresOn: '2099-01-01', batchCode: bad }).expect(400);
+  }
+  assert.equal(await stockOf(v.id), 5);
+  const [{ n }] = await db.query("SELECT (SELECT COUNT(*) FROM orders WHERE CONCAT_WS('|', customer_name, address, delivery_note) LIKE '%[object%') + (SELECT COUNT(*) FROM contact_messages WHERE CONCAT_WS('|', full_name, message) LIKE '%[object%') + (SELECT COUNT(*) FROM stock_batches WHERE batch_code LIKE '%[object%') AS n");
+  assert.equal(Number(n), 0);
 });

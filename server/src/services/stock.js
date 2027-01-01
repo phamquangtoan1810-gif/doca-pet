@@ -15,6 +15,7 @@
 'use strict';
 
 const { HttpError } = require('../utils/http-error');
+const v = require('../utils/validate');
 // Không nạp reports.js ở đây: reports → orders → stock sẽ thành vòng phụ thuộc
 const TZ_OFFSET_MS = 7 * 3600 * 1000;
 /** Hôm nay theo giờ Việt Nam, dạng 'YYYY-MM-DD' */
@@ -133,7 +134,7 @@ async function reduceUnassigned(tx, variantId, qty, stockBefore) {
 function parseBatchInput(body, today = todayVN()) {
   const expiresOn = body.expiresOn ? String(body.expiresOn).trim() : '';
   const producedOn = body.producedOn ? String(body.producedOn).trim() : '';
-  const batchCode = body.batchCode ? String(body.batchCode).trim() : '';
+  const batchCode = v.optionalText(body.batchCode, 'Mã lô', { max: 40 }) || '';
   if (!expiresOn) {
     if (producedOn || batchCode) throw new HttpError(400, 'Nhập hạn dùng cho lô hàng.');
     return null;
@@ -144,7 +145,6 @@ function parseBatchInput(body, today = todayVN()) {
   if (producedOn && producedOn > expiresOn) throw new HttpError(400, 'Ngày sản xuất phải trước hạn dùng.');
   if (producedOn && producedOn > today) throw new HttpError(400, 'Ngày sản xuất không được sau hôm nay.');
   if (expiresOn < today) throw new HttpError(400, 'Hạn dùng đã qua, không nhập lô này vào kho bán.');
-  if (batchCode.length > 40) throw new HttpError(400, 'Mã lô tối đa 40 ký tự.');
   return { expiresOn, producedOn: producedOn || null, batchCode: batchCode || null };
 }
 

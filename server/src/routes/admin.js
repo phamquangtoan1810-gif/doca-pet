@@ -143,6 +143,7 @@ function parseProductBody(body) {
 }
 
 function parseVariantBody(body, { requireStock = false } = {}) {
+  v.requireObject(body, 'Quy cách');
   const price = v.requireInt(body.price, 'Giá bán', { min: 1000, max: 100000000 });
   const empty = (x) => x === '' || x == null;
   const compareAtPrice = empty(body.compareAtPrice) ? null
@@ -160,6 +161,12 @@ function parseVariantBody(body, { requireStock = false } = {}) {
   };
 }
 
+async function findCategory(id) {
+  const [cat] = await db.query('SELECT id, slug FROM categories WHERE id = ?', [id]);
+  if (!cat) throw new HttpError(400, 'Danh mục không tồn tại.');
+  return cat;
+}
+
 /** Lỗi trùng khóa UNIQUE của MySQL → thông báo dễ hiểu */
 function translateDuplicate(err, message) {
   if (err && err.code === 'ER_DUP_ENTRY') throw new HttpError(409, message);
@@ -172,10 +179,10 @@ router.get('/products', asyncHandler(async (req, res) => {
 
 router.post('/products', asyncHandler(async (req, res) => {
   const p = parseProductBody(req.body);
+  if (req.body.variants != null && !Array.isArray(req.body.variants)) throw new HttpError(400, 'Danh sách quy cách không hợp lệ.');
   const variants = (req.body.variants || []).map((vb) => parseVariantBody(vb, { requireStock: true }));
   if (!variants.length) throw new HttpError(400, 'Sản phẩm cần ít nhất một quy cách (khối lượng / kích cỡ) và giá bán.');
-  const [cat] = await db.query('SELECT id, slug FROM categories WHERE id = ?', [p.categoryId]);
-  if (!cat) throw new HttpError(400, 'Danh mục không tồn tại.');
+  const cat = await findCategory(p.categoryId);
 
   const code = await db.withTransaction(async (tx) => {
     // Mã công khai tiếp theo: dp-107, dp-108...
@@ -209,6 +216,7 @@ router.post('/products', asyncHandler(async (req, res) => {
 router.put('/products/:id', asyncHandler(async (req, res) => {
   const id = v.requireInt(req.params.id, 'Mã sản phẩm', { min: 1 });
   const p = parseProductBody(req.body);
+  await findCategory(p.categoryId);
   const result = await db.query(
     `UPDATE products SET sku = ?, name = ?, category_id = ?, species = ?, needs = ?, main_ingredients = ?,
        short_desc = ?, image_url = ?, is_featured = ? WHERE id = ?`,
@@ -614,7 +622,8 @@ router.get('/orders', asyncHandler(async (req, res) => {
     params.push(v.oneOf(req.query.status, 'Trạng thái', Object.keys(orders.STATUS_LABELS)));
   }
   if (req.query.q) {
-    const q = `%${String(req.query.q).trim()}%`;
+    // % và _ là ký tự đại diện của LIKE: thoát đi để tìm đúng chữ đã gõ
+    const q = `%${String(req.query.q).trim().replace(/[\\%_]/g, '\\$&')}%`;
     where.push('(order_code LIKE ? OR phone LIKE ? OR customer_name LIKE ?)');
     params.push(q, q, q);
   }
@@ -996,7 +1005,9 @@ router.patch('/users/:id', adminOnly, asyncHandler(async (req, res) => {
   // Không cho tự hạ quyền hoặc tự khóa mình, tránh hệ thống mất hết quản trị viên
   if (id === req.user.id) throw new HttpError(400, 'Bạn không thể tự đổi quyền hoặc khóa tài khoản của chính mình.');
   const role = v.oneOf(req.body.role, 'Vai trò', ['customer', 'staff', 'admin']);
-  const result = await db.query('UPDATE users SET role = ?, is_active = ? WHERE id = ?', [role, req.body.isActive ? 1 : 0, id]);
+  // Không gửi isActive thì giữ nguyên trạng thái khóa, chỉ đổi vai trò
+  const isActive = req.body.isActive == null ? null : (req.body.isActive ? 1 : 0);
+  const result = await db.query('UPDATE users SET role = ?, is_active = COALESCE(?, is_active) WHERE id = ?', [role, isActive, id]);
   if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy tài khoản.');
   res.json({ message: 'Đã cập nhật tài khoản.' });
 }));
@@ -1023,7 +1034,8 @@ router.get('/contacts', asyncHandler(async (req, res) => {
 
 router.patch('/contacts/:id', asyncHandler(async (req, res) => {
   const id = v.requireInt(req.params.id, 'Mã tin nhắn', { min: 1 });
-  await db.query('UPDATE contact_messages SET is_handled = ? WHERE id = ?', [req.body.isHandled ? 1 : 0, id]);
+  const result = await db.query('UPDATE contact_messages SET is_handled = ? WHERE id = ?', [req.body.isHandled ? 1 : 0, id]);
+  if (!result.affectedRows) throw new HttpError(404, 'Không tìm thấy tin nhắn.');
   res.json({ message: 'Đã cập nhật.' });
 }));
 

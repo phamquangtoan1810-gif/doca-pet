@@ -4,6 +4,9 @@
 'use strict';
 
 process.env.NODE_ENV = 'test';
+// Tài khoản nhận tiền giả để thử VietQR; không có chuyển khoản thật
+process.env.BANK_ID = 'VCB';
+process.env.BANK_ACCOUNT_NO = '0000000000';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const v = require('../../src/utils/validate');
@@ -33,6 +36,16 @@ test('requireText cắt khoảng trắng và chặn chuỗi rỗng / quá dài',
   assert.equal(v.requireText('  Minh Anh  ', 'Họ tên'), 'Minh Anh');
   assert.throws(() => v.requireText('   ', 'Họ tên'), { status: 400 });
   assert.throws(() => v.requireText('a'.repeat(300), 'Họ tên', { max: 255 }), { status: 400 });
+});
+
+test('requireText, optionalText chỉ nhận chuỗi hoặc số, không lưu "[object Object]"', () => {
+  for (const bad of [{}, { a: 1 }, [], ['x'], true]) {
+    assert.throws(() => v.requireText(bad, 'Họ tên'), { status: 400, message: 'Họ tên không hợp lệ.' });
+    assert.throws(() => v.optionalText(bad, 'Ghi chú'), { status: 400, message: 'Ghi chú không hợp lệ.' });
+  }
+  assert.equal(v.requireText(123, 'Địa chỉ'), '123');
+  assert.equal(v.optionalText(null, 'Ghi chú'), null);
+  assert.equal(v.optionalText('  ', 'Ghi chú'), null);
 });
 
 test('requireInt chặn số âm, số thập phân, chữ', () => {

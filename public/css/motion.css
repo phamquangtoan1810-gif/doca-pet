@@ -6,9 +6,11 @@
    Chỉ animate opacity và transform: không đẩy bố cục, không làm tăng CLS.
    ========================================================================== */
 
-/* ---------- Chuyển trang mượt (Chrome/Edge 126+, trình duyệt khác bỏ qua) ---------- */
+/* ---------- Chuyển trang mượt (Chrome/Edge 126+, trình duyệt khác bỏ qua) ----------
+   Dòng bật @view-transition nằm trong thẻ <style> ở <head> từng trang, không đặt ở đây: trình duyệt
+   quyết định có chuyển mượt ngay lần vẽ đầu, lúc đó file này có thể chưa áp dụng xong, hiệu ứng bị hủy
+   và Console báo "ViewTransition opt-in disabled". Trang mới có nạp motion.css thì chép cả dòng <style> đó. */
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
   ::view-transition-old(root) { animation: mo-page-out 160ms ease-in both; }
   ::view-transition-new(root) { animation: mo-page-in 360ms var(--ease-out) both; }
 }

@@ -27,8 +27,14 @@ function isValidEmail(value) {
   return EMAIL_RE.test(String(value || '').trim()) && String(value).length <= 160;
 }
 
+/** Chỉ nhận chuỗi, số hoặc bỏ trống: object, mảng đổi sang chuỗi sẽ thành "[object Object]" và lọt vào CSDL */
+function assertTextLike(value, field) {
+  if (value != null && typeof value !== 'string' && typeof value !== 'number') throw new HttpError(400, `${field} không hợp lệ.`);
+}
+
 /** Chuỗi bắt buộc, cắt khoảng trắng, giới hạn độ dài. Sai thì ném lỗi 400 */
 function requireText(value, field, { min = 1, max = 255 } = {}) {
+  assertTextLike(value, field);
   const text = String(value == null ? '' : value).trim();
   if (text.length < min) throw new HttpError(400, `${field} không được để trống${min > 1 ? ` và phải có ít nhất ${min} ký tự` : ''}.`);
   if (text.length > max) throw new HttpError(400, `${field} dài tối đa ${max} ký tự.`);
@@ -36,6 +42,7 @@ function requireText(value, field, { min = 1, max = 255 } = {}) {
 }
 
 function optionalText(value, field, { max = 255 } = {}) {
+  assertTextLike(value, field);
   if (value == null || String(value).trim() === '') return null;
   return requireText(value, field, { max });
 }
@@ -49,9 +56,15 @@ function requireInt(value, field, { min = 0, max = Number.MAX_SAFE_INTEGER } = {
   return num;
 }
 
+/** Object JSON, không phải null, mảng hay chuỗi */
+function requireObject(value, field) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new HttpError(400, `${field} không hợp lệ.`);
+  return value;
+}
+
 function oneOf(value, field, allowed) {
   if (!allowed.includes(value)) throw new HttpError(400, `${field} không hợp lệ.`);
   return value;
 }
 
-module.exports = { normalizePhone, isValidPhone, isValidEmail, requireText, optionalText, requireInt, oneOf };
+module.exports = { normalizePhone, isValidPhone, isValidEmail, requireText, optionalText, requireInt, requireObject, oneOf };
