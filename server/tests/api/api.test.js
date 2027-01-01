@@ -1664,3 +1664,47 @@ test('TC-114 quản trị viên tạo link đặt lại mật khẩu cho khách:
   }
   await admin.post('/api/admin/customers/99999999/reset-link').expect(404);
 });
+
+test('TC-115 đơn đã hủy: COD chưa thu tiền không đánh dấu "Đã thanh toán" được; chuyển khoản vẫn được để ghi hoàn tiền', async () => {
+  const admin = await loginAdmin();
+  const v = await freshVariant(47, 10);
+  const pay = (code, body) => admin.patch(`/api/admin/orders/${code}/payment`).send(body);
+  const cancel = (code) => admin.patch(`/api/admin/orders/${code}/status`).send({ status: 'cancelled' }).expect(200);
+  const refund = { paymentStatus: 'refunded', refundAmount: 5000, refundReason: 'Khách hủy đơn' };
+
+  const cod = await placeOrder(v.id, 1);
+  await cancel(cod);
+  const res = await pay(cod, { paymentStatus: 'paid' }).expect(409);
+  assert.match(res.body.error, /COD đã hủy/);
+  assert.equal((await admin.get(`/api/admin/orders/${cod}`).expect(200)).body.paymentStatus, 'unpaid');
+
+  const bank = await placeOrder(v.id, 1, 'bank');
+  await cancel(bank);
+  await pay(bank, { paymentStatus: 'paid' }).expect(200);
+  await pay(bank, refund).expect(200);
+
+  // COD đã thu trước rồi mới hủy: ghi hoàn được, bỏ ghi hoàn cũng được
+  const early = await placeOrder(v.id, 1);
+  await pay(early, { paymentStatus: 'paid' }).expect(200);
+  await cancel(early);
+  await pay(early, refund).expect(200);
+  await pay(early, { paymentStatus: 'paid' }).expect(200);
+});
+
+test('TC-116 CSDL lỗi khi mở trang sản phẩm: trình duyệt nhận trang báo lỗi 500, API vẫn nhận JSON', async () => {
+  const catalog = require('../../src/services/catalog');
+  const real = catalog.getProductByCode;
+  catalog.getProductByCode = async () => { throw new Error('connect ECONNREFUSED 127.0.0.1:3307'); };
+  try {
+    const page = await request(app).get('/product.html?id=dp-144').set('Accept', 'text/html,application/xhtml+xml,*/*;q=0.8').expect(500);
+    assert.match(page.headers['content-type'], /text\/html/);
+    assert.match(page.text, /Trang đang gặp sự cố/);
+    assert.doesNotMatch(page.text, /ECONNREFUSED/);
+    assert.match(page.headers['cache-control'], /no-store/);
+    const api = await request(app).get('/api/products/dp-144').set('Accept', 'text/html').expect(500);
+    assert.equal(api.body.error, 'Máy chủ gặp sự cố, vui lòng thử lại sau.');
+  } finally {
+    catalog.getProductByCode = real;
+  }
+  await request(app).get('/product.html?id=dp-144').expect(200);
+});

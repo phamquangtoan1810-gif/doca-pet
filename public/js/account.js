@@ -325,6 +325,11 @@
 
   // ==================== KHỞI TẠO ====================
   DocaAuth.ready.then((user) => {
+    if (!user && DocaAuth.loadError) {
+      $('accountNotice').className = 'alert alert-warning';
+      DocaAuth.showLoadError($('accountNotice'));
+      return;
+    }
     if (!user) {
       DocaAuth.redirectToLogin();
       return;

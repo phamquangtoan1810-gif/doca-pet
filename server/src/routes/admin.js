@@ -700,7 +700,7 @@ router.patch('/orders/:code/payment', asyncHandler(async (req, res) => {
   const isAdmin = req.user.role === 'admin';
   const message = await db.withTransaction(async (tx) => {
     // Khóa dòng đơn: tình trạng thanh toán không đổi giữa lúc kiểm tra và lúc ghi
-    const [order] = await tx.query('SELECT id, total, payment_status FROM orders WHERE order_code = ? FOR UPDATE', [code]);
+    const [order] = await tx.query('SELECT id, total, status, payment_method, payment_status FROM orders WHERE order_code = ? FOR UPDATE', [code]);
     if (!order) throw new HttpError(404, 'Không tìm thấy đơn hàng.');
     if (status === 'refunded') {
       if (!isAdmin) throw new HttpError(403, 'Chỉ quản trị viên được ghi hoàn tiền.');
@@ -721,6 +721,10 @@ router.patch('/orders/:code/payment', asyncHandler(async (req, res) => {
       return 'Đã ghi hoàn tiền.';
     }
     if (order.payment_status === 'refunded' && !isAdmin) throw new HttpError(403, 'Chỉ quản trị viên được bỏ trạng thái đã hoàn tiền.');
+    // COD hủy trước khi giao xong thì chưa thu đồng nào. Đơn chuyển khoản đã hủy vẫn ghi được, để ghi hoàn tiền sau đó
+    if (status === 'paid' && order.payment_status === 'unpaid' && order.status === 'cancelled' && order.payment_method === 'cod') {
+      throw new HttpError(409, 'Đơn COD đã hủy, chưa giao hàng nên không đánh dấu "Đã thanh toán" được.');
+    }
     await tx.query(
       `UPDATE orders SET payment_status = ?, refund_amount = NULL, refund_reason = NULL, refunded_at = NULL, refunded_by = NULL
        WHERE id = ?`,

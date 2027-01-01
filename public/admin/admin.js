@@ -768,6 +768,8 @@
   }
 
   function renderOrderDetail(o) {
+    // COD hủy trước khi giao xong: chưa thu tiền, máy chủ cũng từ chối đánh dấu đã thanh toán
+    const codNeverPaid = o.statusCode === 'cancelled' && o.paymentMethodCode === 'cod' && o.paymentStatus === 'unpaid';
     openDialog('Đơn ' + o.orderId, `
       <dl class="adm-kv">
         <dt>Trạng thái</dt><dd>${badge(o.statusCode, o.status)}</dd>
@@ -801,14 +803,15 @@
         <select id="payStatus" aria-label="Tình trạng thanh toán">
           ${[['unpaid', 'Chưa thanh toán'], ['paid', 'Đã thanh toán'], ['refunded', 'Đã hoàn tiền']]
             .filter(([k]) => k !== 'refunded' || o.paymentStatus === 'refunded' || (isAdmin() && o.paymentStatus === 'paid'))
+            .filter(([k]) => k !== 'paid' || !codNeverPaid)
             .map(([k, l]) => `<option value="${k}"${k === o.paymentStatus ? ' selected' : ''}>${l}</option>`).join('')}
         </select>
         <span id="refundFields" hidden>
           <input type="number" id="refundAmount" min="1" max="${o.finalTotal}" step="1" aria-label="Số tiền hoàn" placeholder="Số tiền hoàn" value="${o.money && o.money.refundAmount != null ? o.money.refundAmount : o.finalTotal}" style="width:130px">
           <input type="text" id="refundReason" maxlength="255" aria-label="Lý do hoàn tiền" placeholder="Lý do hoàn tiền" value="${esc(o.money ? o.money.refundReason : '')}" style="min-width:200px">
         </span>
-        <button type="button" class="btn" id="savePay"${!isAdmin() && o.paymentStatus === 'refunded' ? ' disabled title="Chỉ quản trị viên được đổi"' : ''}>Lưu</button>
-        ${isAdmin() && o.paymentStatus === 'unpaid' ? '<small class="muted">Đơn phải "Đã thanh toán" mới ghi hoàn tiền được.</small>' : ''}
+        <button type="button" class="btn" id="savePay"${codNeverPaid ? ' disabled' : !isAdmin() && o.paymentStatus === 'refunded' ? ' disabled title="Chỉ quản trị viên được đổi"' : ''}>Lưu</button>
+        ${codNeverPaid ? '<small class="muted">Đơn COD đã hủy, chưa thu tiền nên không ghi thanh toán.</small>' : isAdmin() && o.paymentStatus === 'unpaid' ? '<small class="muted">Đơn phải "Đã thanh toán" mới ghi hoàn tiền được.</small>' : ''}
       </div>
 
       <h3 class="adm-subhead">Lịch sử xử lý</h3>
@@ -1948,6 +1951,7 @@
   });
 
   DocaAuth.ready.then((user) => {
+    if (!user && DocaAuth.loadError) { DocaAuth.showLoadError($('#admLoading')); return; }
     if (!user) { DocaAuth.redirectToLogin(); return; }
     if (user.role !== 'staff' && user.role !== 'admin') {
       $('#admLoading').innerHTML = 'Tài khoản của bạn không có quyền vào trang quản trị. <a href="/index.html">Về trang chủ</a>';

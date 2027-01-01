@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <base href="/">
+  <title>Trang đang gặp sự cố | DOCA PET</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/motion.css">
+  <link rel="stylesheet" href="/css/account.css">
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main id="main" class="notfound container">
+    <svg viewBox="0 0 32 32" width="64" height="64" fill="none" aria-hidden="true" focusable="false" style="margin:0 auto 12px">
+      <path d="M5 17C5 23.2 9.5 27 16 27C22.5 27 27 23.2 27 17H5Z" fill="#D95D39" stroke="#1E2420" stroke-width="1.6"/>
+      <ellipse cx="16" cy="17" rx="11" ry="3.2" fill="#F8F6F1" stroke="#1E2420" stroke-width="1.6"/>
+    </svg>
+    <h1>Trang đang gặp sự cố</h1>
+    <p>Máy chủ tạm thời chưa trả lời được. Giỏ hàng của bạn vẫn còn. Bạn đợi một lát rồi tải lại trang.</p>
+    <button type="button" class="btn btn-primary" id="reloadBtn">Tải lại trang</button>
+    <a class="btn-ghost" href="/index.html" style="margin-left:8px;">Về trang chủ</a>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/store.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/components.js"></script>
+  <script src="/js/motion.js" defer></script>
+  <script>
+    DocaComponents.renderHeader(''); DocaComponents.renderFooter();
+    document.getElementById('reloadBtn').addEventListener('click', () => location.reload());
+  </script>
+</body>
+</html>

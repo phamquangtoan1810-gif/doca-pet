@@ -1416,6 +1416,82 @@ async function adminResetLink({ b, check, shot, db, admin }) {
   });
 }
 
+// Các lỗi nhỏ sửa ngày 01/01/2027 (L6, L13, L15, L16, L17 trong ket-qua-kiem-thu.md, đơn COD đã hủy)
+async function smallFixes({ b, check, shot, db }) {
+  await check('Tìm theo tên vị, quy cách: "ca hoi" trong Súp thưởng cho mèo ra món có vị cá hồi', async () => {
+    await b.go('/collections.html?q=ca+hoi&pet=cat&category=sup-thuong', 'tìm theo vị');
+    await b.waitFor('document.querySelectorAll("#collectionsGrid .p-card").length > 0');
+    return b.evaluate('[...document.querySelectorAll("#collectionsGrid .p-card-title")].map((x) => x.textContent.trim()).join(", ")');
+  });
+  await check('Chi tiết đồ dùng không có tiêu đề trống; đồ ăn vẫn có phần Cho ăn và bảo quản', async () => {
+    const shown = async (id) => {
+      await b.go('/product.html?id=' + id, 'hướng dẫn ' + id);
+      await b.waitFor('!document.getElementById("productInfo").hidden');
+      return b.evaluate('getComputedStyle(document.getElementById("guideCol")).display !== "none"');
+    };
+    if (await shown('dp-161')) throw new Error('đồ dùng vẫn hiện khối trống');
+    if (!await shown('dp-144')) throw new Error('đồ ăn mất phần hướng dẫn');
+    return 'dp-161 ẩn, dp-144 hiện';
+  });
+  await check('Trang chủ, Giới thiệu chỉ nhắc chuyển khoản khi cửa hàng có tài khoản nhận tiền', async () => {
+    const out = [];
+    for (const page of ['/index.html', '/about.html']) {
+      await b.go(page, 'câu thanh toán');
+      await b.evaluate('DocaStore.configReady.then(() => 1)');
+      const r = JSON.parse(await b.evaluate('JSON.stringify({ bank: !!DocaStore.bankInfo, shown: [...document.querySelectorAll("[data-if-bank]")].map((e) => !e.hidden) })'));
+      if (r.shown.length !== 1 || r.shown[0] !== r.bank) throw new Error(page + ' ' + JSON.stringify(r));
+      out.push(r.bank ? 'có nhắc' : 'không nhắc');
+    }
+    return out.join(', ');
+  });
+  await check('Máy chủ lỗi: trang sản phẩm hiện trang báo lỗi; quản trị, tài khoản nói lý do, không đẩy sang đăng nhập', async () => {
+    const catalog = require('../../src/services/catalog');
+    const real = catalog.getProductByCode;
+    const expected = [/product\.html\?id=dp-144/, /auth\/me/, /ERR_BLOCKED_BY_CLIENT/];
+    b.expectedFailures.push(...expected);
+    try {
+      catalog.getProductByCode = async () => { throw new Error('mất kết nối CSDL (giả lập)'); };
+      await b.go('/product.html?id=dp-144', 'trang sản phẩm khi lỗi');
+      await b.waitFor('/Trang đang gặp sự cố/.test(document.querySelector("h1").textContent)');
+      await shot('40-trang-bao-loi');
+      catalog.getProductByCode = real;
+      await b.evaluate('document.getElementById("reloadBtn").click()');
+      await b.waitFor('document.querySelectorAll("#weightOptions .variant-pill").length > 0', 10000);
+      await b.send('Network.enable');
+      await b.send('Network.setBlockedURLs', { urls: ['*/api/auth/me*'] });
+      for (const [url, box] of [['/admin/?loi=1', 'admLoading'], ['/account.html?loi=1', 'accountNotice']]) {
+        await b.go(url, 'mất kết nối ' + url);
+        await b.waitFor(`!document.getElementById("${box}").hidden && /Không kết nối được máy chủ/.test(document.getElementById("${box}").textContent)`);
+      }
+    } finally {
+      catalog.getProductByCode = real;
+      await b.send('Network.setBlockedURLs', { urls: [] });
+      expected.forEach((x) => b.expectedFailures.splice(b.expectedFailures.indexOf(x), 1));
+    }
+    return 'tải lại là vào được sản phẩm';
+  });
+  await check('Quản trị 390px: thanh đầu trang không bị kéo cao khi trang ít dòng; đơn COD đã hủy không có "Đã thanh toán"', async () => {
+    const [o] = await db.query("SELECT order_code FROM orders WHERE payment_method = 'cod' AND payment_status = 'unpaid' AND status = 'cancelled' LIMIT 1");
+    await b.viewport(390, 844, true);
+    try {
+      await b.go('/admin/?nho=1#customers', 'khách hàng 390');
+      await b.waitFor('!!document.querySelector("#custTable table, #custTable .adm-empty")');
+      const h = await b.evaluate('Math.round(document.querySelector(".adm-side").getBoundingClientRect().height)');
+      await shot('41-quan-tri-390');
+      if (h > 130) throw new Error('thanh đầu trang cao ' + h + 'px');
+      await b.go('/admin/?nho=2#orders', 'đơn COD đã hủy');
+      await b.waitFor(`!!document.querySelector('[data-order="${o.order_code}"]')`);
+      await b.evaluate(`document.querySelector('[data-order="${o.order_code}"]').click()`);
+      await b.waitFor('!!document.getElementById("payStatus")');
+      const r = await b.evaluate('[...document.getElementById("payStatus").options].map((x) => x.value).join(",") + " " + document.getElementById("savePay").disabled');
+      if (r !== 'unpaid true') throw new Error(r);
+      return `cao ${h}px`;
+    } finally {
+      await b.viewport(1440, 900);
+    }
+  });
+}
+
 async function mobile({ b, check, shot, sleep }) {
   await b.viewport(390, 844, true);
   for (const [url, name, ready] of [
@@ -1471,4 +1547,4 @@ async function mobile({ b, check, shot, sleep }) {
   await b.viewport(1440, 900);
 }
 
-module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, adminMoney, adminResetLink, mobile];
+module.exports = [homepage, motionEffects, portionsAndGuides, cartAndVoucher, checkoutAndTracking, catalogPages, backLinks, listing, sharedLayout, customerAccount, forgotPassword, adminPanel, adminOrderTools, adminInventoryBatches, adminMoney, adminResetLink, smallFixes, mobile];

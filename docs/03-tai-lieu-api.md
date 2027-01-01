@@ -141,7 +141,7 @@ Mọi đường dẫn cần đăng nhập với vai trò `staff` hoặc `admin`.
 | GET | `/admin/orders/:code` | staff | Chi tiết + `nextStatuses` (các trạng thái được phép chuyển) |
 | PATCH | `/admin/orders/:code/status` | staff | `{ status, note, confirmUnpaid? }`. Chuyển đơn chuyển khoản (`vietqr`, `bank`) chưa ghi nhận đã nhận tiền sang `shipping` thì trả 409 `{ code: "UNPAID_TRANSFER", orders: [...] }`; gửi lại với `confirmUnpaid: true` để vẫn chuyển (TC-102) |
 | POST | `/admin/orders/bulk-status` | staff | `{ codes, status, note?, confirmUnpaid? }`. Đổi trạng thái nhiều đơn, trả `{ updated, failed }`; không cho hủy hàng loạt. Có đơn chuyển khoản chưa nhận tiền mà chuyển sang `shipping` thì trả 409 `UNPAID_TRANSFER` như trên, chưa đổi đơn nào |
-| PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded, refundAmount?, refundReason? }`. `refunded` chỉ dành cho admin, cần số tiền (1đ đến tổng đơn) và lý do; đơn chưa thanh toán trả 409 (TC-109) |
+| PATCH | `/admin/orders/:code/payment` | staff | `{ paymentStatus: unpaid|paid|refunded, refundAmount?, refundReason? }`. `refunded` chỉ dành cho admin, cần số tiền (1đ đến tổng đơn) và lý do; đơn chưa thanh toán trả 409 (TC-109). `paid` cho đơn COD đã hủy mà chưa thu tiền trả 409 (TC-115) |
 | GET | `/admin/customers` | staff | `{ members, guests }` — khách có tài khoản và khách vãng lai (gộp theo SĐT) |
 | GET | `/admin/customers/:id` | staff | Thông tin + các đơn |
 | POST | `/admin/customers/:id/reset-link` | admin | Tạo link đặt lại mật khẩu để quản trị viên tự gửi cho khách, không cần cấu hình email. Trả 201 `{ path, minutes }`; dùng một lần, 30 phút, link cũ chưa dùng hết hiệu lực. Tài khoản bị khóa: 409; không phải khách hàng: 404 (TC-114) |
